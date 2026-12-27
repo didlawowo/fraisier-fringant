@@ -4,6 +4,12 @@ Every notable change to OpenSpindle, newest first. The project follows
 [semantic versioning](https://semver.org/) and
 [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [0.18.0] — 2026-12-27
+
+### Features
+
+- *(prepare)* Review 3D probe contacts and clearance warnings (#117)
+
 ## [0.17.0] — 2026-12-27
 
 ### Features
