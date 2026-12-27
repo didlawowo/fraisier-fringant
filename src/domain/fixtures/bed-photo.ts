@@ -378,7 +378,7 @@ function fromCentre({ width, height }: BedPhoto, [x, y]: PlanePoint) {
   }
 }
 
-const minus = (a: Point3, b: Point3): Point3 => [
+export const minus = (a: Point3, b: Point3): Point3 => [
   a[0] - b[0],
   a[1] - b[1],
   a[2] - b[2],
@@ -386,11 +386,12 @@ const minus = (a: Point3, b: Point3): Point3 => [
 
 const scaled = (a: Point3, k: number): Point3 => [a[0] * k, a[1] * k, a[2] * k]
 
-const unit = (a: Point3) => scaled(a, 1 / Math.hypot(...a))
+export const unit = (a: Point3) => scaled(a, 1 / Math.hypot(...a))
 
-const dot = (a: Point3, b: Point3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+export const dot = (a: Point3, b: Point3) =>
+  a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 
-const cross = (a: Point3, b: Point3): Point3 => [
+export const cross = (a: Point3, b: Point3): Point3 => [
   a[1] * b[2] - a[2] * b[1],
   a[2] * b[0] - a[0] * b[2],
   a[0] * b[1] - a[1] * b[0],
@@ -417,7 +418,7 @@ const rowOf = (m: Matrix3, start: number): Point3 => [
 ]
 
 /** The inverse: the adjugate's columns are the cross products of the rows. */
-function invert(m: Matrix3): Matrix3 {
+export function invert(m: Matrix3): Matrix3 {
   const [a, b, c] = [rowOf(m, 0), rowOf(m, 3), rowOf(m, 6)]
   const k = 1 / dot(a, cross(b, c))
   return fromColumns(

@@ -139,6 +139,16 @@ What a clamp or another piece hides of a piece counts as part of it, within the 
 
 The rules are in `src/domain/fixtures/bed-pieces.ts` and what they bring to the project in `src/domain/plate/photo-plates.ts`.
 
+### Finding obstacles in a photo taken by hand
+
+**Obstacles** on the Prepare toolbar finds what stands on the bed that the project does not have, such as screws, stops and forgotten clamps, in a photo taken with a phone. It moves nothing on the machine, and the photo stays on this computer and is not kept.
+
+- **The photo** is taken from above, with the whole bed in it and as many of its holes uncovered as possible. The app finds the bed by itself from the MDF bed's holes, whichever way the photo is turned and tilted by up to about 20°; it takes some seconds. It refuses a photo where the bed is cut off or its place is not certain. The plate needs the MDF bed among its fixtures. JPEG, PNG and WebP are read; the iPhone's HEIC is not.
+- **What it finds** is all that is lighter or more coloured than the bare bed and away from the stock and fixtures of every plate of the device. Add the stock first: a piece the project does not have is marked as wide as a piece, is left unchecked, and hides what touches it. Something dark on the dark bed goes unseen, so an empty list does not mean a clear bed: clicking the photo adds an obstacle it missed.
+- **Add** makes each checked obstacle a fixture of the plate, in one step to undo: a box 30 mm high, since a photo does not tell a height, over all the places something that high could stand. [Probe clear](3d-probing.md#probe-reach) keeps the probe away from it as from a clamp the photo placed, until it is locked, once checked on the machine, or deleted.
+
+Its places are good to a few millimetres: it only keeps the probe away, and never places stock.
+
 ### How the photo tells what lies on the bed
 
 The app finds what lies on the bed without a photo of the empty bed. The camera and the light are fixed to the frame, so the bare bed is as bright at a given pixel of a photo wherever the bed stands, but for the exposure the camera chose, which the machine's back wall, at the top of every photo, tells (`BedShade` in the machine's kit). A cell of the view from above shows an object when it is brighter than the bare bed, burnt out or coloured. A burnt-out pixel tells no colour, and glare lies elsewhere on a piece once the bed has slid under the light: such a cell takes its colour from another photo that shows it. A coloured piece reaches to where its colour fades into what lies beside it, and a piece's holes are its own when they are smaller than the least piece of stock, as where it was worked or shines; a larger plain patch on a coloured piece is taken for another piece. What is wider than the kit's clamps is stock; what is as narrow and as long as one is a fixture (`bedObjects`).

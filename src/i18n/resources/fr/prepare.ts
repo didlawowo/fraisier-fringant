@@ -54,6 +54,10 @@ export const frPrepare: UiResources["prepare"] = {
     addPieces: "Matière de la photo",
     addPiecesDescription:
       "Vérifie les pièces et les brides trouvées sur la photo du plateau, puis en fait des plaques ou y pose la matière d’une plaque.",
+    obstacles: "Obstacles",
+    findingObstacles: "Recherche…",
+    obstaclesDescription:
+      "Cherche sur une photo du plateau prise au téléphone, de dessus, les vis, butées et brides que le projet ne connaît pas, pour que la sonde les évite.",
     checkDesignRules: "Vérifier les règles de conception",
     checkDesignRulesDescription:
       "Vérifie le programme de la plaque sélectionnée selon les règles de conception du projet, et liste ce qui les enfreint.",
@@ -108,6 +112,37 @@ export const frPrepare: UiResources["prepare"] = {
     none: "La photo ne montre aucune pièce de matière.",
     notice:
       "La matière de cette plaque a été lue sur la photo du plateau. Vérifiez sa taille, ses découpes et ses montages, et palpez pour sa position exacte.",
+  },
+  bedObstacles: {
+    title: "Obstacles sur le plateau",
+    description:
+      "Ce que la photo montre et que le projet ne connaît pas. La sonde évite ce qui est coché. Cliquez sur la photo pour ajouter un obstacle oublié.",
+    list: "Obstacles",
+    item: "Obstacle {{letter}}",
+    place: "{{size}} mm, à X {{x}} Y {{y}}",
+    clear: "Se voit nettement.",
+    doubtful: "Peu visible : à vérifier sur la machine.",
+    stock:
+      "Large comme une pièce : ajoutez d’abord sa matière au projet, puis relancez la recherche pour voir ce qui la touche.",
+    added: "Ajouté à la main.",
+    none: "La photo ne montre rien d’autre que ce que le projet connaît. Un objet sombre peut passer inaperçu : vérifiez le plateau.",
+    unseen:
+      "Un objet sombre peut passer inaperçu : vérifiez le plateau avant de palper.",
+    apply_one: "Ajouter {{count}} obstacle",
+    apply_other: "Ajouter {{count}} obstacles",
+    name: "Obstacle non identifié",
+    done_one: "{{count}} obstacle est ajouté aux montages de la plaque.",
+    done_other: "{{count}} obstacles sont ajoutés aux montages de la plaque.",
+    next: "Verrouillez chacun une fois sa place vérifiée, ou supprimez-le.",
+    failed: "Les obstacles n’ont pas pu être ajoutés.",
+    searchFailed: "Les obstacles n’ont pas pu être cherchés.",
+    unreadable:
+      "Cette photo ne peut pas être lue. Exportez-la en JPEG : le format HEIC de l’iPhone n’est pas pris en charge.",
+    notFound:
+      "Le plateau n’a pas été reconnu avec certitude. Prenez la photo de dessus, avec le plateau entier et le plus de trous visibles possible.",
+    noPlate: "Sélectionnez une plaque.",
+    noHoles: "Le plateau MDF doit être dans les montages de la plaque.",
+    searching: "Recherche en cours…",
   },
   sidebar: {
     connectDevice: "Connecter le périphérique",

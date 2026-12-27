@@ -51,6 +51,10 @@ export const enPrepare = {
     addPieces: "Stock from the photo",
     addPiecesDescription:
       "Checks the pieces and clamps found on the bed's photo, then makes plates of them or sets a plate's stock where they lie.",
+    obstacles: "Obstacles",
+    findingObstacles: "Searching…",
+    obstaclesDescription:
+      "Finds, in a photo of the bed taken from above with a phone, the screws, stops and clamps the project does not have, for the probe to avoid.",
     checkDesignRules: "Check design rules",
     checkDesignRulesDescription:
       "Checks the selected plate's program against the project's design rules, and lists what breaks them.",
@@ -103,6 +107,36 @@ export const enPrepare = {
     none: "The photo shows no piece of stock.",
     notice:
       "This plate's stock was read off the bed's photo. Check its size, cut-outs and fixtures, and probe for its exact place.",
+  },
+  bedObstacles: {
+    title: "Obstacles on the bed",
+    description:
+      "What the photo shows and the project does not have. The probe avoids what is checked. Click the photo to add an obstacle it missed.",
+    list: "Obstacles",
+    item: "Obstacle {{letter}}",
+    place: "{{size}} mm, at X {{x}} Y {{y}}",
+    clear: "Shows clearly.",
+    doubtful: "Hardly shows: check it on the machine.",
+    stock:
+      "As wide as a piece: add its stock to the project first, then search again to see what touches it.",
+    added: "Added by hand.",
+    none: "The photo shows nothing but what the project has. Something dark can go unseen: check the bed.",
+    unseen: "Something dark can go unseen: check the bed before probing.",
+    apply_one: "Add {{count}} obstacle",
+    apply_other: "Add {{count}} obstacles",
+    name: "Unidentified obstacle",
+    done_one: "{{count}} obstacle is added to the plate's fixtures.",
+    done_other: "{{count}} obstacles are added to the plate's fixtures.",
+    next: "Lock each one once its place is checked, or delete it.",
+    failed: "The obstacles could not be added.",
+    searchFailed: "The obstacles could not be searched for.",
+    unreadable:
+      "This photo cannot be read. Export it as JPEG: the iPhone's HEIC format is not supported.",
+    notFound:
+      "The bed was not recognised for certain. Take the photo from above, with the whole bed and as many of its holes as possible in it.",
+    noPlate: "Select a plate.",
+    noHoles: "The MDF bed must be among the plate's fixtures.",
+    searching: "Searching…",
   },
   sidebar: {
     connectDevice: "Connect device",

@@ -1,4 +1,5 @@
 import { createAtom, useSelector } from "@tanstack/react-store"
+import type { FoundObstacles } from "@/features/bed-photo/find-obstacles"
 import type { ImportPlan } from "@/app/workspace/import-plan"
 import type { ProjectCandidate } from "@/features/project/use-project"
 import type { SettingsSection } from "@/features/settings/settings-dialog"
@@ -47,6 +48,12 @@ export type WorkspaceDialog =
     }
   /** The pieces and clamps the bed's photo shows, chosen for new plates. */
   | { readonly kind: "bed-pieces" }
+  /** What a photo taken by hand shows on a plate's bed that the project does not have. */
+  | {
+      readonly kind: "bed-obstacles"
+      readonly plateId: string
+      readonly found: FoundObstacles
+    }
   /** A probing operation from a strategy and a probe of the tool library that performs it. */
   | { readonly kind: "probing" }
   /** Starting a new project over unsaved changes: save them, discard them, or cancel. */

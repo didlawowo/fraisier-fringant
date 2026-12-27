@@ -84,14 +84,14 @@ It fails Run, naming the operation, when the model already has the probe hit som
 - the first touch, straight down from the start, comes down within the same distances of a piece as high as the one probed, or higher;
 - on its way from where it comes down back to the piece's side, at that same depth, the probe meets such a piece, within the same distances. A fixture turned on the bed counts by its own outline;
 - the start sets a Z, and at that height the probe meets such a piece on its way out over a side, back, or over the corner at the end. Without a Z it travels at the machine's clearance, which is not checked;
-- any of these passes within the ball's radius and 15 mm (`PHOTO_MARGIN`) of a clamp that is where the [bed's photo](device-controls.md#taking-the-stock-from-the-photo) put it. Locking it says its place was checked, and it then counts as any other; moving or turning it does not. A corner started on such a clamp is refused too;
+- any of these passes within the ball's radius and 15 mm (`PHOTO_MARGIN`) of a clamp that is where the [bed's photo](device-controls.md#taking-the-stock-from-the-photo) put it, or of an obstacle [a photo taken by hand](device-controls.md#finding-obstacles-in-a-photo-taken-by-hand) shows. Locking it says its place was checked, and it then counts as any other; moving or turning it does not. A corner started on such a clamp is refused too;
 - the start is over a cut-out of the stock, or a cut-out takes the stock's side away where a search is to touch it.
 
 Other pieces count when their top is less than 1 mm below the ball, as thicknesses are not exact. A clamp reaching over a piece counts as lying on it, though the project keeps it on the bed; its screw is not in its model, so leave the start's Z empty near one.
 
 It passes with a warning when the probe only comes closer than 10 mm (`PLACEMENT_MARGIN`) to them: the start less than 10 mm inside the two sides it probes, a descent less than the ball's radius and 10 mm from the piece's side, a descent or a path as near to another of the plate's pieces, the start or the touch on a side as near to a cut-out, which a piece placed from the bed's photo or a typed size may be off by; or a descent beyond the kit's working area (`workArea` from `workAreaOrigin`, the machine's published travel rather than its configured limits).
 
-A corner from the probe position, which starts wherever the probe is, one whose probe has no ball diameter in the library, and the other routines are not checked. Nor is the probe above its ball: a depth beyond its thin stylus brings its wider body beside the piece. Only what the project holds is known: a clamp that is not on a plate is not seen.
+A corner from the probe position, which starts wherever the probe is, one whose probe has no ball diameter in the library, and the other routines are not checked. Nor is the probe above its ball: a depth beyond its thin stylus brings its wider body beside the piece. Only what the project holds is known: a clamp that is not on a plate is not seen. [Obstacles](device-controls.md#finding-obstacles-in-a-photo-taken-by-hand) adds what a photo of the bed shows besides it.
 
 ### In the Job tab
 

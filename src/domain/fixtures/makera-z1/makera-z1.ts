@@ -7,7 +7,14 @@ import type { MachineOrigin } from "../../plate/work-origin"
 import type { MachineProbing } from "../../probing/strategy"
 import { PROBE_3D_TOOL, PROBE_TOOL } from "../../tools/tool-table"
 import { FixtureKit } from "../fixture-kit"
-import type { KitFixture, KitRecolor, MachineCamera } from "../fixture-kit"
+import type {
+  KitFixture,
+  KitRecolor,
+  MachineCamera,
+  PhotoHoles,
+} from "../fixture-kit"
+import { fixturePointOnBed } from "../definitions"
+import type { FixtureInstance } from "../definitions"
 import { Z1_ALARMS } from "./alarms"
 import { Z1DowelPin } from "./dowel-pin"
 import { Z1Firmware } from "./firmware"
@@ -65,6 +72,22 @@ export class MakeraZ1 extends FixtureKit {
   override readonly clampHoles = this.bed.mountPoints
     .filter(({ id }) => id.startsWith("m5-"))
     .map(({ position }) => position)
+  /** The MDF bed's: dark and even, unlike the bare aluminium, it lets what lies on it be told. */
+  override photoHoles(fixtures: readonly FixtureInstance[]): PhotoHoles | null {
+    const mdf = new Z1MdfBed()
+    const instance = fixtures.find(
+      ({ enabled, definition }) => enabled && definition.id === mdf.id
+    )
+    if (!instance) return null
+    const placed = (kind: string) =>
+      mdf.mountPoints
+        .filter(({ id }) => id.startsWith(kind))
+        .map(({ position }) => {
+          const [x, y] = fixturePointOnBed(instance, position)
+          return [x, y] as const
+        })
+    return { holes: placed("m5-"), pins: placed("dowel-") }
+  }
   readonly toolRack = Z1_TOOL_RACK
   /**
    * The firmware selects a Z touch probe, such as Makera's wired Probe 2.0, as T0 and the 3D

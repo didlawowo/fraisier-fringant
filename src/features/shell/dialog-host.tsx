@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next"
+import { BedObstaclesDialog } from "@/features/bed-photo/bed-obstacles-dialog"
 import { BedPiecesDialog } from "@/features/bed-photo/bed-pieces-dialog"
 import { DevicePicker } from "@/features/device/device-picker"
 import { DeviceConfigurationDialog } from "@/features/device/device-configuration"
@@ -91,6 +92,14 @@ function OpenDialog({ dialog }: { dialog: WorkspaceDialog }) {
       return <ProbingPicker onClose={closeDialog} />
     case "bed-pieces":
       return <BedPiecesDialog onClose={closeDialog} />
+    case "bed-obstacles":
+      return (
+        <BedObstaclesDialog
+          plateId={dialog.plateId}
+          found={dialog.found}
+          onClose={closeDialog}
+        />
+      )
     case "new-project":
       return <NewProjectDialog />
     case "open-project":
