@@ -131,7 +131,9 @@ function startBelowTop(subject: OperationRuleSubject): {
     : []
   const solid = [...stockSolid, ...fixtureSolids(fixtures)]
     .filter(
-      (item) => standsUnder(item, [x, y]) && item.max[2] > height + EPSILON
+      (item) =>
+        standsUnder(item, [x, y]) &&
+        (item.heightUnknown || item.max[2] > height + EPSILON)
     )
     .sort((a, b) => b.max[2] - a.max[2])
     .at(0)
@@ -155,6 +157,12 @@ const probe3dStartBelowTop: StageRule<"operation"> = {
   explain: ({ first }) => {
     const found = startBelowTop(first)
     const z = found ? formatMillimetres(found.at[2]) : ""
+    if (found?.solid.heightUnknown)
+      return {
+        problem: `The probe comes down to Z ${z} over ${found.solid.name}, whose height is unknown: start elsewhere, or remove it from the bed and the plate.`,
+        about: operationSubject(first.operation.id),
+        places: [{ kind: "point", at: found.at }],
+      }
     const where = found
       ? `${found.solid.min[2] < found.at[2] ? "inside" : "through"} ${found.solid.name}, whose top is at Z ${formatMillimetres(found.solid.max[2])}`
       : "below the top of what is under it"

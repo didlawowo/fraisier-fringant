@@ -54,7 +54,7 @@ export const enPrepare = {
     obstacles: "Obstacles",
     findingObstacles: "Searching…",
     obstaclesDescription:
-      "Finds, in a photo of the bed taken from above with a phone, the screws, stops and clamps the project does not have, to refuse an Outside corner that passes too close to one.",
+      "Finds, in an uncropped photo of the bed taken from above with a phone, the screws, stops and clamps the project does not have, to refuse an Outside corner that passes too close to one.",
     checkDesignRules: "Check design rules",
     checkDesignRulesDescription:
       "Checks the selected plate's program against the project's design rules, and lists what breaks them.",

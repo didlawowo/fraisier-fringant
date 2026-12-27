@@ -57,7 +57,7 @@ export const frPrepare: UiResources["prepare"] = {
     obstacles: "Obstacles",
     findingObstacles: "Recherche…",
     obstaclesDescription:
-      "Cherche sur une photo du plateau prise au téléphone, de dessus, les vis, butées et brides que le projet ne connaît pas, pour refuser un palpage d’angle extérieur qui en passe trop près.",
+      "Cherche sur une photo du plateau prise au téléphone, de dessus et non recadrée, les vis, butées et brides que le projet ne connaît pas, pour refuser un palpage d’angle extérieur qui en passe trop près.",
     checkDesignRules: "Vérifier les règles de conception",
     checkDesignRulesDescription:
       "Vérifie le programme de la plaque sélectionnée selon les règles de conception du projet, et liste ce qui les enfreint.",

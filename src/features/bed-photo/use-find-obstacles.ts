@@ -91,19 +91,23 @@ export function useFindObstacles() {
         toast.error(t("bedObstacles.notFound"))
         return
       }
-      // The bed searched is no longer the project's: what is known of it may have moved.
-      if (workspace.state.plates !== plates) {
-        toast.error(t("bedObstacles.changed"))
-        return
-      }
-      const open = () =>
-        openDialog({ kind: "bed-obstacles", plateId: plate.id, found })
-      if (!currentDialog()) open()
-      else
+      /** Shows the result, once no other dialog is open, unless the project changed since. */
+      const show = () => {
+        // What is known of the bed searched may have moved.
+        if (workspace.state.plates !== plates) {
+          toast.error(t("bedObstacles.changed"))
+          return
+        }
+        if (!currentDialog()) {
+          openDialog({ kind: "bed-obstacles", plateId: plate.id, found })
+          return
+        }
         toast.success(t("bedObstacles.ready"), {
           duration: Infinity,
-          action: { label: t("bedObstacles.show"), onClick: open },
+          action: { label: t("bedObstacles.show"), onClick: show },
         })
+      }
+      show()
     } catch (error) {
       log.error("Finding the obstacles on the bed failed", error)
       toast.error(t("bedObstacles.searchFailed"))
