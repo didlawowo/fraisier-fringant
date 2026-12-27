@@ -57,7 +57,7 @@ export const frPrepare: UiResources["prepare"] = {
     obstacles: "Obstacles",
     findingObstacles: "Recherche…",
     obstaclesDescription:
-      "Cherche sur une photo du plateau prise au téléphone, de dessus, les vis, butées et brides que le projet ne connaît pas, pour que la sonde les évite.",
+      "Cherche sur une photo du plateau prise au téléphone, de dessus, les vis, butées et brides que le projet ne connaît pas, pour refuser un palpage d’angle extérieur qui en passe trop près.",
     checkDesignRules: "Vérifier les règles de conception",
     checkDesignRulesDescription:
       "Vérifie le programme de la plaque sélectionnée selon les règles de conception du projet, et liste ce qui les enfreint.",
@@ -116,7 +116,7 @@ export const frPrepare: UiResources["prepare"] = {
   bedObstacles: {
     title: "Obstacles sur le plateau",
     description:
-      "Ce que la photo montre et que le projet ne connaît pas. La sonde évite ce qui est coché. Cliquez sur la photo pour ajouter un obstacle oublié.",
+      "Ce que la photo montre et que le projet ne connaît pas. Un palpage d’angle extérieur trop près de ce qui est ajouté est refusé ; les autres palpages ne sont pas contrôlés. Cliquez sur la photo pour ajouter un obstacle oublié.",
     list: "Obstacles",
     item: "Obstacle {{letter}}",
     place: "{{size}} mm, à X {{x}} Y {{y}}",
@@ -125,9 +125,9 @@ export const frPrepare: UiResources["prepare"] = {
     stock:
       "Large comme une pièce : ajoutez d’abord sa matière au projet, puis relancez la recherche pour voir ce qui la touche.",
     added: "Ajouté à la main.",
-    none: "La photo ne montre rien d’autre que ce que le projet connaît. Un objet sombre peut passer inaperçu : vérifiez le plateau.",
+    none: "Rien trouvé sur la partie nue du plateau.",
     unseen:
-      "Un objet sombre peut passer inaperçu : vérifiez le plateau avant de palper.",
+      "Rien n’est cherché sur la matière, les montages et les martyrs, ni juste à côté, et un objet sombre peut passer inaperçu : vérifiez la machine avant de palper.",
     apply_one: "Ajouter {{count}} obstacle",
     apply_other: "Ajouter {{count}} obstacles",
     name: "Obstacle non identifié",
@@ -139,7 +139,10 @@ export const frPrepare: UiResources["prepare"] = {
     unreadable:
       "Cette photo ne peut pas être lue. Exportez-la en JPEG : le format HEIC de l’iPhone n’est pas pris en charge.",
     notFound:
-      "Le plateau n’a pas été reconnu avec certitude. Prenez la photo de dessus, avec le plateau entier et le plus de trous visibles possible.",
+      "Le plateau n’a pas été reconnu avec certitude. Prenez la photo de dessus, sans la recadrer, avec le plateau entier et le plus de trous visibles possible.",
+    changed: "Le projet a changé pendant la recherche. Relancez-la.",
+    ready: "La recherche d’obstacles est terminée.",
+    show: "Afficher",
     noPlate: "Sélectionnez une plaque.",
     noHoles: "Le plateau MDF doit être dans les montages de la plaque.",
     searching: "Recherche en cours…",

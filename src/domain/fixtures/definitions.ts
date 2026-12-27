@@ -124,6 +124,8 @@ export const FixtureInstanceSchema = z.object({
   locked: z.boolean().optional(),
   /** Placed from the bed's photo, roughly, and not locked since, which says it was checked. */
   fromPhoto: z.boolean().optional(),
+  /** Its model's height is only assumed: locking it says its place was checked, not its height. */
+  heightUnknown: z.boolean().optional(),
 })
 export type FixtureInstance = z.infer<typeof FixtureInstanceSchema>
 

@@ -660,6 +660,10 @@ function reduced(photo: PhotoPixels) {
   return { small: { width, height, data }, by }
 }
 
+/** How many views of one place are sharpened, and how many places. */
+const SAME = 20
+const PLACES = 12
+
 /** The corners of the rectangle the bed's holes are in. */
 function cornersOf(holes: readonly PlanePoint[]): readonly PlanePoint[] {
   const xs = holes.map(([x]) => x)
@@ -672,6 +676,39 @@ function cornersOf(holes: readonly PlanePoint[]): readonly PlanePoint[] {
     [right, back],
     [left, back],
   ]
+}
+
+/** Whether two views put the bed elsewhere, or turned another way, by these points of it. */
+const differ = (
+  one: Matrix3,
+  other: Matrix3,
+  points: readonly PlanePoint[],
+  least: number
+) =>
+  points.some((point) => {
+    const a = mapPoint(one, point)
+    const b = mapPoint(other, point)
+    return !a || !b || Math.hypot(a[0] - b[0], a[1] - b[1]) > least
+  })
+
+/**
+ * The first of the views, best first, with at most `SAME` of each place: the many that settle on
+ * the best place must not crowd out the runner-up, which tells whether the best is certain.
+ */
+function byPlace<TView extends { readonly matrix: Matrix3 }>(
+  sorted: readonly TView[],
+  points: readonly PlanePoint[],
+  least: number
+): TView[] {
+  const places: TView[][] = []
+  for (const view of sorted) {
+    const place = places.find(
+      ([first]) => !differ(first.matrix, view.matrix, points, least)
+    )
+    if (!place) places.push([view])
+    else if (place.length < SAME) place.push(view)
+  }
+  return places.slice(0, PLACES).flat()
 }
 
 /** Where a photo taken by hand shows the bed, or null when its holes do not tell for sure. */
@@ -689,25 +726,21 @@ export function registerBed(
   ]
   const size = Math.max(small.width, small.height)
   const { width, height } = small
-  const settled = views(holes, all, width, height)
+  const marks = [centre, holes[0]]
+  const elsewhere = size * 0.02
+  const candidates = views(holes, all, width, height)
     .flatMap(({ matrix }) => settle(matrix, holes, all) ?? [])
     .sort((a, b) => b.pairs.length - a.pairs.length)
-    .slice(0, 60)
+  const settled = byPlace(candidates, marks, elsewhere)
     .flatMap(
       ({ matrix }) => sharpened(matrix, holes, pins, all, width, height) ?? []
     )
     .sort((a, b) => b.pairs.length - a.pairs.length)
   if (!settled.length) return null
   const [best] = settled
-  /** Whether a view puts the bed elsewhere, or turned another way. */
-  const differs = (matrix: Matrix3) =>
-    [centre, holes[0]].some((point) => {
-      const a = mapPoint(best.matrix, point)
-      const b = mapPoint(matrix, point)
-      return !a || !b || Math.hypot(a[0] - b[0], a[1] - b[1]) > size * 0.02
-    })
   const runnerUp =
-    settled.find(({ matrix }) => differs(matrix))?.pairs.length ?? 0
+    settled.find(({ matrix }) => differ(best.matrix, matrix, marks, elsewhere))
+      ?.pairs.length ?? 0
   if (best.pairs.length < MIN_HOLES || best.pairs.length < runnerUp + MARGIN)
     return null
   const { matrix, pairs } = best

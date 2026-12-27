@@ -151,7 +151,8 @@ export function BedObstaclesDialog({
         <FieldSet>
           <FieldLegend>{t("bedObstacles.list")}</FieldLegend>
           <FieldDescription>
-            {choices.length ? t("bedObstacles.unseen") : t("bedObstacles.none")}
+            {!choices.length && `${t("bedObstacles.none")} `}
+            {t("bedObstacles.unseen")}
           </FieldDescription>
           {choices.map((choice, index) => (
             <Field key={index} orientation="horizontal">

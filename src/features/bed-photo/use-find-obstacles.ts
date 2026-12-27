@@ -9,7 +9,7 @@ import {
 import { knownShapes } from "@/domain/fixtures/bed-obstacles"
 import type { PhotoPixels } from "@/domain/fixtures/bed-photo"
 import { kitForPlate } from "@/domain/fixtures/catalog"
-import { openDialog } from "@/features/shell/dialogs"
+import { currentDialog, openDialog } from "@/features/shell/dialogs"
 import type { FoundObstacles, ObstacleSearch } from "./find-obstacles"
 
 /** The longer side a photo is read at, in pixels: finer than the bed's picture needs. */
@@ -66,6 +66,7 @@ export function useFindObstacles() {
 
   const run = async (file: File) => {
     if (!plate || !kit || !holes) return
+    const { plates } = workspace.state
     setSearching(true)
     try {
       const photo = await readPhoto(file)
@@ -80,7 +81,7 @@ export function useFindObstacles() {
         holes,
         area: { min: [min[0], min[1]], max: [max[0], max[1]] },
         known: knownShapes(
-          workspace.state.plates.filter(
+          plates.filter(
             ({ id, example, setup }) =>
               id === plate.id || (!example && setup.deviceId === deviceId)
           )
@@ -90,7 +91,19 @@ export function useFindObstacles() {
         toast.error(t("bedObstacles.notFound"))
         return
       }
-      openDialog({ kind: "bed-obstacles", plateId: plate.id, found })
+      // The bed searched is no longer the project's: what is known of it may have moved.
+      if (workspace.state.plates !== plates) {
+        toast.error(t("bedObstacles.changed"))
+        return
+      }
+      const open = () =>
+        openDialog({ kind: "bed-obstacles", plateId: plate.id, found })
+      if (!currentDialog()) open()
+      else
+        toast.success(t("bedObstacles.ready"), {
+          duration: Infinity,
+          action: { label: t("bedObstacles.show"), onClick: open },
+        })
     } catch (error) {
       log.error("Finding the obstacles on the bed failed", error)
       toast.error(t("bedObstacles.searchFailed"))

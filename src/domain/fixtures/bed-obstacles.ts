@@ -44,7 +44,7 @@ export type KnownShape = {
   readonly top: number
 }
 
-/** How high an unknown obstacle is taken to be, in mm: a photo from above does not tell. */
+/** How high an unknown obstacle is drawn, in mm: a photo from above does not tell. */
 export const OBSTACLE_HEIGHT = 30
 /** The narrower side, in mm, from which something is rather stock than what holds it. */
 const STOCK_SIDE = 50
@@ -309,7 +309,7 @@ export function standOf(
 export const isStockSized = ({ area }: BedObstacle) =>
   Math.min(area.length, area.width) >= STOCK_SIDE
 
-/** An obstacle as a fixture nobody has checked: a box over all it may stand on. */
+/** An obstacle as a fixture nobody has checked, as high as can be: a box over all it may stand on. */
 export function obstacleFixture(
   { stand }: Pick<BedObstacle, "stand">,
   name: string
@@ -331,6 +331,7 @@ export function obstacleFixture(
       ),
     }),
     fromPhoto: true,
+    heightUnknown: true,
   }
 }
 
@@ -415,7 +416,10 @@ export function bedObstacles(
       area: seenIn,
       stand: standOf(seenIn, registration),
       surface,
-      confidence: Math.min(1, (contrast - 1) * Math.min(1, surface / 30)),
+      confidence: Math.min(
+        1,
+        Math.max(0, contrast - 1) * Math.min(1, surface / 30)
+      ),
     })
   }
   return obstacles.sort((a, b) => b.surface - a.surface)
