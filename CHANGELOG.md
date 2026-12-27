@@ -4,6 +4,12 @@ Every notable change to OpenSpindle, newest first. The project follows
 [semantic versioning](https://semver.org/) and
 [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [0.17.0] — 2026-12-27
+
+### Features
+
+- *(job)* Run is refused when the probe's path meets a clamp (#116)
+
 ## [0.16.0] — 2026-12-27
 
 ### Features
