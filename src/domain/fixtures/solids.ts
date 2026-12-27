@@ -25,6 +25,8 @@ export type Solid = {
   readonly footprint?: readonly Vec2[]
   /** Whether its fixture is where the bed's photo showed it, roughly (`fromPhoto`). */
   readonly fromPhoto?: boolean
+  /** Whether it may be higher than its box (`heightUnknown`): nothing passes over it for sure. */
+  readonly heightUnknown?: boolean
 }
 
 /** A box's outline on the bed, turned as it truly stands: its corners in order. */
@@ -48,6 +50,7 @@ export function fixtureSolids(fixtures: readonly FixtureInstance[]): Solid[] {
         name,
         ...pointsBounds(corners),
         ...(instance.fromPhoto && { fromPhoto: true }),
+        ...(instance.heightUnknown && { heightUnknown: true }),
       }
       if (!lies(instance.rotation)) return bounds
       // Its underside, corner after corner: x and y are bits 0 and 1 of `boxCorners`' order.

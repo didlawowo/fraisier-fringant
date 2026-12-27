@@ -7,11 +7,13 @@ import {
   Crosshair,
   ScanSearch,
   Settings2,
+  TriangleAlert,
   ShieldCheck,
 } from "lucide-react"
 import { Card } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { FilePicker } from "@/components/file-picker"
 import {
   ToolbarButton,
   ToolbarToggle,
@@ -25,6 +27,7 @@ import {
   useBedPiecesReason,
   useOfferBedPieces,
 } from "@/features/bed-photo/bed-pieces-dialog"
+import { useFindObstacles } from "@/features/bed-photo/use-find-obstacles"
 import { usePhotographBed } from "@/features/bed-photo/use-photograph-bed"
 import { checkPlateDesignRules } from "@/features/design-rules/design-rule-check"
 import { openDialog } from "@/features/shell/dialogs"
@@ -51,6 +54,7 @@ export function PrepareToolbar({
   const photo = usePhotographBed()
   useOfferBedPieces()
   const piecesReason = useBedPiecesReason()
+  const obstacles = useFindObstacles()
   return (
     <Card
       size="sm"
@@ -115,6 +119,26 @@ export function PrepareToolbar({
           >
             <ScanSearch data-icon="inline-start" />
           </ToolbarButton>
+          <FilePicker
+            accept="image/*"
+            aria-label={t("toolbar.obstacles")}
+            onSelect={([file]) => obstacles.find(file)}
+          >
+            {(open) => (
+              <ToolbarButton
+                label={
+                  obstacles.searching
+                    ? t("toolbar.findingObstacles")
+                    : t("toolbar.obstacles")
+                }
+                description={t("toolbar.obstaclesDescription")}
+                reason={obstacles.reason}
+                onClick={open}
+              >
+                <TriangleAlert data-icon="inline-start" />
+              </ToolbarButton>
+            )}
+          </FilePicker>
           <Separator orientation="vertical" />
           <ToolbarButton
             label={t("toolbar.checkDesignRules")}

@@ -1,5 +1,8 @@
 import type { NcWord } from "@/machine/contract"
-import type { FixtureDefinition } from "@/domain/fixtures/definitions"
+import type {
+  FixtureDefinition,
+  FixtureInstance,
+} from "@/domain/fixtures/definitions"
 import type { CamMarkers } from "@/domain/nc/cam-markers"
 import type { Point3 } from "@/domain/nc/gcode"
 import type { NcGlossaryEntry } from "@/domain/nc/glossary"
@@ -100,6 +103,12 @@ export type MachineAlarm = {
   readonly clear: "unlock" | "reset" | "power"
 }
 
+/** The bed's holes a photo shows: the larger ones find the bed, the smaller sharpen its place. */
+export type PhotoHoles = {
+  readonly holes: readonly (readonly [number, number])[]
+  readonly pins: readonly (readonly [number, number])[]
+}
+
 export abstract class FixtureKit {
   /** Unique among kits, and never changes: rules name the machines they hold for by it (`Rule.machines`). */
   abstract readonly id: string
@@ -115,6 +124,13 @@ export abstract class FixtureKit {
   abstract readonly bed: MachineBed
   /** Threaded mounting positions for comparing clamp slots on the bed photo. */
   readonly clampHoles: readonly Point3[] = []
+  /**
+   * The holes a photo taken by hand is placed on the bed by (`registerBed`), in bed coordinates,
+   * for a plate's fixtures; null when the surface they leave uncovered cannot be told.
+   */
+  photoHoles(_fixtures: readonly FixtureInstance[]): PhotoHoles | null {
+    return null
+  }
   /**
    * How it probes with the probes of the tool library: the tool numbers its firmware needs them
    * in, the NC generic methods are made of, its firmware's own cycles and how its NC reads as

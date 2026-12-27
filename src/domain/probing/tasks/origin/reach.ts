@@ -66,7 +66,8 @@ export type CornerRun = {
  *   `distance` is the least distance along its axis that keeps it clear, from the same start;
  * - `below-piece`: a descent comes down to or below the piece's underside, onto what it rests on;
  * - `lands-on`: a descent comes down on another piece taller than where it comes down, or within
- *   the margin of it (blocking for another plate's, placed with its own margin);
+ *   the margin of it (blocking for another plate's, placed with its own margin), or the corner is
+ *   on something whose height is unknown;
  * - `sweeps`: at that depth, the search from a descent back to the piece's side meets another piece,
  *   or passes within the margin of it, as for `lands-on`;
  * - `travels-into`: the same for the travel between the start and the descents, at the start's
@@ -116,6 +117,7 @@ function sideOf(start: Vec2, descent: Vec2, box: Solid, axis: 0 | 1): Vec2 {
  * The first of the other solids the probe meets on a stretch of the bed with its ball's underside
  * at `z`, or else comes close to, of those whose top is above `floor`: another plate's (`elsewhere`) blocks within the margin, as its
  * place is as uncertain as the piece's, and so does one the photo placed, within the photo's.
+ * One whose height is unknown is always above `floor`.
  */
 function obstacle(
   kind: "lands-on" | "sweeps" | "travels-into",
@@ -126,7 +128,7 @@ function obstacle(
   others: readonly Solid[],
   elsewhere: readonly Solid[]
 ): ReachHazard | undefined {
-  const taller = (solid: Solid) => solid.max[2] > floor
+  const taller = (solid: Solid) => solid.heightUnknown || solid.max[2] > floor
   const [own, foreign] = [others.filter(taller), elsewhere.filter(taller)]
   const [x, y] = path[0]
   const at: Point3 = [x, y, z]
@@ -190,6 +192,14 @@ export function cornerHazards(
   if (piece.fromPhoto)
     hazards.push({
       kind: "near-photo",
+      blocking: true,
+      at: top,
+      name: piece.name,
+    })
+  // Its top may be above where the probe is taken to touch it.
+  else if (piece.heightUnknown)
+    hazards.push({
+      kind: "lands-on",
       blocking: true,
       at: top,
       name: piece.name,
