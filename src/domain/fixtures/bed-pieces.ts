@@ -296,9 +296,11 @@ export function bedClamps(
     const { min, max } = definition.model.bounds
     const seenX = view.area.min[0] + (x + 0.5) * view.cell
     const seenY = view.area.max[1] - (y + 0.5) * view.cell
-    const photo = photos.at(view.mosaic.photo[y * view.mosaic.columns + x])
-    const share = max[2] / camera.position[2]
-    const lensY = camera.position[1] + (photo?.spindleY ?? seenY)
+    // No photo shows the middle of a clamp at a picture's edge: it stays where it was seen.
+    const shownBy = view.mosaic.photo[y * view.mosaic.columns + x]
+    const photo = shownBy < 0 ? undefined : photos.at(shownBy)
+    const share = photo ? max[2] / camera.position[2] : 0
+    const lensY = camera.position[1] + (photo?.spindleY ?? 0)
     const middleX = seenX + (camera.position[0] - seenX) * share
     const middleY = seenY + (lensY - seenY) * share
     // The picture's rows run toward the front, so its angles turn the other way on the bed.
