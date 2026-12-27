@@ -4,6 +4,12 @@ Every notable change to OpenSpindle, newest first. The project follows
 [semantic versioning](https://semver.org/) and
 [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [0.19.0] — 2026-12-27
+
+### Features
+
+- *(prepare)* Obstacles on the bed are found in a phone photo and keep the probe away (#118)
+
 ## [0.18.0] — 2026-12-27
 
 ### Features
