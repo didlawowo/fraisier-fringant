@@ -1,7 +1,7 @@
 import { parallax } from "./bed-parallax"
 import type { BedPhoto, PhotoPixels } from "./bed-photo"
 import type { MachineCamera } from "./fixture-kit"
-import { components } from "./bed-objects"
+import { components } from "./bed-cells"
 import type { BedView, BedObject } from "./bed-objects"
 import type { ClampMatch } from "./clamp-matching"
 

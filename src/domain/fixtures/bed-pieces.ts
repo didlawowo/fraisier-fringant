@@ -1,12 +1,10 @@
 import type { StockCutout } from "../stock/stock"
-import {
-  boundingSides,
-  components,
-  objectRectangle,
-  opened,
-} from "./bed-objects"
+import { components } from "./bed-cells"
+import { boundingSides, closed, objectRectangle, opened } from "./bed-objects"
 import type { BedObject, BedView } from "./bed-objects"
-import type { BedPhoto, BedPicture, PlanePoint } from "./bed-photo"
+import type { BedPhoto, PlanePoint } from "./bed-photo"
+import { darkerRegions } from "./bed-tops"
+import type { LitCells } from "./bed-tops"
 import { clampFootprints } from "./clamp-matching"
 import type { ClampMatch } from "./clamp-matching"
 import { fixtureInstance } from "./definitions"
@@ -34,8 +32,17 @@ export type BedFindings = {
 const OPENING_AREA = 100
 /** Bridges narrower than twice this, in mm, are cut between dark patches of a piece. */
 const OPENING_SPECK = 1.5
-/** The share of its piece's brightness under which a patch shows the bed through the piece. */
-const DARK = 0.74
+/**
+ * How bright, in log luminance above the bare bed, the bed a piece lights may be. What is
+ * brighter within a piece is not told from something lying there, and is no opening.
+ */
+const LIT_BED = 0.55
+/** How near a piece's bounds, in mm, a dark patch is its side or beside it, and no opening. */
+const OPENING_EDGE = 2
+/** The gap, in mm, closed between the parts of an opening two photos show. */
+const SEAM = 0.5
+/** The share of its rectangle an opening fills: less goes around something within it. */
+const OPENING_FILL = 0.6
 /** The radius, in mm, a piece's cells must fill once the clamps are taken off: less is a clamp's rim. */
 const CLAMP_RIM = 5
 /** The least width, in mm, of a piece's part covered by another one to be a cut-out of it. */
@@ -45,37 +52,50 @@ const NOTCH_GAP = 1
 
 const isStock = ({ kind }: BedObject) => kind === "stock"
 
+/** Whether a group of cells fills enough of its rectangle (`OPENING_FILL`) to be cut out as one. */
+function fillsBox(group: Uint32Array, columns: number) {
+  let [left, right, top, bottom] = [Infinity, 0, Infinity, 0]
+  for (const at of group) {
+    left = Math.min(left, at % columns)
+    right = Math.max(right, at % columns)
+    top = Math.min(top, Math.floor(at / columns))
+    bottom = Math.max(bottom, Math.floor(at / columns))
+  }
+  const box = (right - left + 1) * (bottom - top + 1)
+  return group.length >= box * OPENING_FILL
+}
+
 /**
- * The openings of each piece of stock among `objects`, in their order: patches darker than the
- * piece it surrounds on every side, clamps left out. `plane` is the photos' view of the bed's
- * plane, whose cells the objects' are. A dark mark on a piece looks the same, and a pocket whose
- * floor is as bright as its top is not seen.
+ * The openings of each piece of stock among `objects`, in their order: patches within its
+ * bounds that are darker than its top on the other side of an edge (`darkerRegions`) and nearly
+ * as dark as the bed (`LIT_BED`), clamps and other pieces left out. A dark
+ * mark on a piece looks the same, and a pocket whose floor is as bright as its top is not seen.
  */
 export function pieceOpenings(
-  plane: BedPicture,
   objects: readonly BedObject[],
   clamps: readonly ClampMatch[],
-  cell: number
+  lit: LitCells
 ): BedObject[][] {
-  const { columns, pixels } = plane
-  const light = (index: number) =>
-    (pixels[index * 4] + pixels[index * 4 + 1] + pixels[index * 4 + 2]) / 3
-  const clamped = clampFootprints(plane, clamps, cell)
+  const { mosaic, cell, levels } = lit
+  const { columns, rows } = mosaic
+  const clamped = clampFootprints(mosaic, clamps, cell)
   const pieces = objects.filter(isStock)
-  const owner = new Int16Array(columns * plane.rows).fill(-1)
+  const owner = new Int16Array(columns * rows).fill(-1)
   pieces.forEach(({ cells }, piece) => {
     for (const index of cells) owner[index] = piece
   })
   return pieces.map(({ cells }, piece) => {
-    const lights = Float32Array.from(cells, light).sort()
-    const dark = lights[Math.floor(lights.length / 2)] * DARK
+    const darker = darkerRegions(cells, lit)
     let [left, right, top, bottom] = [Infinity, 0, Infinity, 0]
     for (const index of cells) {
+      // A clamp may look like the piece it holds, past the piece's own edge.
+      if (clamped[index]) continue
       left = Math.min(left, index % columns)
       right = Math.max(right, index % columns)
       top = Math.min(top, Math.floor(index / columns))
       bottom = Math.max(bottom, Math.floor(index / columns))
     }
+    if (left > right) return []
     const grid = { columns: right - left + 1, rows: bottom - top + 1 }
     const indexAt = (at: number) =>
       (top + Math.floor(at / grid.columns)) * columns +
@@ -85,24 +105,26 @@ export function pieceOpenings(
     for (let at = 0; at < mask.length; at++) {
       const index = indexAt(at)
       const others = owner[index] >= 0 && owner[index] !== piece
-      const seen = pixels[index * 4 + 3] > 0
-      if (seen && !others && !clamped[index] && light(index) < dark)
-        mask[at] = 1
+      const bare = darker[index] && levels[index] < LIT_BED
+      if (bare && !others && !clamped[index]) mask[at] = 1
     }
+    const margin = Math.round(OPENING_EDGE / cell)
     const onEdge = (at: number) => {
       const column = at % grid.columns
       const row = Math.floor(at / grid.columns)
       return (
-        column === 0 ||
-        row === 0 ||
-        column === grid.columns - 1 ||
-        row === grid.rows - 1
+        Math.min(column, grid.columns - 1 - column) < margin ||
+        Math.min(row, grid.rows - 1 - row) < margin
       )
     }
-    return components(opened(mask, grid, OPENING_SPECK / cell), grid)
+    // Regions stop where two photos meet: an opening both show is one.
+    const joined = closed(mask, grid, SEAM / cell)
+    return components(opened(joined, grid, OPENING_SPECK / cell), grid)
       .filter(
         (group) =>
-          group.length * cell * cell >= OPENING_AREA && !group.some(onEdge)
+          group.length * cell * cell >= OPENING_AREA &&
+          !group.some(onEdge) &&
+          fillsBox(group, grid.columns)
       )
       .map((group): BedObject => ({
         kind: "stock",

@@ -14,6 +14,7 @@ import {
   stockSurface,
 } from "@/domain/fixtures/bed-photo"
 import {
+  bedLevels,
   bedObjects,
   fixtureFootprints,
   recognitionPicture,
@@ -212,7 +213,13 @@ export function usePhotographBed() {
           clampSizes(kit)
         )
         clamps = clampMatches(plane, kit, CELL)
-        openings = pieceOpenings(plane, objects, clamps, CELL)
+        const levels = bedLevels(frames.camera, taken, pictures, view)
+        if (levels)
+          openings = pieceOpenings(objects, clamps, {
+            mosaic,
+            cell: CELL,
+            levels,
+          })
         if (objects.length || clamps.length)
           recognition = recognitionPicture(
             { ...plane, pixels: recognitionPixels(mosaic, pictures) },
