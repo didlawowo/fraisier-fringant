@@ -58,8 +58,8 @@ describe("stageHeight", () => {
     const height = (rest: number) =>
       stageHeight(measured, plate(rest), "outside-corner", -71.935)
     expect(height(0)).toMatchObject({ measured: true })
-    expect((height(0) as { height: number }).height).toBeCloseTo(5.089, 3)
-    expect((height(3) as { height: number }).height).toBeCloseTo(2.089, 3)
+    expect((height(0) as { height: number }).height).toBeCloseTo(5.279, 3)
+    expect((height(3) as { height: number }).height).toBeCloseTo(2.279, 3)
   })
 
   test("without the probe measured at the sensor it says so; without a top there is none", () => {

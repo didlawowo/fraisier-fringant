@@ -49,6 +49,7 @@ The move rules are checked on the plate's program as it runs: every operation co
 - **Cutting moves** are feed moves (`G1`, `G2`, `G3`) that reach below the stock top. The probes' moves (T0, and the 3D probe's T9999) do not cut, and a move straight up (a retract) leaves through what the tool has cut, so none of these count.
 - **Rapid moves** count when they end below the stock top or travel sideways below it; a rapid straight up out of a cut does not.
 - **Cut-outs** of the stock hold no material: a move that stays in one, with the tool's radius, is not checked unless it goes under the stock.
+- **A turned stock.** Moves are checked against the stock and its cut-outs as they lie on the bed, turned as the project has them.
 - **Lifts to the clearance.** A move in machine coordinates is not in the program's work coordinates. After one that moves Z alone (`G53 G0 Z…`, which the combined program makes between operations and before it ends), and at the start of the program, the tool is taken to be at the machine's clearance: moves that keep Z travel above the stock, and the first move that sets Z comes down from there. After one that moves X or Y, a probe's moves straight down are not checked, since the program does not say where the probe is; a cutting tool's are.
 - **Operations that do not compile** (for example a PCB operation that has not generated its NC) are not in the program. The results say their moves are not checked; the program rules still read their NC.
 

@@ -19,6 +19,7 @@ import { keptNcContext, kindOf } from "../operations/kinds"
 import type { Operation } from "../operations/operation"
 import { ownLine } from "../operations/toolpath-parts"
 import type { Plate } from "../plate/plate"
+import { stockTurned } from "../plate/stock-turn"
 import { capitalize } from "../primitives"
 import { rulesOf } from "../rules/rules"
 import { programSubject } from "../rules/stages"
@@ -66,7 +67,8 @@ const SHOWN_RANGES = 200
 
 /**
  * Where the plate is cut, in the program's coordinates (from the work origin): the stock's box,
- * or without stock, below Z0 over the extent of the cutting moves.
+ * or without stock, below Z0 over the extent of the cutting moves. A stock turned on the bed is
+ * taken square to it, and the moves over it with it (`square`).
  */
 type Region = {
   readonly min: readonly [number, number]
@@ -79,6 +81,8 @@ type Region = {
     readonly min: readonly [number, number]
     readonly max: readonly [number, number]
   }[]
+  /** Takes a point of the program to where it is on the stock once that is square to the bed. */
+  readonly square: (point: Point3) => Point3
 }
 
 /** Feed moves cut, except the probes' (T0, and the 3D probe's slot). */
@@ -89,11 +93,16 @@ function stockRegion(
   plate: Plate,
   segments: readonly GCodeSegment[]
 ): Region | null {
-  const { stock, stockAnchor, workOrigin } = plate.setup
+  const { stock, stockAnchor, stockTurn, workOrigin } = plate.setup
   if (stock) {
     const [x, y, z] = [0, 1, 2].map(
       (axis) => stockAnchor[axis] - workOrigin[axis]
     )
+    const back = stockTurned({
+      stock,
+      stockAnchor: [x, y, z],
+      stockTurn: -(stockTurn ?? 0),
+    })
     return {
       min: [x, y],
       max: [x + stock.width, y + stock.depth],
@@ -103,6 +112,9 @@ function stockRegion(
         min: [x + cut.x, y + cut.y],
         max: [x + cut.x + cut.width, y + cut.y + cut.depth],
       })),
+      square: stockTurn
+        ? ([px, py, pz]) => [...back([px, py]), pz]
+        : (point) => point,
     }
   }
   const min: [number, number] = [Infinity, Infinity]
@@ -116,7 +128,7 @@ function stockRegion(
       }
   }
   return min[0] <= max[0]
-    ? { min, max, top: 0, bottom: null, cutouts: [] }
+    ? { min, max, top: 0, bottom: null, cutouts: [], square: (point) => point }
     : null
 }
 
@@ -238,9 +250,11 @@ function* moveSubjects(
       adrift = true
       travelIndex++
     }
-    const [x0, y0] = segment.start
-    const [x1, y1, z1] = segment.end
-    let z0 = segment.start[2]
+    const start = region.square(segment.start)
+    const end = region.square(segment.end)
+    const [x0, y0] = start
+    const [x1, y1, z1] = end
+    let z0 = start[2]
     if (lifted) {
       // Moves that keep Z travel at the clearance; the first that sets it comes down from there.
       if (Math.abs(z1 - z0) < EPSILON) continue
@@ -253,20 +267,12 @@ function* moveSubjects(
     adrift = false
     // Straight up leaves through what the tool has cut: a retract cuts nothing.
     if (travel < EPSILON && z1 > z0) continue
-    const lowest = lowestOver(
-      [x0, y0, z0],
-      segment.end,
-      region,
-      radius(segment.tool)
-    )
+    const lowest = lowestOver([x0, y0, z0], end, region, radius(segment.tool))
     if (lowest === null || lowest >= region.top - EPSILON) continue
     // Below the stock, a cut-out has what the stock lies on.
     const overBottom =
       region.bottom === null || lowest >= region.bottom - EPSILON
-    if (
-      overBottom &&
-      inCutout(segment.start, segment.end, region, radius(segment.tool))
-    )
+    if (overBottom && inCutout(start, end, region, radius(segment.tool)))
       continue
     yield {
       segment,
