@@ -9,6 +9,8 @@ import { programFor } from "./program"
 import type { MeasureContext } from "./program"
 import { topOf } from "./shots"
 import type { Shot } from "./shots"
+import { lineAt, pieceWalls, settle, wallLine } from "./walls"
+import type { Piece, Wall } from "./walls"
 import type { World } from "./world"
 
 export type MeasureProgram = {
@@ -29,6 +31,20 @@ export function nextProgram(
   return plate ? { shots, plate } : null
 }
 
+/** Where a ball most likely meets a wall: on the line it was touched along, or where the project has it. */
+function likelyAt(
+  piece: Piece | undefined,
+  wall: Wall,
+  across: number,
+  ball: number
+) {
+  if (!piece) return wall.placed + wall.sign * ball
+  const { walls, turn } = settle(pieceWalls(piece))
+  const known = walls.find(({ id }) => id === wall.id)
+  const line = known && wallLine(known, turn, 0)
+  return line ? lineAt(line, across) : wall.placed + wall.sign * ball
+}
+
 /** The contacts a shot reports from a piece exactly where it is thought to be. */
 function idealContacts(world: World, shot: Shot) {
   const piece = world.pieces.find(({ plateId }) => plateId === shot.plateId)
@@ -36,8 +52,9 @@ function idealContacts(world: World, shot: Shot) {
   const [x, y] = shot.start
   const points: [number, number, number][] =
     shot.routine === "pocket-center" ? [] : [[x, y, z]]
-  for (const { wall, across, expected } of shot.touches) {
-    const at = (expected[0] + expected[1]) / 2
+  for (const { wall, across } of shot.touches) {
+    const own = world.pieces.find(({ plateId }) => plateId === wall.plateId)
+    const at = likelyAt(own, wall, across, world.ball)
     points.push(wall.axis === 0 ? [at, across, z] : [across, at, z])
   }
   return points.flatMap((point) => [point, point])
