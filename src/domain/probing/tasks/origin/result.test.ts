@@ -5,11 +5,11 @@ import { measuredHeight } from "./result"
 describe("measuredHeight", () => {
   test("the thickness is the touched top above what the stock rests on", () => {
     expect(measuredHeight(probe3dBedZ, -71.935, -67.164, 0)).toBeCloseTo(
-      5.089,
+      5.279,
       3
     )
     expect(measuredHeight(probe3dBedZ, -71.935, -67.164, 3)).toBeCloseTo(
-      2.089,
+      2.279,
       3
     )
   })

@@ -23,12 +23,12 @@ export const tipMachineZ = (z: number) => z - SETTER_TOP + SETTER_Z
 
 /**
  * The bed Z at which the 3D probe's ball meets the tool setter, as one Z1 measured it
- * (2026-11-28): its corner routine touched a 5 mm aluminium plate 4.771 mm under where the probe
- * met the setter, and a 3 mm brass plate 6.950 mm under, both flat on the MDF bed (9.771 and
- * 9.950). The probe triggers on the setter and on the stock alike, so the setter's top is where
- * it stands for that probe, whatever a cutter makes of it.
+ * (2026-12-28): it touched the bare MDF bed at five points across it, all within 0.012 mm of
+ * machine Z -77.22, after it met the setter at -67.172. The probe triggers on the setter and on
+ * the bed alike, so the setter's top is where it stands for that probe, whatever a cutter makes
+ * of it.
  */
-export const PROBE_3D_SETTER_TOP = 9.86
+export const PROBE_3D_SETTER_TOP = 10.05
 
 /** The bed Z of the 3D probe's ball at machine Z `machineZ`, once it met the setter at `atSetter`. */
 export const probe3dBedZ = (machineZ: number, atSetter: number) =>
