@@ -27,7 +27,10 @@ export function stopText(stop: MeasureStop, t: MeasureT): string {
   })
 }
 
-export function wallText({ wall }: Unmeasured, t: MeasureT): string {
+export function wallText(
+  { wall }: Pick<Unmeasured, "wall">,
+  t: MeasureT
+): string {
   const side = t(`walls.${wall.side}`)
   return wall.cutout === null
     ? side

@@ -86,6 +86,9 @@ export const enMeasure = {
     thickness:
       "The thickness stays at {{thickness}} mm as entered: the top was found {{gap}} mm from where that puts it.",
     unmeasured: "Not measured",
+    touchedOnce: "Check before cutting close to these",
+    touchedOnceWhy:
+      "These cut-out edges were touched only once: a burr there would shift them.",
     apply: "Apply to the project",
     applied: "Applied to the project",
     changedSince:

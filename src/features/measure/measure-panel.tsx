@@ -165,6 +165,28 @@ function UnmeasuredList({ reports }: { reports: readonly PieceReport[] }) {
   )
 }
 
+/** The cut-out walls a single contact tells, where a burr would go unnoticed. */
+function TouchedOnceList({ reports }: { reports: readonly PieceReport[] }) {
+  const { t } = useTranslation("measure")
+  const once = reports.flatMap(({ plateId, name, touchedOnce }) =>
+    touchedOnce.map((wall) => ({ plateId, name, wall }))
+  )
+  if (!once.length) return null
+  return (
+    <div className="flex flex-col gap-1">
+      <h3>{t("after.touchedOnce")}</h3>
+      <p>{t("after.touchedOnceWhy")}</p>
+      <ul className="flex flex-col gap-1 text-muted-foreground">
+        {once.map(({ plateId, name, wall }) => (
+          <li key={`${plateId} ${wall.id}`}>
+            {name}, {wallText({ wall }, t)}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 const minutesOf = (seconds: number) => Math.max(1, Math.round(seconds / 60))
 
 function Planned({ measure }: { measure: Measure }) {
@@ -402,6 +424,7 @@ function Ended({ measure }: { measure: Measure }) {
         <PieceResult key={report.plateId} report={report} />
       ))}
       <UnmeasuredList reports={reports} />
+      <TouchedOnceList reports={reports} />
       <div className="flex flex-wrap gap-2">
         <ReasonButton
           label={t("after.apply")}

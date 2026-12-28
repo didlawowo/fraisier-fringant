@@ -43,6 +43,7 @@ Each program is made of the firmware's own routines ([3d-probing.md](3d-probing.
 For each piece the panel shows its sizes, how far it was from where the project had it, its turn, its cut-outs and its top. **See the heights** lists the heights point by point, with the slope and flatness once enough points tell them. Heights that vary by more than 0.15 mm are pointed out: there may be a chip under the piece. Edges that were not touched are listed with their reason and are never guessed.
 
 - A contact out of line with the others is named, with where it is and by how much, and counts for nothing: a burr stands out of an edge, a nick goes into it. Another contact is taken farther along when it is needed. The measure stops when more than half of a piece's contacts disagree.
+- A cut-out's edge touched only once is listed under **Check before cutting close to these**: with nothing to compare it with, a burr there passes for the edge.
 - When nothing tells the turn, the panel says how far off the sizes may be per degree.
 - The height of the top above the bed is not the stock's thickness: a gap under the stock or a worn wasteboard changes it. The thickness stays as entered.
 

@@ -7,7 +7,13 @@ import { estimateOf } from "./estimate"
 import type { Estimate } from "./estimate"
 import { leftOver } from "./plan"
 import { LEAST_THICKNESS, topOf, depthOf } from "./shots"
-import { CORNER_RADIUS, PLACED_ERROR, pieceWalls, placingOf } from "./walls"
+import {
+  CORNER_RADIUS,
+  PLACED_ERROR,
+  pieceWalls,
+  placingOf,
+  settle,
+} from "./walls"
 import type { Piece, Wall } from "./walls"
 import { ROOMS, clearOfObstacles } from "./world"
 import type { World } from "./world"
@@ -62,6 +68,11 @@ export type PieceReport = {
   readonly thickness: number
   readonly slope: Slope | null
   readonly unmeasured: readonly Unmeasured[]
+  /**
+   * The cut-out walls told by a single contact: their edges have burrs, and alone a contact on
+   * one looks like the wall.
+   */
+  readonly touchedOnce: readonly Pick<Wall, "id" | "cutout" | "side">[]
 }
 
 /** How the top rises, mm per mm along X and Y. */
@@ -229,6 +240,11 @@ export function reportOf(world: World, stopped: boolean): PieceReport[] {
             ? { code: "stopped" as const }
             : reasonOf(world, piece, wall, stretch),
         })),
+      touchedOnce: settle(pieceWalls(piece))
+        .walls.filter(
+          ({ cutout, readings }) => cutout !== null && readings.length === 1
+        )
+        .map(({ id, cutout, side }) => ({ id, cutout, side })),
     }
   })
 }
