@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { RotateCcw } from "lucide-react"
-import { toast } from "sonner"
+import { toast } from "@/components/ui/toast"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -28,6 +28,7 @@ import { etaText } from "@/features/job/job-timeline"
 import { followTarget, jobSubject } from "@/features/job/job-view"
 import { useJobTimeline } from "@/features/job/use-job-timeline"
 import { useJobView } from "@/features/job/use-job-view"
+import { shownText } from "@/i18n/renderer"
 import { PANEL_JOG_STEPS, panelLayout } from "./panel-layout"
 
 const reportError = (error: Error) => toast.error(error.message)
@@ -76,7 +77,7 @@ export function PanelPage() {
         <Tabs defaultValue="follow" className="min-h-0 flex-1 gap-2">
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
-              <span className="truncate">{name}</span>
+              <span className="truncate">{shownText(name)}</span>
               <Badge variant={variant}>{stateText}</Badge>
             </div>
             <TabsList>
@@ -104,7 +105,9 @@ export function PanelPage() {
               <Card size="sm">
                 <CardContent className="flex flex-col gap-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="truncate">{progress.job.name}</span>
+                    <span className="truncate">
+                      {shownText(progress.job.name)}
+                    </span>
                     <JobStatusBadge view={progress.view} />
                   </div>
                   <JobProgressDetails job={progress.job} subject={null} />

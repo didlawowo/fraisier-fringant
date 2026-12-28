@@ -15,6 +15,7 @@ import { fixtureModelMountPoints } from "@/domain/fixtures/catalog"
 import type { FixtureModel } from "@/domain/fixtures/definitions"
 import { MOUNT_POINT_LIMIT } from "@/domain/fixtures/mount-points"
 import type { MountPoint } from "@/domain/fixtures/mount-points"
+import { shownText } from "@/i18n/renderer"
 
 /**
  * The points a fixture mounts and lines up by, in its frame: moves in the 3D view snap to
@@ -92,7 +93,7 @@ export function MountPointsField({
                 </Button>
               </div>
               <PointFields
-                label={point.name}
+                label={shownText(point.name)}
                 value={point.position}
                 onChange={(position) => change(point.id, { position })}
               />

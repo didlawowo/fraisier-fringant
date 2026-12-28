@@ -15,6 +15,7 @@ import {
   useMachineSnapshot,
   useWriteConfiguration,
 } from "@/platform/machine"
+import { shownText } from "@/i18n/renderer"
 
 const CAMERA_VIDEO_HINT_KEY = "camera.videoHint"
 
@@ -67,7 +68,7 @@ export function DeviceCameraVideoField({ pending }: { pending: boolean }) {
           id={id}
           aria-label={t("camera.videoSize")}
           aria-description={t(CAMERA_VIDEO_HINT_KEY)}
-          title={reason ?? undefined}
+          title={reason ? shownText(reason) : undefined}
           className="w-44 shrink-0"
           numeric
           options={options}

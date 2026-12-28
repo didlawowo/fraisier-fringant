@@ -12,7 +12,7 @@ import {
   TriangleAlert,
 } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
-import { toast } from "sonner"
+import { toast } from "@/components/ui/toast"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import type { MachineEvidence } from "@/domain/diagnosis/evidence"
 import type { Resolution } from "@/domain/diagnosis/resolution"
@@ -35,6 +35,7 @@ import {
 import { availabilityReason } from "@/features/job/job-hooks"
 import type { MachineAction } from "@/features/job/job-hooks"
 import { MachineActionButton } from "@/features/job/stage-card"
+import { shownText } from "@/i18n/renderer"
 import { ResetMachineDialog } from "./reset-machine-dialog"
 
 /** What the machine's status says it is doing; what an inspection read holds while it stays. */
@@ -209,9 +210,9 @@ export function MachineDiagnosis() {
             role="alert"
           >
             <Icon />
-            <AlertTitle>{finding.title}</AlertTitle>
+            <AlertTitle>{shownText(finding.title)}</AlertTitle>
             <AlertDescription className="flex flex-col gap-1 [&_p:not(:last-child)]:mb-0">
-              <p>{finding.problem}</p>
+              <p>{shownText(finding.problem)}</p>
               {finding.advice && <p>{finding.advice}</p>}
               {finding.resolutions.length > 0 && (
                 <div className="mt-1 flex flex-wrap gap-2">
@@ -221,7 +222,7 @@ export function MachineDiagnosis() {
                       <MachineActionButton
                         key={resolution.label}
                         action={action(resolution)}
-                        label={resolution.label}
+                        label={shownText(resolution.label)}
                         size="sm"
                         icon={<ResolutionIcon data-icon="inline-start" />}
                       />

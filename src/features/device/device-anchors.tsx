@@ -37,6 +37,7 @@ import {
   TableHead,
   TableCell,
 } from "@/components/ui/table"
+import { shownText } from "@/i18n/renderer"
 import { AnchorPositionsForm } from "./anchor-positions-form"
 import type { AnchorWriting } from "./anchor-positions-form"
 
@@ -81,7 +82,7 @@ function StoreAnchors({ storing }: { storing: AnchorStoring }) {
               className="mt-0.5 size-4 shrink-0"
               aria-hidden="true"
             />
-            <span>{storing.failed.error}</span>
+            <span>{shownText(storing.failed.error)}</span>
           </FieldError>
           <Button variant="outline" size="sm" onClick={storing.failed.onRetry}>
             {t("anchors.writeAgain")}
@@ -225,7 +226,7 @@ export function DeviceAnchors({
                         className="mr-2 inline-block size-1.5 rounded-full bg-orange-500"
                         aria-hidden="true"
                       />
-                      {anchor.name}
+                      {shownText(anchor.name)}
                     </TableHead>
                     <TableCell>{coordinateFormat.format(machineX)}</TableCell>
                     <TableCell>{coordinateFormat.format(machineY)}</TableCell>
@@ -257,7 +258,10 @@ export function DeviceAnchors({
       )}
       {error && (
         <CardContent>
-          <FieldError className="flex items-start gap-2" title={error}>
+          <FieldError
+            className="flex items-start gap-2"
+            title={shownText(error)}
+          >
             <CircleAlert
               className="mt-0.5 size-4 shrink-0"
               aria-hidden="true"
