@@ -175,8 +175,8 @@ export type ProbingNc = {
   }
   /** Travel to an anchored start in machine coordinates, at the height the probe travels at. */
   travel: (start: AnchorStart) => readonly string[]
-  /** A probe's touch-off: its fast and slow feeds (mm/min) and the back-off between them (mm). */
-  touch: (probe: BoundProbe) => {
+  /** A touch-off's fast and slow feeds (mm/min) and the back-off between them (mm). */
+  readonly touch: {
     readonly fastFeed: number
     readonly slowFeed: number
     readonly backOff: number

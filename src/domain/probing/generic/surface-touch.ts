@@ -36,7 +36,7 @@ function precautions(travel: string) {
  */
 function touchOff(
   { probeTravel, clearance }: Pick<TouchOffParams, TouchOffField>,
-  { fastFeed, slowFeed, backOff }: ReturnType<ProbingNc["touch"]>
+  { fastFeed, slowFeed, backOff }: ProbingNc["touch"]
 ) {
   const mm = formatMillimetres
   return [
@@ -90,7 +90,7 @@ export const GENERIC_TOUCH: ProbingMethod<
       ...nc.select(probe),
       ...indicator.touching,
       ...(start.kind === "anchor" ? nc.travel(start) : []),
-      ...touchOff(plan.params, nc.touch(probe)),
+      ...touchOff(plan.params, nc.touch),
       ...indicator.touched,
       "M2",
     ]
