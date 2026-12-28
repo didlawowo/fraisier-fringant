@@ -191,7 +191,8 @@ type AnyTaskMethod = {
   blocked?: (
     plate: Plate,
     machine: MachineProbing,
-    params?: ProbingSource["params"]
+    params?: ProbingSource["params"],
+    probe?: number
   ) => string | null
   parameters: (machine: MachineProbing) => ParameterSpecs
   reads?: (params: ProbingSource["params"]) => SpecReads<ParameterSpecs>
@@ -208,7 +209,7 @@ const anyTask = <TTask extends ProbingTask>(method: TaskMethod<TTask>) =>
 
 /**
  * The method that writes a probing operation's NC on a machine: the first of its strategy's
- * methods (`strategyMethods`) not blocked on its plate with its parameters, a cycle of the
+ * methods (`strategyMethods`) not blocked on its plate with its parameters and probe, a cycle of the
  * machine's before a generic one; else the first, whose NC then says why it cannot. Without a
  * plate, the first. Null where the machine has no method for the strategy, or the strategy is
  * unknown or of another task than the operation's.
@@ -222,7 +223,8 @@ export function methodFor<TTask extends ProbingTask>(
   if (strategy?.task !== source.task) return null
   const methods = strategyMethods(strategy, machine)
   const runs = (method: TaskMethod) =>
-    !plate || !anyTask(method).blocked?.(plate, machine, source.params)
+    !plate ||
+    !anyTask(method).blocked?.(plate, machine, source.params, source.probe)
   const method = methods.find(runs) ?? methods.at(0) ?? null
   // A method of the strategy is one of the operation's task.
   return method as TaskMethod<TTask> | null

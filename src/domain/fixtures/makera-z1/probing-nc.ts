@@ -102,7 +102,11 @@ export const Z1_PROBING_NC: ProbingNc = {
   indicator: { touching: ["M494.1"], touched: ["M494.2"] },
   /** Up to the clearance Makera configures, then over the start in machine coordinates. */
   travel: anchorTravel,
-  touch: TOUCH_OFF_MOTION,
+  // The firmware's own 3D probing comes down on the top at the slow speed only.
+  touch: ({ profile }) =>
+    profile.touch === "xyz"
+      ? { ...TOUCH_OFF_MOTION, fastFeed: TOUCH_OFF_MOTION.slowFeed }
+      : TOUCH_OFF_MOTION,
 }
 
 /** The Z1's ranges and defaults for the generic methods. */

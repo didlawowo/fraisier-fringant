@@ -56,9 +56,15 @@ const PARK = 28
 
 const FIELDS = "Probe blocks need explicit, unique supported fields."
 
-/** The probe an operation's probing runs with: the 3D probe finds origins, T0 does the rest. */
-const probeFor = ({ probing }: NcPolicy) =>
-  probing === "origin" ? PROBE_3D_TOOL : PROBE_TOOL
+/**
+ * Whether the active tool is a probe an operation's probing runs with: the 3D probe finds
+ * origins, either touches off, and T0 does the rest.
+ */
+function probeActive({ probing }: NcPolicy, activeTool: number | null) {
+  if (activeTool === PROBE_3D_TOOL)
+    return probing === "origin" || probing === "touch-off"
+  return activeTool === PROBE_TOOL && probing !== "origin"
+}
 
 /**
  * The 3D probing routines' subcodes as numbers: M480.1 to M480.9, and M480.10, which reads as
@@ -237,13 +243,13 @@ function touchProbe(
 ): Reading {
   if (
     policy.probing !== "touch-off" ||
-    activeTool !== PROBE_TOOL ||
+    !probeActive(policy, activeTool) ||
     spindleRunning ||
     !metric ||
     absolute
   )
     return fail(
-      "Touch probing requires a touch-off operation, active T0, a stopped spindle and G21 G91."
+      "Touch probing requires a touch-off operation, active T0 or T9999, a stopped spindle and G21 G91."
     )
   const values = probeFields(words, ["N", "G", "Z", "F"])
   if (!values) return fail(FIELDS)
@@ -377,13 +383,13 @@ function workZ(
 ): Reading {
   if (
     policy.probing !== "touch-off" ||
-    activeTool !== PROBE_TOOL ||
+    !probeActive(policy, activeTool) ||
     !touches ||
     !metric ||
     !absolute
   )
     return fail(
-      "Setting work Z requires a touch-off operation that has touched the surface with active T0, and G21 G90."
+      "Setting work Z requires a touch-off operation that has touched the surface with active T0 or T9999, and G21 G90."
     )
   const values = probeFields(words, ["N", "G", "L", "P", "Z"])
   if (!values) return fail(FIELDS)
@@ -407,7 +413,7 @@ function probeSetup(
 ): Reading {
   if (
     policy.probing === "none" ||
-    activeTool !== probeFor(policy) ||
+    !probeActive(policy, activeTool) ||
     mCodes.length !== 1
   )
     return fail(
@@ -433,7 +439,7 @@ function probeTravel(
   const traced = policy.probing === "outline" && gCodes[1]?.value === 1
   if (
     policy.probing === "none" ||
-    activeTool !== probeFor(policy) ||
+    !probeActive(policy, activeTool) ||
     !metric ||
     !absolute ||
     gCodes.length !== 2 ||

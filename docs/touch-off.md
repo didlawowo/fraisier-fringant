@@ -1,11 +1,13 @@
 # Z surface
 
-**Z surface** is the probing strategy that touches off: it touches the stock top with a probe that touches along Z and sets work Z0 there. **Probing** on the Prepare toolbar, or **Probing** in **Add operation**, adds one to the selected plate: choose **Z surface**, and the operation takes a library probe the machine lets touch off, on the Z1 a probe that touches along Z only, in T0, such as the Makera Wired Probe 2.0 ([probing](probing.md#adding-a-probing-operation)). On the Z1 it touches in one of two ways, whichever can run where the operation starts:
+**Z surface** is the probing strategy that touches off: it touches the stock top with a probe that touches along Z and sets work Z0 there. **Probing** on the Prepare toolbar, or **Probing** in **Add operation**, adds one to the selected plate: choose **Z surface**, and the operation takes a library probe the machine lets touch off, on the Z1 a probe that touches along Z only, in T0, such as the Makera Wired Probe 2.0, or a 3D probe, in T9999 ([probing](probing.md#adding-a-probing-operation)). On the Z1 it touches in one of two ways, whichever can run where the operation starts:
 
-- From a stored anchor, on a plate whose program sets work X and Y from its anchors ([stored anchors](stored-anchors.md#work-origin-from-an-anchor)), where the touch point has work coordinates, the firmware's own Z probe (`M495`) touches, as Makera Studio runs it before its auto-level, and the machine reports the touch ([the Z1's Z probe](#the-z1s-z-probe)).
-- Anywhere else, from the probe position or from an anchor on a plate whose program does not set work X and Y (such as one holding the factory-default anchors), OpenSpindle's own touch: a fast and a slow `G38.2` touch straight down, then `G10 L20 P0 Z0` ([OpenSpindle's touch](#openspindles-touch)).
+- With the probe in T0, from a stored anchor, on a plate whose program sets work X and Y from its anchors ([stored anchors](stored-anchors.md#work-origin-from-an-anchor)), where the touch point has work coordinates, the firmware's own Z probe (`M495`) touches, as Makera Studio runs it before its auto-level, and the machine reports the touch ([the Z1's Z probe](#the-z1s-z-probe)).
+- Anywhere else, with a 3D probe, from the probe position or from an anchor on a plate whose program does not set work X and Y (such as one holding the factory-default anchors), OpenSpindle's own touch: a fast and a slow `G38.2` touch straight down, then `G10 L20 P0 Z0` ([OpenSpindle's touch](#openspindles-touch)).
 
-The operation stays the same either way: placing it at a stored anchor, or reading the plate's anchors from its device, lets the Z probe touch, and back at the probe position OpenSpindle's touch runs it. The NC is generated from the settings whenever the plate is compiled. The programs follow the firmware's own Z probe and have been checked against its source, but they have not run on a machine yet: read the [firmware background](#firmware-background) and check the work Z they set before cutting.
+Several Z surface operations at different points of one plate, run with the 3D probe that found its corners, measure how high the stock's top is across it: each replaces work Z0, which stays where the last one touched.
+
+The operation stays the same either way: placing it at a stored anchor, or reading the plate's anchors from its device, lets the Z probe touch with the probe in T0, and back at the probe position OpenSpindle's touch runs it. The NC is generated from the settings whenever the plate is compiled. The programs follow the firmware's own Z probe and have been checked against its source, but they have not run on a machine yet: read the [firmware background](#firmware-background) and check the work Z they set before cutting.
 
 ## Settings
 
@@ -66,7 +68,7 @@ G53 G0 X-182.4 Y-189.3
 ```
 
 - `M6 T0` changes to the probe and calibrates it; Run sets no tool first, so the change and the measurement run even when the machine believes the probe is loaded ([Tool reset](device-jobs.md#transaction)). After a probe change the firmware returns to its configured clearance Z (`coordinate.clearance_z`) above the previous XY, which is why the default search covers the whole stroke, like the firmware's own.
-- The fast touch searches the probe travel at 500 mm/min, the probe backs off 1 mm, and the slow touch searches 1 mm past where the fast one stopped at 100 mm/min: the Z1 configuration's speeds and back-off, as the firmware's own Z probe uses them.
+- The fast touch searches the probe travel at 500 mm/min, the probe backs off 1 mm, and the slow touch searches 1 mm past where the fast one stopped at 100 mm/min: the Z1 configuration's speeds and back-off, as the firmware's own Z probe uses them. A 3D probe makes both touches at 100 mm/min, the speed the firmware's 3D probing comes down on a top with.
 - The firmware reads `G38.2` distances as relative in any distance mode; `G91` says so for every reader. No contact within the travel is `ALARM: Probe fail`, and a probe that is already triggered halts before moving.
 - `G10 L20 P0 Z0` sets Z0 of the active work coordinate system at the contact. The Z1's firmware also makes the current tool, the calibrated probe, the reference for later tool lengths, so every tool change afterwards keeps that Z. G54 is saved by the firmware and stays after the job.
 - `M494.1` and `M494.2` switch the probe indicator on and off, as the firmware's own Z probe does.
@@ -103,7 +105,7 @@ The firmware's routine replies to every connection, even from a played file, so 
 
 ## Sections and combining
 
-The touches, the back-off, `G10 L20` and the lift, or the `M495` block, form one section, **Z-height probing**, in the Plates list, the G-code list and the Job timeline. When a plate combines operations, only a Z surface operation may contain these probing and work-offset codes, with T0 active and a stopped spindle: a plain NC file with them is refused.
+The touches, the back-off, `G10 L20` and the lift, or the `M495` block, form one section, **Z-height probing** (**3D probing** with the 3D probe), in the Plates list, the G-code list and the Job timeline. When a plate combines operations, only a Z surface operation may contain these probing and work-offset codes, with T0 or T9999 active and a stopped spindle: a plain NC file with them is refused.
 
 ## Order with a height grid
 
