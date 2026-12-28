@@ -19,7 +19,7 @@ views {
         app.page.photo -[donnees]-> app.page.etat 'une plaque par nouvelle pièce, ou plaque déplacée'
       }
       else 'rien de reconnu' {
-        app.page.photo -[incident]-> app.page.photo 'garde la photo seule'
+        app.page.photo -[incident]-> app.page.photo 'garde la photo seule' { color red }
       }
     }
   }

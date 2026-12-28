@@ -315,7 +315,7 @@ model {
   app.principal.diagnostic -[donnees]-> app.journal 'écrit'
   app.principal.diagnostic -[donnees]-> app.donnees.reglages 'choix d’envoi'
   app.principal.hote -[incident]-> app.principal.diagnostic 'chute du processus machine'
-  app.principal.fusion -[appel]-> fusion360 'reçoit les programmes'
+  app.principal.fusion -[appel]-> fusion360 'récupère les programmes'
   app.principal.pcb -[appel]-> pcb2gcode 'convertit'
   app.principal.diagnostic -[incident]-> sentry 'erreurs autorisées'
   app.principal.diagnostic -[appel]-> github 'nouvelle version ?'

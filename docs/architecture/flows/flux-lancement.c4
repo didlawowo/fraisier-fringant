@@ -13,7 +13,7 @@ views {
         app.machine.lancement -[appel]-> app.machine.session 'un ordre par partie, jamais réessayé'
         app.machine.session -[appel]-> z1 'démarre'
         opt 'départ non confirmé en 8 secondes' {
-          app.machine.lancement -[incident]-> app.machine.controleur 'elle tourne peut-être, on suit'
+          app.machine.lancement -[incident]-> app.machine.controleur 'elle tourne peut-être, on suit' { color red }
         }
         loop 'quatre fois par seconde' {
           app.machine.session -[appel]-> z1 'où en es-tu ?'
@@ -21,7 +21,7 @@ views {
         }
       }
       else 'doute avant le départ' {
-        app.machine.lancement -[incident]-> app.machine.controleur 'rien n’est lancé ni réessayé'
+        app.machine.lancement -[incident]-> app.machine.controleur 'rien n’est lancé ni réessayé' { color red }
       }
     }
     app.page.travail <- app.machine.controleur 'état à jour' { navigateTo flux-arret-panne }

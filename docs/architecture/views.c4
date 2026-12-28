@@ -12,7 +12,6 @@ views {
     title 'Niveau 3 : les pièces de l’interface'
     include *, utilisateur, app.principal, app.machine
     exclude app.outils
-    style element.tag = #prevu { color projet; border dotted }
   }
   view composants-metier of app.page.domaine {
     title 'Niveau 3 : les règles métier'
@@ -31,7 +30,6 @@ views {
   view composants-outils of app.outils {
     title 'Niveau 3 : le relevé complet, hors de l’application'
     include *, agent, echange, app.page.domaine.scan, app.principal.revue, app.page.mesurer
-    style element.tag = #prevu { color projet; border dotted }
   }
   view donnees-dossier of app.donnees {
     title 'Niveau 3 : ce que l’app garde sur l’ordinateur'
