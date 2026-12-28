@@ -22,6 +22,11 @@ export const TURN_ERROR = Math.tan((2 * Math.PI) / 180)
 export const BURR = 2.5
 /** How far along a wall a burr is taken to reach, on either side of where it was touched, mm. */
 const BURR_REACH = 15
+/**
+ * How far a cut-out's inner corner may be rounded by the tool that cut it, mm: 9 mm were seen. The
+ * project draws it square, with void where there is material.
+ */
+const CORNER_RADIUS = 12
 /** Two readings of one wall this far apart tell how the piece is turned, mm. */
 export const TURN_SPAN = 20
 
@@ -358,6 +363,23 @@ export function placingOf(piece: Piece, radius: number): Placing {
     const [low, high] = span(wall, box.min[across], box.max[across])
     return sign > 0 ? box.min[axis] - room - high : low - box.max[axis] - room
   }
+  /** Whether a box in a cut-out is clear of its corners, however rounded they are. */
+  const offCorners = (cut: readonly Wall[], box: Rect, room: Vec2) =>
+    cut
+      .filter((wall) => wall.axis === 0)
+      .every((side) =>
+        cut
+          .filter((wall) => wall.axis === 1)
+          .every((end) => {
+            const short = [side, end].map((wall) =>
+              Math.max(0, CORNER_RADIUS - beyond(wall, box, room[wall.axis]))
+            )
+            return (
+              short.includes(0) ||
+              Math.hypot(short[0], short[1]) <= CORNER_RADIUS
+            )
+          })
+      )
   const outer = SIDES.map((side) => piece.outer[side])
   const cuts = piece.cutouts.map((cut) =>
     SIDES.flatMap((side) => (cut[side] ? [cut[side]] : []))
@@ -376,7 +398,8 @@ export function placingOf(piece: Piece, radius: number): Placing {
       cuts.some(
         (cut) =>
           cut.length > 0 &&
-          cut.every((wall) => beyond(wall, box, room[wall.axis]) >= 0)
+          cut.every((wall) => beyond(wall, box, room[wall.axis]) >= 0) &&
+          offCorners(cut, box, room)
       ),
   }
 }

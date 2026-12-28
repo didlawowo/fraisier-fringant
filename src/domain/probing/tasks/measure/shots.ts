@@ -56,6 +56,10 @@ export type Shot = {
     }
 )
 
+/** The voids tried beside a wall: a cut-out's edge is rougher than a stock's, scallops included. */
+const roomsBeside = ({ cutout }: Wall) =>
+  cutout === null ? ROOMS : ROOMS.slice(0, 1)
+
 type Leg = { touch: Touch; distance: number; room: number }
 type Reached = { one: Known; wall: Wall; inner: number; room: number }
 type Known = { piece: Piece; placing: Placing }
@@ -176,7 +180,7 @@ function leg(
       )
     )
       continue
-    for (const room of ROOMS) {
+    for (const room of roomsBeside(wall)) {
       const distance = Math.max(
         atLeast,
         DISTANCES.min,
@@ -308,7 +312,7 @@ function gapShots(world: World, known: readonly Known[], each: Known): Shot[] {
         )
       )
         continue
-      const room = ROOMS.find(
+      const room = roomsBeside(wall).find(
         (value) =>
           clear >= value &&
           voidAlong(
