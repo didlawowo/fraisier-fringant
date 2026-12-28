@@ -334,7 +334,7 @@ model {
   app.machine.controleur -[appel]-> app.machine.camera 'images'
   app.machine.controleur -[appel]-> app.machine.decouverte 'quelles machines ?'
   app.machine.camera -[appel]-> z1 'WebSocket, images'
-  app.machine.decouverte -[appel]-> z1 'annonces UDP'
+  z1 -[evenement]-> app.machine.decouverte 's’annonce en UDP'
   app.machine -[donnees]-> app.donnees.derniere 'écrit et relit'
   app.machine.session -[appel]-> app.principal.simulateur 'même langage que la vraie'
 
