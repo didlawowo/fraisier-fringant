@@ -6,17 +6,18 @@ export const frMeasure: UiResources["measure"] = {
     "Palper chaque pièce du plateau : position, rotation, dimensions, découpes et hauteur.",
   running: "Une mesure est en cours : elle se suit dans l'onglet Travail.",
   close: "Fermer",
-  run: "Mesurer",
+  run: "Mesurer le plateau",
   stop: "Arrêter la mesure",
   again: "Mesurer à nouveau",
   minutes: "environ {{minutes}} min",
   noDuration: "durée inconnue",
   before: {
+    ready: "Prêt à mesurer",
     planning: "Choix des points à toucher…",
     summary:
       "{{programs}} programmes s'enchaînent, {{contacts}} contacts, {{duration}}. Chacun est calculé d'après ce que le précédent a trouvé.",
     approval:
-      "Un seul clic sur Mesurer les lance tous. Arrêter reste disponible du début à la fin. À la première alarme ou au premier contact imprévu, tout s'arrête et rien ne repart.",
+      "Un seul clic sur Mesurer le plateau les lance tous. Arrêter reste disponible du début à la fin. À la première alarme ou au premier contact imprévu, tout s'arrête et rien ne repart.",
     probe:
       "La machine demande d'abord la sonde 3D : vérifiez qu'elle est dans la broche, droite et branchée.",
     screws:
@@ -27,7 +28,7 @@ export const frMeasure: UiResources["measure"] = {
       "Rien ne peut être touché sans risque avec les pièces et les brides à ces places.",
     missing: "À régler d'abord",
     pieces: "Pièces",
-    clamps: "Brides",
+    clamps: "Brides et vis",
     clampHolds: "Tient {{pieces}}",
     clampHoldsNone: "Au-dessus d'aucune pièce du projet",
   },
@@ -39,7 +40,7 @@ export const frMeasure: UiResources["measure"] = {
     "devices-differ":
       "Les plateaux sont préparés pour des machines différentes.",
     unconfirmed:
-      "{{name}} : sa place vient seulement de la photo. À comparer au plateau, à 4 mm près, avant de confirmer.",
+      "Bride à confirmer : {{name}}. Sa place vient seulement de la photo, à comparer au plateau, à 4 mm près, avant de confirmer.",
     "off-hole":
       "{{name}} est mal placée : aucun trou de vis du plateau n'est sous sa lumière. Il faut la remettre sur sa vis.",
     confirm: "Confirmer la place de la bride",
@@ -66,7 +67,8 @@ export const frMeasure: UiResources["measure"] = {
     moved: "Écart avec le projet",
     turn: "Rotation",
     top: "Dessus par rapport au plateau",
-    heights: "Hauteurs point par point",
+    seeHeights: "Voir les hauteurs",
+    heights: "Points touchés",
     slope: "Pente",
     flatness: "Planéité",
     cutout: "Découpe {{number}}",
@@ -76,7 +78,7 @@ export const frMeasure: UiResources["measure"] = {
     slopeNotTold: "pas connue : il faut trois touches écartées",
     flatnessNotTold: "pas connue : il faut quatre touches écartées",
     uneven:
-      "Pièce bancale : son dessus varie de {{range}} mm. Peut-être un copeau dessous.",
+      "Plaque bancale : son dessus varie de {{range}} mm. Il y a peut-être un copeau dessous.",
     turnKept:
       "Le brut du projet reste parallèle au plateau : la rotation de {{degrees}}° n'est pas reportée, ce qui décale ses coins de {{shift}} mm au plus.",
     skew: "Rotation pas connue : les dimensions peuvent être fausses de {{skew}} mm par degré de rotation.",

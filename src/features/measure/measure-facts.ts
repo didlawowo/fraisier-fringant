@@ -43,7 +43,7 @@ export type Fact = { readonly label: string; readonly value: string }
 
 /** What a piece's report says, a line each; what was not measured says so. */
 export function pieceFacts(report: PieceReport, t: MeasureT): Fact[] {
-  const { estimate, moved, top, slope } = report
+  const { estimate, moved, top } = report
   const { width, depth, cutouts, turn } = estimate
   const size = (value: number, measured: boolean) =>
     measured ? mm(value) : t("after.notMeasured")
@@ -77,9 +77,13 @@ export function pieceFacts(report: PieceReport, t: MeasureT): Fact[] {
   }
   if (!top)
     return [...facts, { label: t("after.top"), value: t("after.notMeasured") }]
+  return [...facts, { label: t("after.top"), value: mm(top.mean) }]
+}
+
+/** The heights a top was touched at, and what they say of it; none when it was not touched. */
+export function heightFacts({ top, slope }: PieceReport, t: MeasureT): Fact[] {
+  if (!top) return []
   return [
-    ...facts,
-    { label: t("after.top"), value: mm(top.mean) },
     {
       label: t("after.heights"),
       value: top.touches

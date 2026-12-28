@@ -1,13 +1,18 @@
 import { useEffect, useMemo, useState } from "react"
 import { Link } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
-import { Check, CircleAlert, RotateCcw, X } from "lucide-react"
+import { Check, ChevronDown, CircleAlert, RotateCcw, X } from "lucide-react"
 import {
   useWorkspace,
   useWorkspaceStore,
 } from "@/app/workspace/workspace-context"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button, buttonVariants } from "@/components/ui/button"
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible"
 import { FieldDescription } from "@/components/ui/field"
 import {
   Item,
@@ -33,12 +38,14 @@ import { StageCard } from "@/features/job/stage-card"
 import { useJobView } from "@/features/job/use-job-view"
 import { progressOf } from "./contacts"
 import {
+  heightFacts,
   pieceFacts,
   pieceNotes,
   reasonText,
   stopText,
   wallText,
 } from "./measure-facts"
+import type { Fact } from "./measure-facts"
 import { MeasureMap } from "./measure-map"
 import {
   changeMeasure,
@@ -169,7 +176,7 @@ function Planned({ measure }: { measure: Measure }) {
   const seconds = measureSeconds(programs, context.kit.probing?.pace)
   return (
     <StageCard
-      title={t("title")}
+      title={t(programs.length ? "before.ready" : "title")}
       description={
         programs.length
           ? t("before.summary", {
@@ -319,19 +326,37 @@ function Running({ measure }: { measure: Measure }) {
   )
 }
 
+function FactList({ facts }: { facts: readonly Fact[] }) {
+  return (
+    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 [&_dd]:text-right [&_dd]:font-numeric [&_dt]:text-muted-foreground">
+      {facts.map(({ label, value }) => (
+        <div key={label} className="contents">
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
 function PieceResult({ report }: { report: PieceReport }) {
   const { t } = useTranslation("measure")
+  const heights = heightFacts(report, t)
   return (
     <div className="flex flex-col gap-2">
       <h3>{report.name}</h3>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 [&_dd]:text-right [&_dd]:font-numeric [&_dt]:text-muted-foreground">
-        {pieceFacts(report, t).map(({ label, value }) => (
-          <div key={label} className="contents">
-            <dt>{label}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
+      <FactList facts={pieceFacts(report, t)} />
+      {heights.length > 0 && (
+        <Collapsible>
+          <CollapsibleTrigger render={<Button variant="outline" size="sm" />}>
+            {t("after.seeHeights")}
+            <ChevronDown data-icon="inline-end" />
+          </CollapsibleTrigger>
+          <CollapsibleContent className="pt-2">
+            <FactList facts={heights} />
+          </CollapsibleContent>
+        </Collapsible>
+      )}
       {pieceNotes(report, t).map((note) => (
         <FieldDescription key={note}>{note}</FieldDescription>
       ))}

@@ -5,17 +5,18 @@ export const enMeasure = {
     "Probe every piece on the bed: its position, turn, sizes, cut-outs and height.",
   running: "A measure is running: follow it on the Job tab.",
   close: "Close",
-  run: "Measure",
+  run: "Measure the bed",
   stop: "Stop measuring",
   again: "Measure again",
   minutes: "about {{minutes}} min",
   noDuration: "duration unknown",
   before: {
+    ready: "Ready to measure",
     planning: "Choosing where to touch…",
     summary:
       "{{programs}} programs run one after the other, {{contacts}} contacts, {{duration}}. Each is planned from what the one before found.",
     approval:
-      "One click on Measure starts them all. Stop is available throughout. At the first alarm or unexpected contact everything ends and nothing starts again.",
+      "One click on Measure the bed starts them all. Stop is available throughout. At the first alarm or unexpected contact everything ends and nothing starts again.",
     probe:
       "The machine asks for the 3D probe first: check that it is in the spindle, straight and connected.",
     screws:
@@ -26,7 +27,7 @@ export const enMeasure = {
       "Nothing can be touched safely with the pieces and clamps where they are.",
     missing: "To settle first",
     pieces: "Pieces",
-    clamps: "Clamps",
+    clamps: "Clamps and screws",
     clampHolds: "Holds {{pieces}}",
     clampHoldsNone: "Over no piece of the project",
   },
@@ -36,7 +37,7 @@ export const enMeasure = {
     "no-anchors": "The machine's anchors have not been read.",
     "devices-differ": "The plates are set up for different machines.",
     unconfirmed:
-      "{{name}}: its place only comes from the photo. Compare it with the bed, to within 4 mm, before confirming.",
+      "Clamp to confirm: {{name}}. Its place only comes from the photo: compare it with the bed, to within 4 mm, before confirming.",
     "off-hole":
       "{{name}} is misplaced: no screw hole of the bed is under its slot. Move it over its screw.",
     confirm: "Confirm the clamp's place",
@@ -63,7 +64,8 @@ export const enMeasure = {
     moved: "Moved from the project",
     turn: "Turn",
     top: "Top above the bed",
-    heights: "Heights by point",
+    seeHeights: "See the heights",
+    heights: "Points touched",
     slope: "Slope",
     flatness: "Flatness",
     cutout: "Cut-out {{number}}",
