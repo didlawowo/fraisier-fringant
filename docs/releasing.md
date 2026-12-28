@@ -4,7 +4,7 @@
 
 `npm run dist:win` builds `release/OpenSpindle-Setup-<version>.exe`, the Windows installer, for x64, which Windows on Arm runs emulated. It installs OpenSpindle for the user who runs it, in `%LOCALAPPDATA%\Programs\openspindle`, without administrator rights, and installed apps update from it. It is not signed yet ([Signing on Windows](#signing-on-windows)). `npm run package:win` builds the same without reading `.env`; both run on macOS as well as on Windows.
 
-Packaged apps keep only Electron's English resources (`electronLanguages` in [electron-builder.yml](../electron-builder.yml): `en` on macOS, `en-US` on Windows, which names them by region), as the interface is English: without Chromium's other translations the app is 50 MB smaller, and whatever the computer's language, Chromium's locale is en-US (times and numbers the app formats with the default locale look as they do in the US) and macOS's own dialogs are in English.
+Packaged apps keep only Electron's English and French resources (`electronLanguages` in [electron-builder.yml](../electron-builder.yml): `en` and `fr` on macOS, `en-US` and `fr` on Windows, which names English by region), the languages the interface speaks. Without Chromium's other translations the app is 50 MB smaller. Chromium's locale, which the interface follows when its language is System, is then French on a French computer and English on any other, as are macOS's own dialogs.
 
 ## Versions
 

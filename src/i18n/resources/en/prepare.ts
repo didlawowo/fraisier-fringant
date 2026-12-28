@@ -31,6 +31,7 @@ export const enPrepare = {
     stopped: "Stopped",
     unverified: "Unverified",
     lost: "Connection lost",
+    close: "Close",
     older: "Older",
     newer: "Newer",
     copy: "Copy JSON",
@@ -45,7 +46,10 @@ export const enPrepare = {
     pcb: "PCB",
     pcbDescription: "Create operations from KiCad Gerber and Excellon files.",
     photographBed: "Photograph the bed",
-    stopPhotographing: "Stop photographing",
+    stopPhotographing:
+      "Click to stop after the move under way. Nothing is probed or cut.",
+    photoStep: "Photo {{number}} of {{total}}… · Stop",
+    photoAssembling: "Reading the photos…",
     photographBedDescription:
       "Parks the spindle, moves the bed under the machine's camera and draws what it sees on the bed, from above.",
     addPieces: "Stock from the photo",

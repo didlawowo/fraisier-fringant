@@ -9,6 +9,7 @@ import {
 import type { BrowserWindowConstructorOptions, IpcMainEvent } from "electron"
 import { APP_ORIGIN } from "../../src/platform/contract/channels"
 import { log } from "./diagnostics/log"
+import { nativeText } from "./native-text"
 
 /** Node's URL reports a "null" origin for custom schemes such as app://, so compare scheme and host. */
 function originOf(url: string): string | null {
@@ -122,8 +123,8 @@ export function createMainWindow(options: {
         `The window's renderer is gone (${details.reason}, exit code ${details.exitCode}); it crashed too often to keep reloading`
       )
       dialog.showErrorBox(
-        "OpenSpindle keeps crashing",
-        "The window's page crashed repeatedly and was not reloaded again. Restart OpenSpindle to try again."
+        nativeText("errors.crashing"),
+        nativeText("errors.crashingDetail")
       )
       return
     }

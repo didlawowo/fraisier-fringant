@@ -60,9 +60,10 @@ mac:
       name: NC program
       role: Viewer
       rank: Alternate
-  # The interface is English, so only Chromium's English resources ship: 50 MB less than its 220
-  # translations. Chromium's locale is then en-US on every Mac, as are macOS's own dialogs.
-  electronLanguages: [en]
+  # The interface speaks English and French, so only those of Chromium's 220 translations ship:
+  # 50 MB less. Chromium's locale, which System follows, and macOS's own dialogs and menu
+  # entries are in one of these: a language missing here never shows, whatever the Mac speaks.
+  electronLanguages: [en, fr]
   # Nothing native ships, so one universal build covers Apple silicon and Intel: the DMG for
   # installing, the zip for updates (Squirrel.Mac installs from it).
   target:
@@ -74,8 +75,8 @@ mac:
     NSLocalNetworkUsageDescription: OpenSpindle finds and controls CNC machines on your local network.
     LSAppNapIsDisabled: true
 win:
-  # English only, as on macOS: Windows names Chromium's resources by region.
-  electronLanguages: [en-US]
+  # The same languages as on macOS: Windows names Chromium's English resources by region.
+  electronLanguages: [en-US, fr]
   # Most Windows PCs are x64, and Windows on Arm runs x64 apps too.
   target:
     - target: nsis

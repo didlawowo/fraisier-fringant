@@ -6,6 +6,7 @@ import { enGlossary } from "./glossary"
 import { enJob } from "./job"
 import { enMenu } from "./menu"
 import { enModels } from "./models"
+import { enNative } from "./native"
 import { enPcb } from "./pcb"
 import { enPrepare } from "./prepare"
 import { enProbing } from "./probing"
@@ -29,6 +30,7 @@ export const enResources = {
   prepare: enPrepare,
   probing: enProbing,
   device: enDevice,
+  native: enNative,
   pcb: enPcb,
   common: enCommon,
   fusion360: enFusion360,
