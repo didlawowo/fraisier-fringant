@@ -33,7 +33,7 @@ export function wallStretch(
     return (
       Object.values(piece.outer).every(within) &&
       piece.cutouts.every((cut) =>
-        Object.values(cut).some((one) => one && within(one))
+        Object.values(cut).some((one: Wall | undefined) => one && within(one))
       )
     )
   }

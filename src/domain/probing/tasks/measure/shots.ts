@@ -8,8 +8,8 @@ import type { Rect } from "../../../geometry/rect"
 import { steps } from "../scan/clearest"
 import type { Probe3dCorner } from "../origin/params"
 import { ROOMS, clearOfObstacles } from "./world"
-import type { World } from "./world"
-import { pieceWalls, placingOf } from "./walls"
+import type { Dispute, World } from "./world"
+import { PLACED_ERROR, pieceWalls, placingOf } from "./walls"
 import type { Piece, Placing, Wall } from "./walls"
 
 /** The distances a routine takes, mm. */
@@ -24,6 +24,11 @@ const GAP_LIMIT = 90
 export const LEAST_THICKNESS = 2.2
 /** How far a height never touched may be from the project's, and one touched, mm. */
 const TOP_ERROR = { placed: 1, touched: 0.3 }
+
+/** How near an outer corner a piece with an unknown cut-out is still taken as whole, mm. */
+const WHOLE_CORNER = 30
+/** How far beyond where two pieces are on each other neither is relied on, mm. */
+const DISPUTE_ROOM = 2 * PLACED_ERROR + ROOMS[2]
 
 /** A wall a routine touches, and where its ball's centre may meet it. */
 export type Touch = {
@@ -95,6 +100,38 @@ export function shotsOf(world: World): Shot[] {
 /** Whether the probe's axis can go there. */
 const inArea = ({ area }: World, [x, y]: Vec2) =>
   x >= area.min[0] && y >= area.min[1] && x <= area.max[0] && y <= area.max[1]
+
+const disputesFor = ({ disputes }: World, { plateId }: Piece) =>
+  disputes.filter(({ plates }) => plates.includes(plateId))
+
+/**
+ * Whether a corner of a piece with a cut-out the project does not know can be relied on: near two
+ * of its outer walls, and wholly away from where the other piece is.
+ */
+function soundCorner(
+  disputes: readonly Dispute[],
+  start: Vec2,
+  legs: readonly Leg[]
+) {
+  return legs.every(({ touch: { wall }, distance }) => {
+    const end = start[wall.axis] + wall.sign * distance
+    const low = [...start]
+    const high = [...start]
+    low[wall.axis] = Math.min(low[wall.axis], end)
+    high[wall.axis] = Math.max(high[wall.axis], end)
+    return (
+      wall.cutout === null &&
+      Math.abs(wall.placed - start[wall.axis]) <= WHOLE_CORNER &&
+      disputes.every(({ zone }) =>
+        [0, 1].some(
+          (axis) =>
+            low[axis] >= zone.max[axis] + DISPUTE_ROOM ||
+            high[axis] <= zone.min[axis] - DISPUTE_ROOM
+        )
+      )
+    )
+  })
+}
 
 /** Whether a stretch at a depth is clear of every piece for sure, its walls' faces apart. */
 function voidAlong(
@@ -186,6 +223,7 @@ function topShots(world: World, known: readonly Known[], each: Known): Shot[] {
   const depth = depthOf(piece)
   const z = top.z - depth
   const shots: Shot[] = []
+  const disputes = disputesFor(world, piece)
   for (const x of steps(Math.ceil(left.placed) + 2, right.placed - 2, GRID))
     for (const y of steps(Math.ceil(front.placed) + 2, back.placed - 2, GRID)) {
       const start: Vec2 = [x, y]
@@ -205,6 +243,8 @@ function topShots(world: World, known: readonly Known[], each: Known): Shot[] {
         for (const signY of [-1, 1] as const) {
           const [legX, legY] = [toX[signX], toY[signY]]
           if (!legX || !legY) continue
+          if (disputes.length && !soundCorner(disputes, start, [legX, legY]))
+            continue
           shots.push({
             ...base,
             routine: "outside-corner",
@@ -214,6 +254,7 @@ function topShots(world: World, known: readonly Known[], each: Known): Shot[] {
             room: Math.min(topRoom, legX.room, legY.room),
           })
         }
+      if (disputes.length) continue
       for (const axis of [0, 1] as const) {
         const legs = axis === 0 ? toX : toY
         const [minus, plus] = [legs[-1], legs[1]]
@@ -239,6 +280,8 @@ function topShots(world: World, known: readonly Known[], each: Known): Shot[] {
 function gapShots(world: World, known: readonly Known[], each: Known): Shot[] {
   const { piece } = each
   const own = topOf(piece)
+  // Down in a gap, what a piece truly is matters all around.
+  if (disputesFor(world, piece).length) return []
   const walls = known.flatMap((one) =>
     pieceWalls(one.piece).map((wall) => ({ wall, one }))
   )

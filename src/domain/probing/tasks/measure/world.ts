@@ -11,13 +11,15 @@ import {
   restingOn,
   solidOutline,
 } from "../../../fixtures/solids"
+import type { FixtureInstance } from "../../../fixtures/definitions"
 import { gapBetween } from "../../../geometry/convex"
 import type { Vec2 } from "../../../geometry/frame"
-import { boundsOf } from "../../../geometry/rect"
+import { boundsOf, boxRect, rectCorners } from "../../../geometry/rect"
 import type { Rect } from "../../../geometry/rect"
 import { plateStockShape } from "../../../plate/bed-conflicts"
 import { plateLabel } from "../../../plate/plate"
 import type { Plate } from "../../../plate/plate"
+import type { Point3 } from "../../../primitives"
 import { toolShape } from "../../../tools/tool-shape"
 import type { Tool } from "../../../tools/tool"
 import { PLACED_ERROR, SIDES, wallOf } from "./walls"
@@ -36,13 +38,27 @@ const OPEN = 0.5
 
 export type Obstacle = {
   readonly name: string
+  /** It is the machine's tool sensor, which no plate mentions. */
+  readonly sensor?: true
   readonly outline: readonly Vec2[]
   /** Its highest on the bed, errors included; infinite when unknown. */
   readonly top: number
 }
 
+/**
+ * Two pieces that are on each other in the project by more than its errors explain: one has a
+ * cut-out the project does not know, of which only this is sure, that the other stands in it.
+ */
+export type Dispute = {
+  readonly plates: readonly [string, string]
+  readonly names: readonly [string, string]
+  /** Where they are both said to be, on the bed. */
+  readonly zone: Rect
+}
+
 export type World = {
   readonly pieces: readonly Piece[]
+  readonly disputes: readonly Dispute[]
   readonly obstacles: readonly Obstacle[]
   /** Where the machine's kit says the probe can go on the bed. */
   readonly area: Rect
@@ -55,9 +71,12 @@ export type World = {
 /** What must be settled before anything is measured. */
 export type Missing =
   | { readonly code: "no-piece" | "no-probe" | "no-anchors" | "devices-differ" }
-  | { readonly code: "pieces-overlap"; readonly name: string }
   | {
-      readonly code: "unconfirmed"
+      /**
+       * A clamp whose place only the photo gives, or one with no screw hole of the bed under its
+       * slot: it cannot be where the project has it.
+       */
+      readonly code: "unconfirmed" | "off-hole"
       readonly plateId: string
       readonly fixtureId: string
       readonly name: string
@@ -137,6 +156,45 @@ function clampScrews(plate: Plate, tops: ReadonlyMap<string, number>) {
   )
 }
 
+/** How far a slot's middle line may be from its screw's hole beyond the place's error, mm. */
+const SLOT_PLAY = 1
+
+/**
+ * Whether a clamp can be screwed down where it is: a hole of the bed lies in its slot, which its
+ * model gives, or which runs along its middle to half its width from the ends.
+ */
+function overScrewHole(
+  instance: FixtureInstance,
+  holes: readonly (readonly [number, number])[]
+): boolean {
+  const { model } = instance.definition
+  if (!model || !holes.length) return true
+  const { min, max } = model.bounds
+  const ends = (model.mountPoints ?? [])
+    .filter(({ id }) => id.startsWith("slot-end"))
+    .map(({ position }) => position)
+  const [middleX, middleY] = [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2]
+  const [length, width] = [max[0] - min[0], max[1] - min[1]]
+  const half = Math.abs(length - width) / 2
+  const along: readonly Point3[] =
+    length >= width
+      ? [
+          [middleX - half, middleY, 0],
+          [middleX + half, middleY, 0],
+        ]
+      : [
+          [middleX, middleY - half, 0],
+          [middleX, middleY + half, 0],
+        ]
+  const slot = (ends.length === 2 ? ends : along).map((point): Vec2 => {
+    const [x, y] = fixturePointOnBed(instance, point)
+    return [x, y]
+  })
+  return holes.some(
+    (hole) => gapBetween([hole], slot) <= FIXTURE_ERROR + SLOT_PLAY
+  )
+}
+
 function plateObstacles(
   plate: Plate,
   stocks: Parameters<typeof restingOn>[1]
@@ -155,6 +213,19 @@ function plateObstacles(
   ]
 }
 
+/** The tool sensor, always there, whatever the plates say. */
+const sensorObstacle = ({ toolSensor }: FixtureKit): Obstacle[] =>
+  toolSensor
+    ? [
+        {
+          name: "Tool sensor",
+          sensor: true,
+          outline: rectCorners(boxRect(toolSensor)),
+          top: toolSensor.max[2],
+        },
+      ]
+    : []
+
 /** The widest the probe is below a height above its tip, from its library outline. */
 function probeRadius(probe: Tool): ((height: number) => number) | null {
   const shape = toolShape(probe)
@@ -170,17 +241,43 @@ function probeRadius(probe: Tool): ((height: number) => number) | null {
     steps.find((step) => step.at <= height)?.widest ?? (probe.diameter ?? 0) / 2
 }
 
-/** Whether two plates' pieces are on each other by more than the photo's errors explain. */
-function overlap(a: Plate, b: Plate): boolean {
-  const [one, two] = [a, b].map((plate) => {
+/** Where two plates' pieces are on each other by more than the photo's errors explain. */
+function disputesOf(plates: readonly Plate[]): Dispute[] {
+  const placed = plates.flatMap((plate, index) => {
     const shape = plateStockShape(plate)
-    return shape ? (shape.parts ?? [shape]) : []
+    return shape
+      ? [
+          {
+            id: plate.id,
+            name: plateLabel(plate, index),
+            boxes: shape.parts ?? [shape],
+          },
+        ]
+      : []
   })
-  return one.some((left) =>
-    two.some(
-      (right) =>
-        gapBetween(solidOutline(left), solidOutline(right)) < -2 * PLACED_ERROR
-    )
+  return placed.flatMap((one, index) =>
+    placed.slice(index + 1).flatMap((two): Dispute[] => {
+      const shared = one.boxes.flatMap((left) =>
+        two.boxes.flatMap((right): Vec2[] => {
+          const deep = gapBetween(solidOutline(left), solidOutline(right))
+          if (deep >= -2 * PLACED_ERROR) return []
+          const low = [0, 1].map((axis) =>
+            Math.max(left.min[axis], right.min[axis])
+          )
+          const high = [0, 1].map((axis) =>
+            Math.min(left.max[axis], right.max[axis])
+          )
+          return [
+            [low[0], low[1]],
+            [high[0], high[1]],
+          ]
+        })
+      )
+      const zone = boundsOf(shared)
+      return zone
+        ? [{ plates: [one.id, two.id], names: [one.name, two.name], zone }]
+        : []
+    })
   )
 }
 
@@ -200,12 +297,6 @@ export function worldOf(
     missing.push({ code: "no-anchors" })
   if (new Set(holding.map((plate) => plate.setup.deviceId)).size > 1)
     missing.push({ code: "devices-differ" })
-  for (const [index, plate] of holding.entries())
-    if (holding.slice(index + 1).some((other) => overlap(plate, other)))
-      missing.push({
-        code: "pieces-overlap",
-        name: plateLabel(plate, plates.indexOf(plate)),
-      })
   for (const plate of plates)
     for (const { instance, name } of namedFixtures(plate.setup.fixtures))
       if (
@@ -216,6 +307,20 @@ export function worldOf(
       )
         missing.push({
           code: "unconfirmed",
+          plateId: plate.id,
+          fixtureId: instance.id,
+          name,
+        })
+  const holes = kit.screwHoles(plates.flatMap((plate) => plate.setup.fixtures))
+  for (const plate of plates)
+    for (const { instance, name } of namedFixtures(plate.setup.fixtures))
+      if (
+        instance.enabled &&
+        instance.definition.kind === "clamp" &&
+        !overScrewHole(instance, holes)
+      )
+        missing.push({
+          code: "off-hole",
           plateId: plate.id,
           fixtureId: instance.id,
           name,
@@ -233,7 +338,11 @@ export function worldOf(
         const piece = pieceOf(plate, plateLabel(plate, index))
         return piece ? [piece] : []
       }),
-      obstacles: plates.flatMap((plate) => plateObstacles(plate, stocks)),
+      disputes: disputesOf(plates),
+      obstacles: [
+        ...plates.flatMap((plate) => plateObstacles(plate, stocks)),
+        ...sensorObstacle(kit),
+      ],
       area: {
         min: [left, front],
         max: [left + kit.workArea[0], front + kit.workArea[1]],

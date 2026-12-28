@@ -76,7 +76,7 @@ function landOf(shot: Shot, estimate: Estimate): StockRectangle {
         })
       return found
     })
-    const [trim] = trims.sort((a, b) => b.area - a.area)
+    const trim = trims.sort((a, b) => b.area - a.area).at(0)
     if (trim) trim.end[trim.axis] = trim.to
   }
   return {

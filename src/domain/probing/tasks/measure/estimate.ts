@@ -24,6 +24,11 @@ export type Estimate = {
     readonly touched: readonly Side[]
     readonly untouched: readonly Side[]
   })[]
+  /**
+   * How far off a size read between two walls may be per degree of a turn nothing tells, mm: they
+   * were not touched opposite one another. Null when the turn is known, or no size was read.
+   */
+  readonly skew: number | null
   /** How far the readings of a wall are from its line, at the most, mm. */
   readonly residual: number
 }
@@ -90,6 +95,19 @@ export function estimateOf(piece: Piece, radius: number): Estimate {
       untouched: sides.filter((side) => !read(cut[side])),
     }
   })
+  const apart = (
+    [
+      [left, right],
+      [front, back],
+    ] as const
+  ).flatMap(([low, high]) => {
+    const [a, b] = [low, high].map((wall) => wallLine(wall, turn, radius))
+    return a && b ? [Math.abs(a.across - b.across)] : []
+  })
+  const skew =
+    turn.measured || !apart.length
+      ? null
+      : Math.max(...apart) * Math.tan(Math.PI / 180)
   const residual = Math.max(
     0,
     ...walls.flatMap((wall) => {
@@ -112,6 +130,7 @@ export function estimateOf(piece: Piece, radius: number): Estimate {
     width: { value: toMicrometre(width), measured: read(left) && read(right) },
     depth: { value: toMicrometre(depth), measured: read(front) && read(back) },
     cutouts,
+    skew,
     residual,
   }
 }

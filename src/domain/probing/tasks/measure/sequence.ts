@@ -4,12 +4,11 @@
  */
 import type { Plate } from "../../../plate/plate"
 import { contactsOf, ingest } from "./ingest"
-import { nextShots } from "./plan"
+import { nextShots, PROGRAM_LIMIT } from "./plan"
 import { programFor } from "./program"
 import type { MeasureContext } from "./program"
 import { topOf } from "./shots"
 import type { Shot } from "./shots"
-import { PROGRAM_LIMIT } from "./plan"
 import type { World } from "./world"
 
 export type MeasureProgram = {

@@ -16,8 +16,10 @@ import type { World } from "./world"
 export type Reason =
   /** The probe would come too close to a fixture or a screw, or to another piece. */
   | { readonly code: "obstacle" | "piece"; readonly name: string }
-  /** Beyond where the machine reaches; a piece too thin to touch its sides; no safe way there. */
-  | { readonly code: "area" | "thin" | "path" }
+  /** Beyond where the machine reaches; beside the tool sensor; a piece too thin to touch its sides; no safe way there. */
+  | { readonly code: "area" | "sensor" | "thin" | "path" }
+  /** This piece or that one has a cut-out there that the project does not know. */
+  | { readonly code: "cutout"; readonly name: string }
   /** The measure ended before it. */
   | { readonly code: "stopped" }
 
@@ -43,6 +45,15 @@ export type PieceReport = {
     readonly lowest: number
     readonly highest: number
     readonly points: number
+    /** Every height, where it was read on the bed. */
+    readonly touches: Piece["tops"]
+    /**
+     * Its heights differ by more than touches do: the piece is askew or bent, maybe with a chip
+     * under it.
+     */
+    readonly uneven: boolean
+    /** The farthest a height is from the plane through all, mm; null with fewer than four. */
+    readonly flatness: number | null
   } | null
   /** Its top as the project has it: what it rests on and its thickness as entered. */
   readonly rest: number
@@ -88,6 +99,20 @@ export function slopeOf({ tops }: Pick<Piece, "tops">): Slope | null {
   return { x, y, degrees: (Math.atan(Math.hypot(x, y)) * 180) / Math.PI }
 }
 
+/** The heights of a flat piece lying flat are within this, mm. */
+const UNEVEN = 0.15
+
+/** How far the touches of a top are from the plane through them; null when any plane fits. */
+function flatnessOf(piece: Piece): number | null {
+  const slope = piece.tops.length > 3 && slopeOf(piece)
+  if (!slope) return null
+  const offs = piece.tops.map(
+    ({ at, z }) => z - slope.x * at[0] - slope.y * at[1]
+  )
+  const middle = offs.reduce((sum, off) => sum + off, 0) / offs.length
+  return Math.max(...offs.map((off) => Math.abs(off - middle)))
+}
+
 /** What most often keeps the probe from coming down beside a wall, along what there is of it. */
 function reasonOf(
   world: World,
@@ -96,6 +121,14 @@ function reasonOf(
   [from, to]: readonly [number, number]
 ): Reason {
   if (piece.thickness < LEAST_THICKNESS) return { code: "thin" }
+  const dispute = world.disputes.find(({ plates }) =>
+    plates.includes(piece.plateId)
+  )
+  if (dispute)
+    return {
+      code: "cutout",
+      name: dispute.names[dispute.plates[0] === piece.plateId ? 1 : 0],
+    }
   const known = topOf(piece)
   const z = known.z - depthOf(piece)
   const away = PLACED_ERROR + world.ball + ROOMS[2]
@@ -112,20 +145,22 @@ function reasonOf(
       [0, 1].some((axis) => point[axis] < min[axis] || point[axis] > max[axis])
     )
       vote({ code: "area" })
-    for (const name of new Set(
-      world.obstacles
-        .filter(
-          (obstacle) =>
-            !clearOfObstacles(
-              { ...world, obstacles: [obstacle] },
-              [point],
-              z,
-              ROOMS[2]
-            )
-        )
-        .map((obstacle) => obstacle.name)
-    ))
-      vote({ code: "obstacle", name })
+    for (const reason of world.obstacles
+      .filter(
+        (obstacle) =>
+          !clearOfObstacles(
+            { ...world, obstacles: [obstacle] },
+            [point],
+            z,
+            ROOMS[2]
+          )
+      )
+      .map((obstacle): Reason =>
+        obstacle.sensor
+          ? { code: "sensor" }
+          : { code: "obstacle", name: obstacle.name }
+      ))
+      vote(reason)
     for (const other of world.pieces) {
       if (other === piece) continue
       const reach = world.radiusBelow(0) + 2 * PLACED_ERROR
@@ -139,7 +174,7 @@ function reasonOf(
         vote({ code: "piece", name: other.name })
     }
   }
-  const [most] = [...votes.values()].sort((a, b) => b.count - a.count)
+  const most = [...votes.values()].sort((a, b) => b.count - a.count).at(0)
   return most ? most.reason : { code: "path" }
 }
 
@@ -170,6 +205,9 @@ export function reportOf(world: World, stopped: boolean): PieceReport[] {
             lowest: Math.min(...heights),
             highest: Math.max(...heights),
             points: heights.length,
+            touches: piece.tops,
+            uneven: Math.max(...heights) - Math.min(...heights) > UNEVEN,
+            flatness: flatnessOf(piece),
           }
         : null,
       rest: piece.rest,
