@@ -9,9 +9,13 @@ import { TURN_SPAN, pieceWalls, placingOf } from "./walls"
 import type { Piece, Wall } from "./walls"
 import type { World } from "./world"
 
-/** The most programs one measure runs, and the most routines in each. */
+/** The most programs one measure runs. */
 export const PROGRAM_LIMIT = 12
-const ROUTINE_LIMIT = 5
+/**
+ * The most routines in each: a Z1 once stopped reading a program 448 bytes in, as if it ended
+ * there (2026-12-28, firmware 1.1.13), and two routines take less than that.
+ */
+const ROUTINE_LIMIT = 2
 /** A wall's stretch shorter than this is not worth looking for, mm. */
 const LEAST_STRETCH = 5
 
