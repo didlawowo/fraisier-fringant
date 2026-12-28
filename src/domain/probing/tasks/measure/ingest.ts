@@ -4,16 +4,14 @@ import type { Point3 } from "../../../primitives"
 import { estimateOf } from "./estimate"
 import { topOf } from "./shots"
 import type { Shot } from "./shots"
-import { mapWalls } from "./walls"
+import { mapWalls, pieceWalls } from "./walls"
 import type { Piece } from "./walls"
 import type { World } from "./world"
 
-/** How far past its errors a contact may still be, mm. */
-const SLACK = 0.5
+/** How far past its errors a contact may still be, mm: a burr stands out of an edge. */
+const SLACK = 3
 /** How far off the project's a top never touched may be, and one touched elsewhere, mm. */
 const TOP_SLACK = { placed: 2, touched: 1 }
-/** How far from one line, or one plane, a wall's touches may be, mm. */
-const RESIDUAL = 0.25
 
 /** What stops a measure: nothing runs after it. */
 export type Anomaly =
@@ -116,9 +114,15 @@ export function ingest(
     (piece): Piece => pieces.get(piece.plateId) ?? piece
   )
   for (const piece of after) {
-    const { residual } = estimateOf(piece, world.ball)
-    if (residual > RESIDUAL)
-      return failed({ code: "crooked", piece: piece.name, off: residual })
+    const { burrs } = estimateOf(piece, world.ball)
+    const readings = pieceWalls(piece).flatMap((wall) => wall.readings)
+    // A burr is an exception: with more, the piece is not the one the project describes.
+    if (2 * burrs.length > readings.length)
+      return failed({
+        code: "crooked",
+        piece: piece.name,
+        off: Math.max(...burrs.map(({ off }) => Math.abs(off))),
+      })
   }
   return { ok: true, world: { ...world, pieces: after } }
 }

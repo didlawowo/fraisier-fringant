@@ -1142,6 +1142,7 @@ exports[`translation resources > the English resources match their recorded text
     "after": {
       "applied": "Applied to the project",
       "apply": "Apply to the project",
+      "burr": "Likely a burr: at X {{x}}, Y {{y}}, the probe touched {{off}} mm before the edge. That contact is not counted.",
       "changedSince": "The plates changed since the measure: measure again to apply.",
       "checkProbe": "Before measuring again, check the probe and find out what it met.",
       "cutout": "Cut-out {{number}}",
@@ -1151,6 +1152,7 @@ exports[`translation resources > the English resources match their recorded text
       "heights": "Points touched",
       "kept": "What was found before is kept below. Nothing starts again by itself.",
       "moved": "Moved from the project",
+      "nick": "Likely a nick: at X {{x}}, Y {{y}}, the probe touched {{off}} mm past the edge. That contact is not counted.",
       "notMeasured": "not measured",
       "notTold": "not known",
       "nothing": "Nothing was measured to apply.",
@@ -3670,6 +3672,7 @@ exports[`translation resources > the French resources match their recorded text 
     "after": {
       "applied": "Appliqué au projet",
       "apply": "Appliquer au projet",
+      "burr": "Bavure probable : à X {{x}}, Y {{y}}, la sonde a touché {{off}} mm avant le bord. Ce contact n'est pas compté.",
       "changedSince": "Les plateaux ont changé depuis la mesure : il faut mesurer à nouveau pour appliquer.",
       "checkProbe": "Avant de mesurer à nouveau, il faut contrôler la sonde et comprendre ce qu'elle a rencontré.",
       "cutout": "Découpe {{number}}",
@@ -3679,6 +3682,7 @@ exports[`translation resources > the French resources match their recorded text 
       "heights": "Points touchés",
       "kept": "Ce qui avait été trouvé est gardé ci-dessous. Rien ne repart tout seul.",
       "moved": "Écart avec le projet",
+      "nick": "Entaille probable : à X {{x}}, Y {{y}}, la sonde a touché {{off}} mm après le bord. Ce contact n'est pas compté.",
       "notMeasured": "pas mesuré",
       "notTold": "pas connue",
       "nothing": "Rien n'a été mesuré à appliquer.",

@@ -79,6 +79,8 @@ export const frMeasure: UiResources["measure"] = {
     flatnessNotTold: "pas connue : il faut quatre touches écartées",
     uneven:
       "Plaque bancale : son dessus varie de {{range}} mm. Il y a peut-être un copeau dessous.",
+    burr: "Bavure probable : à X {{x}}, Y {{y}}, la sonde a touché {{off}} mm avant le bord. Ce contact n'est pas compté.",
+    nick: "Entaille probable : à X {{x}}, Y {{y}}, la sonde a touché {{off}} mm après le bord. Ce contact n'est pas compté.",
     turnKept:
       "Le brut du projet reste parallèle au plateau : la rotation de {{degrees}}° n'est pas reportée, ce qui décale ses coins de {{shift}} mm au plus.",
     skew: "Rotation pas connue : les dimensions peuvent être fausses de {{skew}} mm par degré de rotation.",

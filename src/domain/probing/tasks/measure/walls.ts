@@ -15,6 +15,13 @@ export const PLACED_ERROR = 4.5
 export const TOUCHED_ERROR = 0.3
 /** How much a piece may be turned that nothing has measured yet, as a slope: 2°. */
 export const TURN_ERROR = Math.tan((2 * Math.PI) / 180)
+/**
+ * How far a burr may stand out of an edge, mm: 2 mm were seen. Until readings confirm where a wall
+ * is, its material may start that much further in than where it was touched.
+ */
+export const BURR = 2.5
+/** How far along a wall a burr is taken to reach, on either side of where it was touched, mm. */
+const BURR_REACH = 15
 /** Two readings of one wall this far apart tell how the piece is turned, mm. */
 export const TURN_SPAN = 20
 
@@ -116,16 +123,122 @@ export type Turn = {
   readonly error: number
   /** Whether two readings of a wall tell it. */
   readonly measured: boolean
+  /** Whether another reading agrees with them: two alone may be a burr's and an edge's. */
+  readonly confirmed: boolean
 }
+
+/** A reading out of line with the others: a burr on the edge, or a nick in it. */
+export type Burr = {
+  readonly wall: Wall
+  readonly reading: Reading
+  /** How far out of the material it is from the wall's line, mm; negative for a nick. */
+  readonly off: number
+}
+
+/** The walls less their readings out of line, those, and how the piece is turned. */
+export type Settled = {
+  readonly walls: readonly Wall[]
+  readonly burrs: readonly Burr[]
+  readonly turn: Turn
+}
+
+/** The readings of a straight sawn or milled wall are within this of one line, mm. */
+const ROUGHNESS = 0.4
+/** Readings nearer than this along a wall say the same thing, mm. */
+const DISTINCT = 10
 
 const mean = (values: readonly number[]) =>
   values.reduce((sum, value) => sum + value, 0) / values.length
 
+/** How many times readings at these places along a wall tell its turn, `span` apart at least. */
+export function turnsTold(
+  places: readonly number[],
+  span: number = TURN_SPAN
+): number {
+  const sorted = [...places].sort((a, b) => a - b)
+  if (!sorted.length || sorted[sorted.length - 1] - sorted[0] < span) return 0
+  let count = 0
+  let last = sorted[0]
+  for (const place of sorted) {
+    if (place - last < DISTINCT) continue
+    count += 1
+    last = place
+  }
+  return count
+}
+
+/** How far out of the material a reading is, were the piece turned by `slope`. */
+const outward = ({ axis, sign }: Wall, slope: number, reading: Reading) =>
+  sign * (reading.at - slopeOf(axis, slope) * reading.across)
+
+/**
+ * The readings of a wall that agree on where it is, were the piece turned by `slope`. Of as many
+ * that agree in two places, the innermost: a burr adds to an edge.
+ */
+function agreeing(wall: Wall, slope: number) {
+  const sorted = wall.readings
+    .map((reading) => ({ reading, out: outward(wall, slope, reading) }))
+    .sort((a, b) => a.out - b.out)
+  let best: typeof sorted = []
+  for (const first of sorted) {
+    const near = sorted.filter(
+      ({ out }) => out >= first.out && out <= first.out + ROUGHNESS
+    )
+    if (near.length > best.length) best = near
+  }
+  const line = best.length ? mean(best.map(({ out }) => out)) : 0
+  return {
+    kept: best.map(({ reading }) => reading),
+    line,
+    squares: best.reduce((sum, { out }) => sum + (out - line) ** 2, 0),
+  }
+}
+
+/** The turn the most readings of a piece agree on, and which do not. */
+export function settle(walls: readonly Wall[]): Settled {
+  const slopes = walls.flatMap(({ axis, readings }) =>
+    readings.flatMap((a, index) =>
+      readings.slice(index + 1).flatMap((b) => {
+        const across = b.across - a.across
+        if (Math.abs(across) < TURN_SPAN) return []
+        const slope = slopeOf(axis, 1) * ((b.at - a.at) / across)
+        return Math.abs(slope) <= TURN_ERROR ? [slope] : []
+      })
+    )
+  )
+  let best = { slope: 0, count: -1, squares: 0 }
+  for (const slope of [...slopes, 0]) {
+    const each = walls.map((wall) => agreeing(wall, slope))
+    const count = each.reduce((sum, { kept }) => sum + kept.length, 0)
+    const squares = each.reduce((sum, one) => sum + one.squares, 0)
+    if (count > best.count || (count === best.count && squares < best.squares))
+      best = { slope, count, squares }
+  }
+  const sound = walls.map((wall): Wall => ({
+    ...wall,
+    readings: agreeing(wall, best.slope).kept,
+  }))
+  const turn = turnOf(sound)
+  const burrs = walls.flatMap((wall, index) => {
+    const { readings } = sound[index]
+    const line = mean(readings.map((one) => outward(wall, turn.slope, one)))
+    return wall.readings
+      .filter((reading) => !readings.includes(reading))
+      .map((reading) => ({
+        wall,
+        reading,
+        off: outward(wall, turn.slope, reading) - line,
+      }))
+  })
+  return { walls: sound, burrs, turn }
+}
+
 /** One turn for the whole piece, from every wall touched more than once. */
-export function turnOf(walls: readonly Wall[]): Turn {
+function turnOf(walls: readonly Wall[]): Turn {
   let moment = 0
   let spread = 0
   let span = 0
+  let told = 0
   for (const { axis, readings } of walls) {
     if (readings.length < 2) continue
     const across = mean(readings.map((each) => each.across))
@@ -137,12 +250,19 @@ export function turnOf(walls: readonly Wall[]): Turn {
     }
     const places = readings.map((each) => each.across)
     span = Math.max(span, Math.max(...places) - Math.min(...places))
+    told += turnsTold(places)
   }
-  if (span < TURN_SPAN) return { slope: 0, error: TURN_ERROR, measured: false }
+  if (span < TURN_SPAN)
+    return { slope: 0, error: TURN_ERROR, measured: false, confirmed: false }
+  const slope = moment / spread
+  const confirmed = told > 1
   return {
-    slope: moment / spread,
-    error: Math.min(TURN_ERROR, TOUCHED_ERROR / span),
+    slope,
+    error: confirmed
+      ? Math.min(TURN_ERROR, TOUCHED_ERROR / span)
+      : TURN_ERROR + Math.abs(slope),
     measured: true,
+    confirmed,
   }
 }
 
@@ -191,8 +311,7 @@ export type Placing = {
 }
 
 export function placingOf(piece: Piece, radius: number): Placing {
-  const walls = pieceWalls(piece)
-  const turn = turnOf(walls)
+  const { walls, burrs, turn } = settle(pieceWalls(piece))
   const known = new Map(
     walls.map((wall) => {
       const line = wallLine(wall, turn, radius)
@@ -210,10 +329,21 @@ export function placingOf(piece: Piece, radius: number): Placing {
         error: TOUCHED_ERROR + away * turn.error,
       }
     })
-    return [
-      Math.min(...ends.map(({ at, error }) => at - error)),
-      Math.max(...ends.map(({ at, error }) => at + error)),
-    ]
+    const low = Math.min(...ends.map(({ at, error }) => at - error))
+    const high = Math.max(...ends.map(({ at, error }) => at + error))
+    const inward = turn.confirmed && places.length > 1 ? 0 : BURR
+    const [first, last] = [Math.min(from, to), Math.max(from, to)]
+    const outs = burrs
+      .filter(
+        ({ wall: { id }, reading: { across } }) =>
+          id === wall.id &&
+          across >= first - BURR_REACH &&
+          across <= last + BURR_REACH
+      )
+      .map(({ reading }) => reading.at)
+    return wall.sign > 0
+      ? [low - inward, Math.max(high, ...outs)]
+      : [Math.min(low, ...outs), high + inward]
   }
   /** How far a box is on the material's side of a wall (positive) or beyond it, at the least. */
   const within = (wall: Wall, box: Rect, room: number) => {

@@ -2,8 +2,8 @@
 import type { Vec2 } from "../../../geometry/frame"
 import { toMicrometre } from "../../../primitives"
 import type { StockRectangle } from "../../../stock/footprint"
-import { SIDES, lineAt, pieceWalls, turnOf, wallLine } from "./walls"
-import type { Piece, Side, Wall } from "./walls"
+import { SIDES, lineAt, pieceWalls, settle, wallLine } from "./walls"
+import type { Burr, Piece, Side, Wall } from "./walls"
 
 /** A size between two walls, and whether both were touched. */
 export type Size = { readonly value: number; readonly measured: boolean }
@@ -29,18 +29,18 @@ export type Estimate = {
    * were not touched opposite one another. Null when the turn is known, or no size was read.
    */
   readonly skew: number | null
-  /** How far the readings of a wall are from its line, at the most, mm. */
-  readonly residual: number
+  /** The contacts out of line with their wall, which count for nothing else here. */
+  readonly burrs: readonly Burr[]
 }
 
 /** The piece's estimate from readings with a ball of this radius; what is not read stays as placed. */
 export function estimateOf(piece: Piece, radius: number): Estimate {
-  const walls = pieceWalls(piece)
-  const turn = turnOf(walls)
+  const { walls, burrs, turn } = settle(pieceWalls(piece))
+  const sound = new Map(walls.map((wall) => [wall.id, wall]))
   const cosine = 1 / Math.hypot(1, turn.slope)
   const { left, right, front, back } = piece.outer
   const at = (wall: Wall, across: number) => {
-    const line = wallLine(wall, turn, radius)
+    const line = wallLine(sound.get(wall.id) ?? wall, turn, radius)
     return line && lineAt(line, across)
   }
   const between = (low: Wall, high: Wall, across: number): Vec2 => {
@@ -101,24 +101,15 @@ export function estimateOf(piece: Piece, radius: number): Estimate {
       [front, back],
     ] as const
   ).flatMap(([low, high]) => {
-    const [a, b] = [low, high].map((wall) => wallLine(wall, turn, radius))
+    const [a, b] = [low, high].map((wall) =>
+      wallLine(sound.get(wall.id) ?? wall, turn, radius)
+    )
     return a && b ? [Math.abs(a.across - b.across)] : []
   })
   const skew =
     turn.measured || !apart.length
       ? null
       : Math.max(...apart) * Math.tan(Math.PI / 180)
-  const residual = Math.max(
-    0,
-    ...walls.flatMap((wall) => {
-      const line = wallLine(wall, turn, radius)
-      if (!line || !turn.measured) return []
-      return wall.readings.map((reading) => {
-        const alone = wallLine({ ...wall, readings: [reading] }, turn, radius)
-        return alone ? Math.abs(alone.at - lineAt(line, alone.across)) : 0
-      })
-    })
-  )
   return {
     centre,
     corner: [
@@ -131,6 +122,6 @@ export function estimateOf(piece: Piece, radius: number): Estimate {
     depth: { value: toMicrometre(depth), measured: read(front) && read(back) },
     cutouts,
     skew,
-    residual,
+    burrs,
   }
 }

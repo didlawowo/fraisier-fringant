@@ -76,6 +76,8 @@ export const enMeasure = {
     flatnessNotTold: "not known: it takes four spread touches",
     uneven:
       "Askew piece: its top varies by {{range}} mm. Maybe a chip under it.",
+    burr: "Likely a burr: at X {{x}}, Y {{y}}, the probe touched {{off}} mm before the edge. That contact is not counted.",
+    nick: "Likely a nick: at X {{x}}, Y {{y}}, the probe touched {{off}} mm past the edge. That contact is not counted.",
     turnKept:
       "The project's stock stays square to the bed: the turn of {{degrees}}° is not carried over, which shifts its corners by up to {{shift}} mm.",
     skew: "Turn not known: the sizes may be off by {{skew}} mm for each degree the piece is turned.",

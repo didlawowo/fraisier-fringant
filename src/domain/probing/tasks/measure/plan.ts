@@ -5,7 +5,7 @@
  */
 import { shotsOf } from "./shots"
 import type { Shot } from "./shots"
-import { TURN_SPAN, pieceWalls, placingOf } from "./walls"
+import { TURN_SPAN, pieceWalls, placingOf, settle, turnsTold } from "./walls"
 import type { Piece, Wall } from "./walls"
 import type { World } from "./world"
 
@@ -72,43 +72,51 @@ type Need = {
   readonly stretch: readonly [number, number]
   /** Where it was touched, or will be by then. */
   readonly touched: number[]
+  /** Where a contact was out of line: nothing there tells where the wall is. */
+  readonly spoiled: readonly number[]
 }
 
 /** How far apart two touches must be along a wall to tell its turn, mm. */
 const turnSpan = ([from, to]: readonly [number, number]) =>
   Math.max(TURN_SPAN, 0.4 * (to - from))
 
-const spread = (places: readonly number[]) =>
-  places.length ? Math.max(...places) - Math.min(...places) : 0
-
 function needsOf(world: World): Map<string, Need> {
   return new Map(
-    world.pieces.flatMap((piece) =>
-      pieceWalls(piece).flatMap((wall) => {
+    world.pieces.flatMap((piece) => {
+      const { walls, burrs } = settle(pieceWalls(piece))
+      return walls.flatMap((wall) => {
         const stretch = wallStretch(piece, wall)
         if (!stretch) return []
         const touched = wall.readings.map((reading) => reading.across)
-        return [[wall.id, { wall, stretch, touched }] as const]
+        const spoiled = burrs
+          .filter((burr) => burr.wall.id === wall.id)
+          .map((burr) => burr.reading.across)
+        return [[wall.id, { wall, stretch, touched, spoiled }] as const]
       })
-    )
+    })
   )
 }
 
-/** Whether a wall along each axis of a piece has told its turn. */
-const turned = (needs: ReadonlyMap<string, Need>, { plateId, axis }: Wall) =>
-  [...needs.values()].some(
-    (need) =>
-      need.wall.plateId === plateId &&
-      need.wall.axis === axis &&
-      spread(need.touched) >= turnSpan(need.stretch)
-  )
+/** Whether a piece's turn is told and confirmed: two touches may be of a burr and an edge. */
+const turned = (needs: ReadonlyMap<string, Need>, plateId: string) =>
+  [...needs.values()]
+    .filter((need) => need.wall.plateId === plateId)
+    .reduce(
+      (told, { touched, stretch }) =>
+        told + turnsTold(touched, turnSpan(stretch)),
+      0
+    ) > 1
+
+/** How near a contact out of line another one is likely out of line too, mm. */
+const SPOILED = 8
 
 /** What a routine would add; nothing when every wall it meets has said all that is asked. */
 function worth(shot: Shot, needs: ReadonlyMap<string, Need>): number {
   let value = 0
   for (const { wall, across } of shot.touches) {
     const need = needs.get(wall.id)
-    if (!need) continue
+    if (!need || need.spoiled.some((at) => Math.abs(at - across) < SPOILED))
+      continue
     const [from, to] = need.stretch
     const length = to - from
     if (!need.touched.length) {
@@ -117,9 +125,12 @@ function worth(shot: Shot, needs: ReadonlyMap<string, Need>): number {
       value += 3 + (wall.cutout === null ? 0.5 * off : -0.5 * off)
       continue
     }
-    if (turned(needs, wall)) continue
-    const span = spread([...need.touched, across])
-    if (span >= turnSpan(need.stretch)) value += 0.8 + (0.8 * span) / length
+    if (turned(needs, wall.plateId)) continue
+    const all = [...need.touched, across]
+    const least = turnSpan(need.stretch)
+    const span = Math.max(...all) - Math.min(...all)
+    if (turnsTold(all, least) > turnsTold(need.touched, least))
+      value += 0.8 + (0.8 * span) / length
   }
   return value
 }
@@ -227,9 +238,6 @@ export function leftOver(world: World) {
   const needs = needsOf(world)
   return {
     walls: [...needs.values()].filter((need) => !need.touched.length),
-    turns: world.pieces.filter((piece) => {
-      const [vertical, horizontal] = [piece.outer.left, piece.outer.front]
-      return !turned(needs, vertical) && !turned(needs, horizontal)
-    }),
+    turns: world.pieces.filter(({ plateId }) => !turned(needs, plateId)),
   }
 }
