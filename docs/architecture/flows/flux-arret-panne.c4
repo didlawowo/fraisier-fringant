@@ -21,8 +21,9 @@ views {
         app.machine.controleur -[incident]-> app.page.travail 'la machine continue peut-être'
       }
       when 'le processus machine tombe' {
-        app.principal.hote -[incident]-> app.page.travail 'connexion perdue'
-        app.principal.hote -[deploiement]-> app.machine.controleur 'relance, sans se reconnecter'
+        app.page.travail -[incident]-> app.page.travail 'lien fermé, connexion perdue'
+        app.principal.hote -[deploiement]-> app.machine.controleur 'relance trois fois par minute au plus'
+        app.machine.controleur -[incident]-> app.page.travail 'raison affichée, à reconnecter soi-même'
       }
     }
   }

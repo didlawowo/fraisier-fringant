@@ -14,7 +14,7 @@ views {
     app.page.preparer -[donnees]-> app.page.etat 'modifie le projet'
     utilisateur -[appel]-> app.page.travail 'vérifie l’aperçu, puis Lancer'
     app.page.travail -[appel]-> app.machine 'programme de la plaque' { navigateTo flux-lancement }
-    app.machine -[appel]-> z1 'lance une seule fois'
+    app.machine -[appel]-> z1 'lance, sans jamais réessayer'
     app.page.travail <- app.machine 'avancement et fin'
   }
 }

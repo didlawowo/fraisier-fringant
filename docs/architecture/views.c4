@@ -26,7 +26,7 @@ views {
   view composants-principal of app.principal {
     title 'Niveau 3 : les services de l’ordinateur'
     include *, app.page, app.machine
-    exclude app.donnees, projet, echange, fusion360, pcb2gcode, sentry, github
+    exclude app.donnees, app.journal, projet, echange, fusion360, pcb2gcode, sentry, github
   }
   view composants-outils of app.outils {
     title 'Niveau 3 : le relevé complet, hors de l’application'
@@ -35,6 +35,6 @@ views {
   }
   view donnees-dossier of app.donnees {
     title 'Niveau 3 : ce que l’app garde sur l’ordinateur'
-    include *, app.principal.stockage, app.principal.simulateur, app.principal.pcb, app.principal.fusion, app.principal.diagnostic
+    include *, app.principal.stockage, app.principal.simulateur, app.principal.pcb, app.principal.fusion, app.principal.diagnostic, app.journal, app.machine
   }
 }

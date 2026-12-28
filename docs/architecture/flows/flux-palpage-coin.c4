@@ -11,11 +11,12 @@ views {
       else 'trajet accepté' {
         utilisateur -[appel]-> app.page.travail 'Lancer'
         app.page.travail -[appel]-> app.machine 'envoie et lance' { navigateTo flux-lancement }
-        app.machine -[appel]-> z1 'mesure la hauteur de sonde, puis palpe'
-        app.machine <- z1 'contacts : dessus et deux côtés'
+        app.machine -[appel]-> z1 'palpe le dessus et deux côtés'
+        app.machine <- z1 'contacts mesurés'
         app.page.travail <- app.machine 'mesures et fin du travail'
-        opt 'terminé et coin complet' {
-          app.page.travail -[donnees]-> app.page.etat 'position du coin et épaisseur'
+        app.page.travail -[donnees]-> app.page.etat 'garde le relevé dans le projet'
+        opt 'coin complet, hors palpage supervisé' {
+          app.page.travail -[donnees]-> app.page.etat 'position, et épaisseur si mesurée'
         }
       }
     }

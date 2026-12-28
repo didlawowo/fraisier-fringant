@@ -10,8 +10,11 @@ views {
     app.machine.session -[appel]-> z1 'transfert'
     alt {
       when 'fichier identique, machine toujours prête' {
-        app.machine.lancement -[appel]-> app.machine.session 'un seul ordre de départ'
+        app.machine.lancement -[appel]-> app.machine.session 'un ordre par partie, jamais réessayé'
         app.machine.session -[appel]-> z1 'démarre'
+        opt 'départ non confirmé en 8 secondes' {
+          app.machine.lancement -[incident]-> app.machine.controleur 'elle tourne peut-être, on suit'
+        }
         loop 'quatre fois par seconde' {
           app.machine.session -[appel]-> z1 'où en es-tu ?'
           app.machine.controleur -[appel]-> app.machine.suivi 'position, contacts, fin'

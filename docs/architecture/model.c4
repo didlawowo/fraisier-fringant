@@ -155,6 +155,14 @@ model {
         description 'Traduit commandes, états et transferts ; vérifie le programme'
         metadata { source 'src/machine/firmware/makera/adapter.ts' }
       }
+      camera = component 'Caméra' {
+        description 'Reçoit les images par une connexion à part'
+        metadata { source 'src/machine/core/camera.ts' }
+      }
+      decouverte = component 'Découverte' {
+        description 'Écoute les machines qui s’annoncent sur le réseau'
+        metadata { source 'src/machine/core/discovery.ts' }
+      }
       preparation = component 'Préparation du programme' {
         technology 'Thread Node.js'
         description 'Vérifie les longs programmes sans retarder Arrêter'
@@ -184,13 +192,19 @@ model {
         metadata { source 'electron/main/services/storage-service.ts' }
       }
       reglages = dataset 'Réglages' {
-        description 'Langue, simulateur, circuits et liaison Fusion chiffrée'
+        description 'Langue, simulateur, circuits, envoi des erreurs et liaison Fusion chiffrée'
         metadata { source 'electron/main/index.ts' }
       }
-      journal = dataset 'Journal' {
-        description 'logs ; fichier courant et fichier précédent'
-        metadata { source 'electron/main/diagnostics/log.ts' }
+      derniere = dataset 'Dernière machine' {
+        description 'last-device.json ; pour s’y reconnecter au démarrage'
+        metadata { source 'electron/machine/last-device.ts' }
       }
+    }
+
+    journal = storage 'Journal' {
+      technology 'Fichiers texte'
+      description 'Dossier des journaux du système ; fichier courant et précédent'
+      metadata { source 'electron/main/diagnostics/log.ts' }
     }
 
     outils = container 'Outils de relevé' {
@@ -207,7 +221,7 @@ model {
         metadata { source 'tools/z1-simulator/scan/reconstruct.ts, refine.ts' }
       }
       supervise = component 'Demandes supervisées' {
-        description 'Demande une photo ou les quatre coins d’une seule pièce rectangulaire'
+        description 'Demande une photo, un coin ou les quatre coins d’une pièce rectangulaire'
         metadata { source 'tools/z1-simulator/scan/supervised.ts, scan-bed.ts' }
       }
     }
@@ -263,6 +277,7 @@ model {
   app.page.travail -[donnees]-> app.page.etat 'recale la matière palpée'
   app.page.travail -[appel]-> app.page.domaine.compilation 'demande le programme'
   app.page.travail -[appel]-> app.page.domaine.risques 'la sonde passe-t-elle ?'
+  app.page.travail -[appel]-> app.page.photo 'photo demandée par l’agent'
   app.page.travail -[appel]-> app.page.lien 'vérifie, lance, arrête'
   app.page.etat -[appel]-> app.page.domaine.espace 'applique la commande'
   app.page.etat -[donnees]-> app.page.lien 'ouvre et enregistre'
@@ -296,7 +311,9 @@ model {
   app.principal.simulateur -[donnees]-> app.donnees.reglages 'réglages du simulateur'
   app.principal.pcb -[donnees]-> app.donnees.reglages 'réglages des circuits'
   app.principal.fusion -[donnees]-> app.donnees.reglages 'liaison chiffrée'
-  app.principal.diagnostic -[donnees]-> app.donnees.journal 'écrit'
+  app.principal.diagnostic -[donnees]-> app.journal 'écrit'
+  app.principal.diagnostic -[donnees]-> app.donnees.reglages 'choix d’envoi'
+  app.principal.hote -[incident]-> app.principal.diagnostic 'chute du processus machine'
   app.principal.fusion -[appel]-> fusion360 'reçoit les programmes'
   app.principal.pcb -[appel]-> pcb2gcode 'convertit'
   app.principal.diagnostic -[incident]-> sentry 'erreurs autorisées'
@@ -313,11 +330,16 @@ model {
   app.machine.lancement -[appel]-> app.machine.session 'envoie et relit'
   app.machine.preparation -[appel]-> app.machine.firmware 'règles de la machine'
   app.machine.session -[appel]-> app.machine.firmware 'code et décode'
-  app.machine.session -[appel]-> z1 'TCP, une seule connexion'
+  app.machine.session -[appel]-> z1 'TCP, une seule connexion de commande'
+  app.machine.controleur -[appel]-> app.machine.camera 'images'
+  app.machine.controleur -[appel]-> app.machine.decouverte 'quelles machines ?'
+  app.machine.camera -[appel]-> z1 'WebSocket, images'
+  app.machine.decouverte -[appel]-> z1 'annonces UDP'
+  app.machine -[donnees]-> app.donnees.derniere 'écrit et relit'
   app.machine.session -[appel]-> app.principal.simulateur 'même langage que la vraie'
 
   // Outils à part
   app.outils.exploration -[appel]-> app.page.domaine.scan 'géométrie et trajets'
   app.outils.exploration -[donnees]-> app.outils.reconstruction 'contacts simulés'
-  app.outils.supervise -[donnees]-> echange 'dépose une demande'
+  app.outils.supervise -[donnees]-> echange 'dépose et relit'
 }
