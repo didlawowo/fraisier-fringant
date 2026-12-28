@@ -148,21 +148,23 @@ const zHeightBeforeAutoLevel: StageRule<"operation"> = {
   fixes: editOperation,
 }
 
+/** Whether a source touches off below the probe, where it is. */
+const touchesInPlace = (source: OperationRuleSubject["operation"]["source"]) =>
+  source.kind === "probing" &&
+  source.task === "touch-off" &&
+  source.params.placement.kind === "probe-position"
+
 /**
  * Whether a touch-off from the probe position follows a routine that leaves the probe over an edge
  * or an opening, the corner or the pocket's centre it found, with the same probe still held. A boss's centre is on its top.
  */
 function touchesFoundEdge({ operation, plate }: OperationRuleSubject) {
   const { source } = operation
-  if (
-    source.kind !== "probing" ||
-    source.task !== "touch-off" ||
-    source.params.placement.kind !== "probe-position"
-  )
-    return false
+  if (source.kind !== "probing" || !touchesInPlace(source)) return false
+  // Touches in place in between leave the probe where it was.
   const before = plate.operations
     .slice(0, plate.operations.indexOf(operation))
-    .filter(({ suppressed }) => !suppressed)
+    .filter((o) => !o.suppressed && !touchesInPlace(o.source))
     .at(-1)?.source
   return (
     before?.kind === "probing" &&
