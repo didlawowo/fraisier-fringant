@@ -6,7 +6,7 @@ import type { MainError } from "../../../src/platform/contract/diagnostics"
 import { showErrorMessage } from "./diagnostics"
 import { log } from "./log"
 import type { DiagnosticsSettingsStore } from "./settings"
-import { nativeText } from "../native-text"
+import { nativeMessage, nativeText } from "../native-text"
 
 type Transport = ReturnType<
   ReturnType<typeof Sentry.makeElectronOfflineTransport>
@@ -201,7 +201,7 @@ export class ErrorReports {
         nativeText("errors.unexpected"),
         nativeText("errors.unexpectedDetail", {
           name: report.error.name,
-          message: report.error.message,
+          message: nativeMessage(report.error.message),
           id: eventId,
         })
       )

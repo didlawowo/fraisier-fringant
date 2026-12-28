@@ -48,9 +48,9 @@ export const frMessages: UiResources["messages"] = {
   aJobIsRunningOnTheMachineDisconnectingEnds:
     "Un travail est en cours sur la machine. Se déconnecter met fin au suivi du travail par OpenSpindle, mais la machine continue d’exécuter le programme. Utilisez d’abord Arrêter pour y mettre fin.",
   aLaterProbeGridMeasuresHeightsFromItsFirst:
-    "Une grille de palpage placée après mesure les hauteurs depuis son premier point : le Z pièce est donc faux de toute différence de hauteur entre ce point et le dessus que ce palpage touche. Déplacez-le après la grille de palpage, ou palpez là où la grille commence.",
+    "Une grille de palpage qui vient ensuite mesure les hauteurs depuis son premier point : le Z pièce est donc faux de toute différence de hauteur entre ce point et le dessus que ce palpage touche. Déplacez ce palpage après la grille, ou palpez là où la grille commence.",
   aLaterProbeGridMeasuresHeightsFromItsFirstV2:
-    "Une grille de palpage placée après mesure les hauteurs depuis son premier point : le Z pièce est donc faux de toute différence de hauteur entre ce point et celui-ci. Déplacez-le après la grille de palpage, ou palpez là où la grille commence.",
+    "Une grille de palpage qui vient ensuite mesure les hauteurs depuis son premier point : le Z pièce est donc faux de toute différence de hauteur entre ce point et celui-ci. Déplacez ce palpage après la grille, ou palpez là où la grille commence.",
   aMachiningOperationWhoseCutsAllRunAboveThe:
     "Une opération d’usinage dont toutes les coupes sont au-dessus de la matière a le Z zéro de son programme à un endroit où l’origine pièce ne le place pas, ou la matière est plus mince que prévu.",
   aMachiningOperationWhoseCutsAllRunBelowThe:
@@ -146,7 +146,7 @@ export const frMessages: UiResources["messages"] = {
   anActuatorCommandIsInProgress: "Une commande de l’actionneur est en cours.",
   anAnchor: "un repère",
   anAnchoredGridThatExtendsBeyondTheStockAs:
-    "Une grille placée depuis un repère qui dépasse de la matière telle qu’elle est placée sur le plateau palpe à côté.",
+    "Une grille placée depuis un repère palpe à côté de la matière si elle en dépasse, là où la matière est posée sur le plateau.",
   anAnchoredProbingOperationIsCheckedAgainstTheConnected:
     "Une opération de palpage depuis un repère est comparée aux repères enregistrés par la machine connectée, que Lire les repères charge.",
   anAnchoredProbingOperationNeedsThePlatesAnchorSnapshot:
@@ -1177,8 +1177,8 @@ export const frMessages: UiResources["messages"] = {
   mustBeAnObject: "{{p0}} doit être un objet.",
   mustBeAnObjectOrUnknown: "{{p0}} doit être un objet, ou inconnu.",
   mustBeAtMostMm: "{{p0}} : la valeur doit être d’au plus {{p1}} mm.",
-  mustBeFromTo: "{{p0}} : la valeur doit être entre {{p1}} et {{p2}}.",
-  mustBeFromToV2: "{{p0}} : la valeur doit être entre {{p1}} et {{p2}}.",
+  mustBeFromTo: "{{p0}} : la valeur doit être entre {{p1}} et {{p2}}{{p3}}.",
+  mustBeFromToV2: "{{p0}} : la valeur doit être entre {{p1}} et {{p2}} {{p3}}.",
   mustBeGreaterThan0Mm: "{{p0}} : la valeur doit être supérieure à 0 mm.",
   mustBeLeftBlankUnlessTheToolIsA:
     "{{p0}} doit rester vide sauf si l’outil est une sonde.",

@@ -268,7 +268,9 @@ export function BedViewer({
                   else labels.current.delete(plate.id)
                 }}
                 type="button"
-                aria-label={t("bedViewer.selectPlate", { label })}
+                aria-label={t("bedViewer.selectPlate", {
+                  label: shownText(label),
+                })}
                 aria-pressed={plate.id === selectedPlateId}
                 title={shownText(label)}
                 onClick={() => onSelectPlate(plate.id)}

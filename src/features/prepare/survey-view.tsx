@@ -68,7 +68,7 @@ function Cloud({ points, step }: { points: Point[]; step: number }) {
             Number(i === 2),
           ])
           return (
-            <g key={shownText(label)} transform="translate(24 136)">
+            <g key={label} transform="translate(24 136)">
               <line stroke="currentColor" x2={u * 14} y2={v * 14} />
               <text
                 x={u * 19}

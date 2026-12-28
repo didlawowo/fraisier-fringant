@@ -538,7 +538,7 @@ export const frGcode: UiResources["gcode"] = {
   setsTheProbesXYZOffsetFromThe:
     "Règle l’écart X Y Z entre la sonde et la broche, dont le palpage en grille tient compte ; les valeurs sont perdues au redémarrage.",
   setsTheSpindleSpeedInRpmOnItsOwn:
-    "Règle la vitesse de broche en tr/min, seul ou avec M3. À côté d’autres codes, c’est leur valeur, comme le pourcentage de M220 ou la puissance de M851.",
+    "Règle la vitesse de broche en tr/min, seul ou avec M3. À côté d’autres codes, c’est leur valeur, comme le pourcentage de M220 ou le rapport cyclique de M851.",
   setsTheStepsPerMmForXYZ:
     "Règle les pas par mm de X Y Z (par degré pour A) et les affiche ; les valeurs sont perdues au redémarrage.",
   setsTheXYZAGivenAllTo:

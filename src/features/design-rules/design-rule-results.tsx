@@ -209,7 +209,7 @@ export function DesignRuleResults() {
           )
         })}
         {notes.map((note) => (
-          <p key={shownText(note)} className="text-muted-foreground">
+          <p key={note} className="text-muted-foreground">
             {shownText(note)}
           </p>
         ))}

@@ -116,7 +116,7 @@ export function ToolCard({
       </ItemMedia>
       <ItemContent className="min-w-0">
         <ItemTitle className="max-w-full truncate" title={shownText(name)}>
-          {name}
+          {shownText(name)}
         </ItemTitle>
         <ItemDescription className="truncate font-numeric">
           {details}
