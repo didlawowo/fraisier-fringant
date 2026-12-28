@@ -4,6 +4,17 @@ Every notable change to OpenSpindle, newest first. The project follows
 [semantic versioning](https://semver.org/) and
 [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [0.21.0] — 2026-12-28
+
+### Features
+
+- *(probing)* Un seul clic mesure toutes les pièces du plateau (#127)
+
+
+### Fixes
+
+- *(project)* Un projet garde la photo du plateau et un projet neuf repart vide (#125)
+
 ## [0.20.1] — 2026-12-28
 
 ### Performance
