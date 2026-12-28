@@ -1,12 +1,10 @@
 import type { StockCutout } from "../stock/stock"
-import {
-  boundingSides,
-  components,
-  objectRectangle,
-  opened,
-} from "./bed-objects"
+import { components } from "./bed-cells"
+import { boundingSides, objectRectangle, opened } from "./bed-objects"
 import type { BedObject, BedView } from "./bed-objects"
-import type { BedPhoto, BedPicture, PlanePoint } from "./bed-photo"
+import type { BedPhoto, PlanePoint } from "./bed-photo"
+import { darkerRegions } from "./bed-tops"
+import type { LitCells } from "./bed-tops"
 import { clampFootprints } from "./clamp-matching"
 import type { ClampMatch } from "./clamp-matching"
 import { fixtureInstance } from "./definitions"
@@ -34,8 +32,6 @@ export type BedFindings = {
 const OPENING_AREA = 100
 /** Bridges narrower than twice this, in mm, are cut between dark patches of a piece. */
 const OPENING_SPECK = 1.5
-/** The share of its piece's brightness under which a patch shows the bed through the piece. */
-const DARK = 0.74
 /** The radius, in mm, a piece's cells must fill once the clamps are taken off: less is a clamp's rim. */
 const CLAMP_RIM = 5
 /** The least width, in mm, of a piece's part covered by another one to be a cut-out of it. */
@@ -46,36 +42,36 @@ const NOTCH_GAP = 1
 const isStock = ({ kind }: BedObject) => kind === "stock"
 
 /**
- * The openings of each piece of stock among `objects`, in their order: patches darker than the
- * piece it surrounds on every side, clamps left out. `plane` is the photos' view of the bed's
- * plane, whose cells the objects' are. A dark mark on a piece looks the same, and a pocket whose
- * floor is as bright as its top is not seen.
+ * The openings of each piece of stock among `objects`, in their order: patches within its
+ * bounds that are darker than its top on the other side of an edge (`darkerRegions`), clamps and
+ * other pieces left out. A dark mark on a piece looks the same, and a pocket whose floor is as
+ * bright as its top is not seen.
  */
 export function pieceOpenings(
-  plane: BedPicture,
   objects: readonly BedObject[],
   clamps: readonly ClampMatch[],
-  cell: number
+  lit: LitCells
 ): BedObject[][] {
-  const { columns, pixels } = plane
-  const light = (index: number) =>
-    (pixels[index * 4] + pixels[index * 4 + 1] + pixels[index * 4 + 2]) / 3
-  const clamped = clampFootprints(plane, clamps, cell)
+  const { mosaic, cell } = lit
+  const { columns, rows } = mosaic
+  const clamped = clampFootprints(mosaic, clamps, cell)
   const pieces = objects.filter(isStock)
-  const owner = new Int16Array(columns * plane.rows).fill(-1)
+  const owner = new Int16Array(columns * rows).fill(-1)
   pieces.forEach(({ cells }, piece) => {
     for (const index of cells) owner[index] = piece
   })
   return pieces.map(({ cells }, piece) => {
-    const lights = Float32Array.from(cells, light).sort()
-    const dark = lights[Math.floor(lights.length / 2)] * DARK
+    const darker = darkerRegions(cells, lit)
     let [left, right, top, bottom] = [Infinity, 0, Infinity, 0]
     for (const index of cells) {
+      // A clamp may look like the piece it holds, past the piece's own edge.
+      if (clamped[index]) continue
       left = Math.min(left, index % columns)
       right = Math.max(right, index % columns)
       top = Math.min(top, Math.floor(index / columns))
       bottom = Math.max(bottom, Math.floor(index / columns))
     }
+    if (left > right) return []
     const grid = { columns: right - left + 1, rows: bottom - top + 1 }
     const indexAt = (at: number) =>
       (top + Math.floor(at / grid.columns)) * columns +
@@ -85,9 +81,7 @@ export function pieceOpenings(
     for (let at = 0; at < mask.length; at++) {
       const index = indexAt(at)
       const others = owner[index] >= 0 && owner[index] !== piece
-      const seen = pixels[index * 4 + 3] > 0
-      if (seen && !others && !clamped[index] && light(index) < dark)
-        mask[at] = 1
+      if (darker[index] && !others && !clamped[index]) mask[at] = 1
     }
     const onEdge = (at: number) => {
       const column = at % grid.columns
@@ -213,6 +207,23 @@ export function bedPieces(
     const max: PlanePoint = [round(x + alongX / 2), round(y + alongY / 2)]
     return { min, max, square }
   }
+  /**
+   * An opening, whose edges nearer the lens are its piece's top and the farther ones, under the
+   * piece, the bed: the first are brought back for the top's height and the others are not.
+   */
+  const openingBox = (opening: BedObject, top: number): Box => {
+    const [near, far] = [boxOf(opening, top), boxOf(opening, 0)]
+    return {
+      min: [
+        Math.min(near.min[0], far.min[0]),
+        Math.min(near.min[1], far.min[1]),
+      ],
+      max: [
+        Math.max(near.max[0], far.max[0]),
+        Math.max(near.max[1], far.max[1]),
+      ],
+    }
+  }
   const { stock, whole } = heldStock(objects, clamps, view)
   const boxes = whole.map((object, index) => boxOf(object, tops[index] ?? 0))
   /** How many of a piece's cells the photos show in a box. */
@@ -243,7 +254,7 @@ export function bedPieces(
     const cutouts = [
       ...(openings.at(index) ?? []).map((opening, at) => ({
         key: `opening-${at}`,
-        cut: overlap(box, boxOf(opening, tops[index] ?? 0)),
+        cut: overlap(box, openingBox(opening, tops[index] ?? 0)),
       })),
       ...taken,
     ].flatMap(({ key, cut }): BedCutout[] => {

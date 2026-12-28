@@ -1,3 +1,5 @@
+import { components } from "./bed-cells"
+import type { Grid } from "./bed-cells"
 import { clampFootprints } from "./clamp-matching"
 import type { ClampMatch } from "./clamp-matching"
 import { bedToPhoto, mapPoint } from "./bed-photo"
@@ -10,6 +12,7 @@ import type {
   PhotoPixels,
   PlanePoint,
 } from "./bed-photo"
+import { darkerRegions } from "./bed-tops"
 import type { BedShade, MachineCamera } from "./fixture-kit"
 
 /*
@@ -160,10 +163,22 @@ export function bedObjects(
     const kind = found.map((on, cell) =>
       on && (coloured[cell] === 1) === colour ? 1 : 0
     )
-    return components(
-      opened(withoutHoles(kind, grid, count(STOCK_AREA)), grid, wide),
-      grid
-    ).filter((cells) => cells.length >= count(STOCK_AREA))
+    const pieces = (mask: Uint8Array) =>
+      components(
+        opened(withoutHoles(mask, grid, count(STOCK_AREA)), grid, wide),
+        grid
+      ).filter((cells) => cells.length >= count(STOCK_AREA))
+    // The bed a bright piece lights, and the piece's side, are not its top.
+    return pieces(kind).flatMap((cells) => {
+      const darker = darkerRegions(cells, {
+        mosaic: view.mosaic,
+        cell: view.cell,
+        levels: look.level,
+      })
+      const top = new Uint8Array(kind.length)
+      for (const cell of cells) top[cell] = darker[cell] ? 0 : 1
+      return pieces(top)
+    })
   })
   const taken = new Uint8Array(columns * rows)
   for (const cells of stock) for (const cell of cells) taken[cell] = 1
@@ -190,6 +205,20 @@ export function bedObjects(
     ...stock.map((cells): BedObject => ({ kind: "stock", cells })),
     ...fixture.map((cells): BedObject => ({ kind: "fixture", cells })),
   ]
+}
+
+/**
+ * How much brighter than the bare bed the photos show each cell of the view, in log luminance,
+ * or null when the kit's camera does not say how the bare bed looks.
+ */
+export function bedLevels(
+  camera: MachineCamera,
+  photos: readonly BedPhoto[],
+  pictures: readonly PhotoPixels[],
+  view: BedView
+): Float32Array | null {
+  const { shade } = camera
+  return shade ? cellLooks(camera, shade, photos, pictures, view).level : null
 }
 
 /**
@@ -376,6 +405,8 @@ type CellLooks = {
   readonly coloured: Uint8Array
   /** Whether the cell is at least faintly coloured (`FAINT`). */
   readonly faint: Uint8Array
+  /** How much brighter than the bare bed the cell is, in log luminance. */
+  readonly level: Float32Array
 }
 
 /** The log of a pixel's luminance, its channels taken as the camera's gamma encodes them. */
@@ -503,13 +534,15 @@ function cellLooks(
     return enough ? median(near) : expected
   })
   const object = new Uint8Array(cells)
+  const level = new Float32Array(cells)
   for (let cell = 0; cell < cells; cell++) {
     const photo = mosaic.photo[cell]
     if (photo < 0 || photo >= levels.length) continue
-    const brighter = above[cell] - levels[photo] > BRIGHTER
+    level[cell] = above[cell] - levels[photo]
+    const brighter = level[cell] > BRIGHTER
     object[cell] = brighter || burnt[cell] || coloured[cell] ? 1 : 0
   }
-  return { object, coloured, faint }
+  return { object, coloured, faint, level }
 }
 
 /** A low quartile of neutral, unclipped cells estimates the bare bed when the wall is cropped. */
@@ -586,8 +619,6 @@ function median(values: number[] | Uint8Array) {
 /*
  * Shapes of cells
  */
-
-type Grid = { readonly columns: number; readonly rows: number }
 
 /**
  * Per cell, the square of the distance, in cells, to the nearest cell that is `value` (1 or
@@ -702,38 +733,6 @@ function majority(mask: Uint8Array, grid: Grid, reach: number): Uint8Array {
       sums[top * (columns + 1) + left]
     return inMask * 2 > (right - left) * (bottom - top) ? 1 : 0
   })
-}
-
-/** The mask's cells gathered by touching sides, each group in the order the cells are met. */
-export function components(
-  mask: Uint8Array,
-  { columns, rows }: Grid
-): Uint32Array[] {
-  const seen = new Uint8Array(mask.length)
-  const groups: Uint32Array[] = []
-  for (let start = 0; start < mask.length; start++) {
-    if (!mask[start] || seen[start]) continue
-    const group = [start]
-    seen[start] = 1
-    // The group grows as it is gone through: each cell met brings its neighbours.
-    for (const cell of group) {
-      const column = cell % columns
-      const row = Math.floor(cell / columns)
-      const beside = [
-        column > 0 ? cell - 1 : -1,
-        column < columns - 1 ? cell + 1 : -1,
-        row > 0 ? cell - columns : -1,
-        row < rows - 1 ? cell + columns : -1,
-      ]
-      for (const other of beside) {
-        if (other < 0 || !mask[other] || seen[other]) continue
-        seen[other] = 1
-        group.push(other)
-      }
-    }
-    groups.push(Uint32Array.from(group))
-  }
-  return groups
 }
 
 /*
