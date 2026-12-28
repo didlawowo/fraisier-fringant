@@ -26,7 +26,7 @@ const BURR_REACH = 15
  * How far a cut-out's inner corner may be rounded by the tool that cut it, mm: 9 mm were seen. The
  * project draws it square, with void where there is material.
  */
-const CORNER_RADIUS = 12
+export const CORNER_RADIUS = 12
 /** Two readings of one wall this far apart tell how the piece is turned, mm. */
 export const TURN_SPAN = 20
 

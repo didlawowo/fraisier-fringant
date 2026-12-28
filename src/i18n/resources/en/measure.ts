@@ -111,6 +111,7 @@ export const enMeasure = {
     sensor: "the probe would pass too close to the tool sensor",
     area: "beyond the machine's work area",
     thin: "the piece is too thin to touch its sides",
+    corner: "there is only room near a corner, which may be rounded",
     path: "no safe way to come down beside it",
     cutout:
       "{{name}} is there in the project: a cut-out is missing from one of them",

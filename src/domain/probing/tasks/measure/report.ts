@@ -7,7 +7,7 @@ import { estimateOf } from "./estimate"
 import type { Estimate } from "./estimate"
 import { leftOver } from "./plan"
 import { LEAST_THICKNESS, topOf, depthOf } from "./shots"
-import { PLACED_ERROR, pieceWalls } from "./walls"
+import { CORNER_RADIUS, PLACED_ERROR, pieceWalls, placingOf } from "./walls"
 import type { Piece, Wall } from "./walls"
 import { ROOMS, clearOfObstacles } from "./world"
 import type { World } from "./world"
@@ -18,6 +18,8 @@ export type Reason =
   | { readonly code: "obstacle" | "piece"; readonly name: string }
   /** Beyond where the machine reaches; beside the tool sensor; a piece too thin to touch its sides; no safe way there. */
   | { readonly code: "area" | "sensor" | "thin" | "path" }
+  /** Only the ends of a cut-out's wall are free, and its corners may be rounded there. */
+  | { readonly code: "corner" }
   /** This piece or that one has a cut-out there that the project does not know. */
   | { readonly code: "cutout"; readonly name: string }
   /** The measure ended before it. */
@@ -133,6 +135,13 @@ function reasonOf(
   const z = known.z - depthOf(piece)
   const away = PLACED_ERROR + world.ball + ROOMS[2]
   const at = wall.placed + wall.sign * away
+  const others = world.pieces
+    .filter((other) => other !== piece)
+    .map((other) => ({ other, placing: placingOf(other, world.ball) }))
+  const ends = pieceWalls(piece).filter(
+    ({ cutout, axis }) =>
+      wall.cutout !== null && cutout === wall.cutout && axis !== wall.axis
+  )
   const votes = new Map<string, { reason: Reason; count: number }>()
   const vote = (reason: Reason) => {
     const key = JSON.stringify(reason)
@@ -161,18 +170,15 @@ function reasonOf(
           : { code: "obstacle", name: obstacle.name }
       ))
       vote(reason)
-    for (const other of world.pieces) {
-      if (other === piece) continue
-      const reach = world.radiusBelow(0) + 2 * PLACED_ERROR
-      const { left, right, front, back } = other.outer
-      if (
-        point[0] > left.placed - reach &&
-        point[0] < right.placed + reach &&
-        point[1] > front.placed - reach &&
-        point[1] < back.placed + reach
-      )
+    for (const { other, placing } of others) {
+      const top = topOf(other)
+      const reach =
+        world.radiusBelow(Math.max(0, top.z + top.error - z)) + ROOMS[2]
+      if (!placing.outside({ min: point, max: point }, [reach, reach]))
         vote({ code: "piece", name: other.name })
     }
+    if (ends.some(({ placed }) => Math.abs(across - placed) < CORNER_RADIUS))
+      vote({ code: "corner" })
   }
   const most = [...votes.values()].sort((a, b) => b.count - a.count).at(0)
   return most ? most.reason : { code: "path" }

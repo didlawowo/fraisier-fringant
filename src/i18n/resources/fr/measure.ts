@@ -114,6 +114,7 @@ export const frMeasure: UiResources["measure"] = {
     sensor: "la sonde passerait trop près du palpeur d'outil",
     area: "hors de la zone de travail de la machine",
     thin: "la pièce est trop fine pour toucher ses côtés",
+    corner: "il n'y a de la place que près d'un coin, qui peut être arrondi",
     path: "aucune descente sûre à côté",
     cutout:
       "{{name}} s'y trouve dans le projet : il manque une découpe à l'une des deux",
