@@ -111,6 +111,10 @@ const COLOUR_RADIUS = 2
 /** The least area of stock, and of a fixture, in mm². */
 const STOCK_AREA = 1000
 const FIXTURE_AREA = 300
+/** The widest band, in mm, along a piece's top taken for its side or the bed it lights. */
+const BAND = 12
+/** The least share of a piece still found once that band is off, for it to be taken off. */
+const KEPT = 0.85
 /** How far around stock, in mm, what is found belongs to the stock's edge and not to a fixture. */
 const STOCK_EDGE = 2
 /** The radius, in mm, a fixture's cells must fill around them. */
@@ -168,16 +172,24 @@ export function bedObjects(
         opened(withoutHoles(mask, grid, count(STOCK_AREA)), grid, wide),
         grid
       ).filter((cells) => cells.length >= count(STOCK_AREA))
-    // The bed a bright piece lights, and the piece's side, are not its top.
+    // The bed a bright piece lights and the piece's side are a narrow band along its top. A wider
+    // darker part may be the piece's own, or another piece against it: it stays.
     return pieces(kind).flatMap((cells) => {
       const darker = darkerRegions(cells, {
         mosaic: view.mosaic,
         cell: view.cell,
         levels: look.level,
       })
+      const dark = new Uint8Array(kind.length)
+      for (const cell of cells) dark[cell] = darker[cell]
+      const broad = opened(dark, grid, radius(BAND / 2))
       const top = new Uint8Array(kind.length)
-      for (const cell of cells) top[cell] = darker[cell] ? 0 : 1
-      return pieces(top)
+      for (const cell of cells) top[cell] = dark[cell] && !broad[cell] ? 0 : 1
+      const trimmed = pieces(top)
+      // Taking the band off must not lose the narrow parts of the piece it leaves.
+      const left = top.reduce((sum, on) => sum + on, 0)
+      const kept = trimmed.reduce((sum, part) => sum + part.length, 0)
+      return kept >= left * KEPT ? trimmed : [cells]
     })
   })
   const taken = new Uint8Array(columns * rows)
@@ -704,7 +716,7 @@ export const opened = (mask: Uint8Array, grid: Grid, radius: number) =>
   dilated(eroded(mask, grid, radius), grid, radius)
 
 /** The mask with the gaps a disc of `radius` does not fit in filled. */
-const closed = (mask: Uint8Array, grid: Grid, radius: number) =>
+export const closed = (mask: Uint8Array, grid: Grid, radius: number) =>
   eroded(dilated(mask, grid, radius), grid, radius)
 
 /** Per cell, whether most cells of the square `reach` cells around it are in the mask. */
