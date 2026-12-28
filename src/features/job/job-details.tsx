@@ -4,6 +4,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { FieldDescription } from "@/components/ui/field"
 import { Progress } from "@/components/ui/progress"
 import type { JobState } from "@/machine/contract"
+import { machineText, shownText } from "@/i18n/renderer"
 import { formatDuration } from "./format"
 import {
   partLabel,
@@ -55,7 +56,7 @@ export function JobProgressDetails({
         </span>
         <span>{formatDuration(progress.elapsedSeconds)}</span>
       </FieldDescription>
-      {position && <FieldDescription>{position}</FieldDescription>}
+      {position && <FieldDescription>{shownText(position)}</FieldDescription>}
     </div>
   )
 }
@@ -80,7 +81,7 @@ export function JobFaults({ job }: { job: JobState }) {
                   {t("faults.line", { line: fault.line })}
                 </span>
               )}
-              {fault.message}
+              {machineText(fault.message)}
             </li>
           ))}
         </ul>

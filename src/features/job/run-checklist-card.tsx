@@ -30,6 +30,7 @@ import { ProblemText } from "@/components/workspace/problem-text"
 import { useWorkspaceStore } from "@/app/workspace/workspace-context"
 import { checkPlateDesignRules } from "@/features/design-rules/design-rule-check"
 import { openDialog } from "@/features/shell/dialogs"
+import { shownText } from "@/i18n/renderer"
 import type { MachineAction } from "./job-hooks"
 import type { JobT } from "./job-view"
 import type {
@@ -65,7 +66,7 @@ function ShowDesignRules({
         void navigate({ to: "/prepare" })
       }}
     >
-      {fix.label}
+      {shownText(fix.label)}
     </Button>
   )
 }
@@ -84,20 +85,20 @@ function RunFixAction({
     case "prepare":
       return (
         <Link to="/prepare" search={fix.search} className={className}>
-          {fix.label}
+          {shownText(fix.label)}
         </Link>
       )
     case "device":
       return (
         <Link to="/device" className={className}>
-          {fix.label}
+          {shownText(fix.label)}
         </Link>
       )
     case "read-anchors":
       return (
         <MachineActionButton
           action={readAnchors}
-          label={fix.label}
+          label={shownText(fix.label)}
           pendingLabel={t("fix.readingAnchors")}
           size="sm"
           icon={<Crosshair data-icon="inline-start" />}
@@ -112,7 +113,7 @@ function RunFixAction({
           size="sm"
           onClick={() => openDialog({ kind: "height-map" })}
         >
-          {fix.label}
+          {shownText(fix.label)}
         </Button>
       )
   }

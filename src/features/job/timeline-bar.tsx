@@ -7,6 +7,8 @@ import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Separator } from "@/components/ui/separator"
 import { Slider } from "@/components/ui/slider"
 import { OptionSelect } from "@/components/option-select"
+import { shownText } from "@/i18n/renderer"
+import { shownNode } from "@/i18n/shown-node"
 import type { JobT } from "./job-view"
 import type {
   PreviewStep,
@@ -34,7 +36,7 @@ function stepText(
 
 /** A tick's label: a user's name shown as is, or an i18n key rendered with its params. */
 const tickLabel = (tick: PreviewTick, t: JobT) =>
-  t(tick.label, { defaultValue: tick.label, ...tick.params })
+  shownText(t(tick.label, { defaultValue: tick.label, ...tick.params }))
 
 /** Scrubbing and playback over a program's timeline, with its markers. */
 export function PreviewTimelineBar({
@@ -75,7 +77,7 @@ export function PreviewTimelineBar({
         aria-label={t("timeline.sectionAria")}
       >
         <div className="mb-2 flex items-center gap-3">
-          <span>{title ?? t("timeline.previewTitle")}</span>
+          <span>{shownNode(title ?? t("timeline.previewTitle"))}</span>
           <FieldDescription className="flex-1 font-numeric">
             {stepText(step, (point) => t("timeline.probePoint", { point }), t)}
           </FieldDescription>
