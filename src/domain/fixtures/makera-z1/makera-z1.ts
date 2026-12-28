@@ -17,7 +17,7 @@ import { fixturePointOnBed } from "../definitions"
 import type { FixtureInstance } from "../definitions"
 import { Z1_ALARMS } from "./alarms"
 import { Z1DowelPin } from "./dowel-pin"
-import { Z1Firmware } from "./firmware"
+import { Z1Firmware, Z1_TOOL_SENSOR } from "./firmware"
 import { Z1FourthAxis } from "./fourth-axis"
 import { Z1LBracketThick, Z1LBracketThin } from "./l-bracket"
 import { MAKERA_CAM } from "./makera-cam"
@@ -88,6 +88,10 @@ export class MakeraZ1 extends FixtureKit {
         })
     return { holes: placed("m5-"), pins: placed("dowel-") }
   }
+  override screwHoles(fixtures: readonly FixtureInstance[]) {
+    return this.photoHoles(fixtures)?.holes ?? super.screwHoles(fixtures)
+  }
+  override readonly toolSensor = Z1_TOOL_SENSOR
   readonly toolRack = Z1_TOOL_RACK
   /**
    * The firmware selects a Z touch probe, such as Makera's wired Probe 2.0, as T0 and the 3D
@@ -106,6 +110,8 @@ export class MakeraZ1 extends FixtureKit {
     specs: Z1_GENERIC_SPECS,
     cycles: [HEIGHT_MAP, Z_PROBE, ROUTINES],
     routineTop: probe3dBedZ,
+    // Timed on a Z1 (2026-12-28): 85 s from the sensor to a corner's last contact.
+    pace: { routine: 85, program: 25, calibration: 50 },
     sections: Z1_PROBING_SECTIONS,
     cornerDescents,
     bossDescents,

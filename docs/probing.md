@@ -11,6 +11,8 @@ Probing operations measure with a probe from the tool library: they probe a heig
 
 Each strategy does one task, which decides the operation's settings.
 
+[Measuring the bed](measure-bed.md) chooses and chains the 3D routines itself, to find every piece on the bed in one run.
+
 ## Probes
 
 A probe is a library tool whose **Tool type** is Probe. Besides its dimensions it has a profile, which decides the probing it can do: **Touches**, Z only or X, Y and Z (a 3D touch probe), and **Laser pointer**, whether it carries one, which traces without touching. Both are in the tool library's editor; a tool that becomes a probe starts as Z only without a pointer. A probe whose profile is unknown probes nothing until the tool library says what it touches. The starter library has the Makera Wired Probe 2.0 (Z only, with a laser pointer) and the Makera 3D Probe (X, Y and Z, with its Ø2 mm ball). Tools from earlier library versions gain a profile when they are read: the bundled Makera probes their catalog's, another probe numbered 9999 a 3D probe's, any other probe Z only without a pointer.

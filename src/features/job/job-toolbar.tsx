@@ -1,6 +1,7 @@
 import { useId } from "react"
 import { useTranslation } from "react-i18next"
-import { Play, X } from "lucide-react"
+import { Play, Square, X } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Switch } from "@/components/ui/switch"
 import { Hint } from "@/components/workspace/hint"
@@ -15,24 +16,42 @@ import {
   StopButton,
 } from "./stage-card"
 
+/** Stop, between two programs that run one after the other. */
+export type StopBetween = {
+  readonly label: string
+  readonly run: () => void
+}
+
 /** The controls the job allows now: Run before it, then Pause, Resume and Stop, then Dismiss. */
 function JobControls({
   view,
   actions,
   run,
+  runLabel,
+  between,
 }: {
   view: JobView
   actions: JobActions
   run: MachineAction
+  runLabel?: string
+  between: StopBetween | null
 }) {
   const { t } = useTranslation("job")
   const { features } = useMachineSnapshot()
+  // No job runs, but the next one is on its way.
+  if (between && (view.kind === "idle" || view.kind === "ended"))
+    return (
+      <Button variant="destructive" onClick={between.run}>
+        <Square data-icon="inline-start" fill="currentColor" />
+        {between.label}
+      </Button>
+    )
   switch (view.kind) {
     case "idle":
       return (
         <MachineActionButton
           action={run}
-          label={t("controls.run")}
+          label={runLabel ?? t("controls.run")}
           pendingLabel={t("controls.sending")}
           variant="default"
           icon={<Play data-icon="inline-start" />}
@@ -123,12 +142,18 @@ export function JobToolbar({
   view,
   actions,
   run,
+  runLabel,
+  between = null,
   keepTool,
 }: {
   view: JobView
   actions: JobActions
   /** Disabled with the Run checklist's first blocker. */
   run: MachineAction
+  /** What Run is called when it starts more than the plate's program. */
+  runLabel?: string
+  /** The Stop of programs that run one after the other, while none does. */
+  between?: StopBetween | null
   /** Offered beside Run while the machine holds the program's first tool. */
   keepTool: KeepTool | null
 }) {
@@ -139,7 +164,13 @@ export function JobToolbar({
       aria-label={t("controls.toolbarAria")}
       className="flex shrink-0 flex-wrap items-center gap-2 border-b p-3"
     >
-      <JobControls view={view} actions={actions} run={run} />
+      <JobControls
+        view={view}
+        actions={actions}
+        run={run}
+        runLabel={runLabel}
+        between={between}
+      />
       {view.kind === "idle" && keepTool && (
         <KeepToolSwitch keepTool={keepTool} />
       )}

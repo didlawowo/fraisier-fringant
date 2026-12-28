@@ -10,7 +10,7 @@ import {
 } from "@/app/workspace/workspace-context"
 import { activePlate } from "@/domain/plate/active"
 import { firstToolChange } from "@/machine/contract"
-import { useFreshTelemetry } from "@/platform/machine"
+import { useFreshTelemetry, useMachineSnapshot } from "@/platform/machine"
 import {
   Empty,
   EmptyDescription,
@@ -47,6 +47,12 @@ import type { JobTimeline } from "./use-job-timeline"
 import { useCameraSurvey } from "./use-camera-survey"
 import { useProbeReview } from "./probe-review"
 import { useJobView } from "./use-job-view"
+import { MeasurePanel } from "@/features/measure/measure-panel"
+import {
+  startMeasure,
+  stopMeasure,
+  useMeasure,
+} from "@/features/measure/measure-store"
 
 /**
  * The job panel: the connected device and the job's controls on top, then its stages from the
@@ -66,11 +72,15 @@ function JobPanel({
   const { t } = useTranslation("job")
   const actions = useJobActions()
   const runJob = useRunJob()
+  const { t: mt } = useTranslation("measure")
+  const measure = useMeasure()
+  const { connection } = useMachineSnapshot()
   const library = useWorkspace((state) => state.tools)
   const checklist = useRunChecklist(
     subject?.plate ?? null,
     subject?.compiled ?? null,
-    check
+    check,
+    measure?.status === "planned"
   )
   // The machine holds the program's first tool: Run may keep it rather than change to it.
   const held = useFreshTelemetry()?.tool ?? null
@@ -81,9 +91,13 @@ function JobPanel({
   )
   const [keep, setKeep] = useState(false)
   const keepable =
-    view.kind === "idle" && firstTool !== null && held === firstTool
+    // A measure keeps the probe itself, once its first program measured it.
+    (measure?.status ?? "finished") === "finished" &&
+    view.kind === "idle" &&
+    firstTool !== null &&
+    held === firstTool
   const review = useProbeReview(camera, view, checklist, keepable && keep)
-  const run: MachineAction = {
+  const plateRun: MachineAction = {
     reason: checklist.blocker ?? review.reason,
     pending: runJob.pending,
     run: () => {
@@ -93,6 +107,27 @@ function JobPanel({
         })
       } else start()
     },
+  }
+  const run = measureRun() ?? plateRun
+  /** Run while a measure is prepared: it starts the measure, or waits for it to be ready. */
+  function measureRun(): MachineAction | null {
+    if (measure?.status === "opening")
+      return {
+        reason: mt(
+          measure.missing.length ? "before.missing" : "before.planning"
+        ),
+        pending: false,
+        run: () => {},
+      }
+    if (measure?.status !== "planned") return null
+    return {
+      reason: measure.next ? checklist.blocker : mt("before.unreachable"),
+      pending: false,
+      run: () => {
+        if (checklist.ready && connection.id)
+          startMeasure(measure.id, connection.id)
+      },
+    }
   }
   function start() {
     if (!subject || !checklist.ready) return
@@ -120,6 +155,15 @@ function JobPanel({
         view={view}
         actions={actions}
         run={run}
+        runLabel={measure?.status === "planned" ? mt("run") : undefined}
+        between={
+          measure?.status === "running"
+            ? {
+                label: mt("stop"),
+                run: () => stopMeasure(measure.id, { code: "user" }),
+              }
+            : null
+        }
         keepTool={
           keepable
             ? { tool: firstTool, kept: keep, onKeptChange: setKeep }
@@ -129,7 +173,8 @@ function JobPanel({
       <ScrollArea className="min-h-0 flex-1">
         <div className="flex flex-col gap-3 p-3">
           {review.failed && <p role="alert">{t("supervision.failed")}</p>}
-          {review.panel}
+          {!measure && review.panel}
+          <MeasurePanel />
           <JobSummary view={view} subject={subject} />
           <MachineDiagnosis />
           <RunStageList
@@ -228,7 +273,18 @@ export function JobPage({
         : null,
     [selectedPlate, selectedCompiled]
   )
-  const camera = useCameraSurvey(selected, view.kind === "idle")
+  const measure = useMeasure()
+  // A measure shows, checks and sends its own programs; the plate is not the one to run.
+  const probed = measure && measure.status !== "opening" ? measure.next : null
+  const measuring = useCompiledPlate(probed?.plate ?? null)
+  const shown = useMemo(
+    () =>
+      probed && measuring
+        ? { plate: probed.plate, compiled: measuring }
+        : selected,
+    [probed, measuring, selected]
+  )
+  const camera = useCameraSurvey(shown, view.kind === "idle")
   const subject = jobSubject(view, camera.preview)
   const check = useCompiledProgramCheck(subject?.compiled ?? null)
   const timeline = useJobTimeline(subject, followTarget(view))

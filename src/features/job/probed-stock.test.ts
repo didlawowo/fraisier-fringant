@@ -110,7 +110,7 @@ describe("probedCorners", () => {
     expect(found.corner).toBe("back-left")
     expect(found.found[0]).toBeCloseTo(-189.611, 3)
     expect(found.found[1]).toBeCloseTo(-97.772, 3)
-    expect(found.height).toBeCloseTo(5.089, 3)
+    expect(found.height).toBeCloseTo(5.279, 3)
   })
 
   test("only a done Outside corner, once, with its probe's ball, sets the stock", () => {

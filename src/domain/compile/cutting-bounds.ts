@@ -1,6 +1,7 @@
 import { parseGCode } from "@/domain/nc/gcode"
 import type { GCodeSegment } from "@/domain/nc/gcode"
 import type { PlateSetup } from "../plate/plate"
+import { turnShift } from "../plate/stock-turn"
 import type { XY } from "../geometry/frame"
 import type { Rect } from "../geometry/rect"
 import type { Point3 } from "../primitives"
@@ -116,18 +117,20 @@ export const roundOutward = ({ min, max }: ToolpathBounds): ToolpathBounds => ({
  */
 export function workAreaOnStock(
   { min, max }: ToolpathBounds,
-  setup: Pick<PlateSetup, "stock" | "stockAnchor" | "workOrigin">
+  setup: Pick<PlateSetup, "stock" | "stockAnchor" | "stockTurn" | "workOrigin">
 ): WorkAreaResult {
   const [originX, originY] = setup.workOrigin
   let low: BedXY = [down(min[0] + originX), down(min[1] + originY)]
   let high: BedXY = [up(max[0] + originX), up(max[1] + originY)]
-  const { stock, stockAnchor } = setup
+  const { stock, stockAnchor, stockTurn } = setup
   if (stock) {
     const [stockX, stockY] = stockAnchor
-    low = [Math.max(low[0], stockX), Math.max(low[1], stockY)]
+    // A turned stock's edges come in at one end: keep to what it covers all along them.
+    const [inX, inY] = turnShift({ stock, stockAnchor, stockTurn })
+    low = [Math.max(low[0], stockX + inX), Math.max(low[1], stockY + inY)]
     high = [
-      Math.min(high[0], stockX + stock.width),
-      Math.min(high[1], stockY + stock.depth),
+      Math.min(high[0], stockX + stock.width - inX),
+      Math.min(high[1], stockY + stock.depth - inY),
     ]
     if (low[0] > high[0] || low[1] > high[1])
       return {

@@ -426,7 +426,7 @@ export function plateReach(
     const shape = other.id === plate.id ? null : plateStockShape(other)
     if (!shape) return []
     const name = plateLabel(other, index)
-    return (shape.parts ?? [shape]).map(({ min, max }) => ({ name, min, max }))
+    return (shape.parts ?? [shape]).map((part) => ({ name, ...part }))
   })
   const shape = plateStockShape(plate)
   const stocks = [...foreign, ...(shape ? (shape.parts ?? [shape]) : [])]

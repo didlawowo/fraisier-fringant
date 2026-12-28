@@ -54,6 +54,8 @@ export type ViewerPlate = {
   stock: Stock | null
   /** Physical minimum stock corner and the plate's single NC zero, in millimeter bed coordinates. */
   stockAnchor: Point3
+  /** The stock's turn about its middle, degrees counterclockwise; its corner is before the turn. */
+  stockTurn?: number
   workOrigin: Point3
   storedAnchors?: StoredAnchor[]
   anchorSetup?: StoredAnchorSetup

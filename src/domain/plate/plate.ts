@@ -21,6 +21,7 @@ import { fixtureCompatible } from "@/domain/fixtures/compatibility"
 import { kitForSetup } from "../fixtures/catalog"
 import { ToolRackSchema } from "../fixtures/tool-rack"
 import { defaultPlateCoordinates } from "./placement"
+import { STOCK_TURN_LIMIT } from "./stock-turn"
 import type { WorkAreaXY } from "./placement"
 import {
   StoredAnchorSetupSchema,
@@ -69,6 +70,15 @@ export const PlateSetupSchema = z
      * `workOriginAnchor` is for the work origin. Absent or null: bed coordinates.
      */
     stockRelativeTo: EntityIdSchema.nullable().optional(),
+    /**
+     * How the stock is turned on the bed about its middle, degrees counterclockwise, as measured
+     * or entered; `stockAnchor` is its minimum corner before the turn. Absent: square to the bed.
+     */
+    stockTurn: z
+      .number()
+      .min(-STOCK_TURN_LIMIT)
+      .max(STOCK_TURN_LIMIT)
+      .optional(),
     workOrigin: Point3Schema,
     /**
      * The stored anchor (its id) the work origin's X and Y are kept relative to: it moves with
@@ -267,7 +277,11 @@ export function withStockChange(
   setup: PlateSetup
 ): PlateSetup {
   const { stock } = setup
-  if (!stock) return setup
+  if (!stock) {
+    // Another piece put here later is not turned as this one was.
+    const { stockTurn, ...bare } = setup
+    return stockTurn === undefined ? setup : bare
+  }
   if (!before.stock) {
     const [x, y] = setup.stockAnchor
     const rest = stockSupportHeight(

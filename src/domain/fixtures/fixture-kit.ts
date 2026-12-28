@@ -9,6 +9,7 @@ import type { NcGlossaryEntry } from "@/domain/nc/glossary"
 import type { StoredAnchorSetup } from "@/domain/anchors/stored-anchors"
 import type { NcBlockEffect, NcUnitState } from "../compile/nc-unit"
 import type { FirmwareModel } from "../firmware/firmware-model"
+import type { Box3 } from "../geometry/rect"
 import type { MachineOrigin } from "../plate/work-origin"
 import type { Result } from "../primitives"
 import type { MachineProbing } from "../probing/strategy"
@@ -124,6 +125,17 @@ export abstract class FixtureKit {
   abstract readonly bed: MachineBed
   /** Threaded mounting positions for comparing clamp slots on the bed photo. */
   readonly clampHoles: readonly Point3[] = []
+  /**
+   * The holes a clamp's screw can go in with these fixtures: a bed laid on the machine's hides
+   * the holes it does not carry on.
+   */
+  screwHoles(
+    _fixtures: readonly FixtureInstance[]
+  ): readonly (readonly [number, number])[] {
+    return this.clampHoles.map(([x, y]) => [x, y] as const)
+  }
+  /** Where the machine's tool sensor stands on the bed, whatever a plate says; null for none. */
+  readonly toolSensor: Box3 | null = null
   /**
    * The holes a photo taken by hand is placed on the bed by (`registerBed`), in bed coordinates,
    * for a plate's fixtures; null when the surface they leave uncovered cannot be told.

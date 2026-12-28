@@ -1,7 +1,9 @@
+import { useNavigate } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
 import type { TFunction } from "i18next"
 import {
   History,
+  Ruler,
   Camera,
   CircleStop,
   CircuitBoard,
@@ -31,6 +33,7 @@ import {
 import { useFindObstacles } from "@/features/bed-photo/use-find-obstacles"
 import { usePhotographBed } from "@/features/bed-photo/use-photograph-bed"
 import { checkPlateDesignRules } from "@/features/design-rules/design-rule-check"
+import { openMeasure, useMeasure } from "@/features/measure/measure-store"
 import { openDialog } from "@/features/shell/dialogs"
 import {
   useProbingDescription,
@@ -49,7 +52,7 @@ function photoStep(
 
 /**
  * Named tools over the viewer, with descriptions or unavailable reasons on hover: moving and
- * locking the selection, Probing and PCB, photographing the bed and taking its stock from the photo, checking
+ * locking the selection, Probing, measuring the bed and PCB, photographing the bed and taking its stock from the photo, checking
  * design rules and workspace settings.
  */
 export function PrepareToolbar({
@@ -59,6 +62,9 @@ export function PrepareToolbar({
   const { t } = useTranslation("prepare")
   const probingDescription = useProbingDescription()
   const probingReason = useProbingReason()
+  const { t: mt } = useTranslation("measure")
+  const measuring = useMeasure()?.status === "running"
+  const navigate = useNavigate()
   const workspace = useWorkspaceStore()
   const hasPlate = useWorkspace((state) => selectedPlate(state) !== null)
   const photo = usePhotographBed()
@@ -86,6 +92,17 @@ export function PrepareToolbar({
             onClick={() => openDialog({ kind: "probing" })}
           >
             <Crosshair data-icon="inline-start" />
+          </ToolbarButton>
+          <ToolbarButton
+            label={mt("title")}
+            description={mt("description")}
+            reason={measuring ? mt("running") : probingReason}
+            onClick={() => {
+              openMeasure()
+              void navigate({ to: "/job" })
+            }}
+          >
+            <Ruler data-icon="inline-start" />
           </ToolbarButton>
           {onSurvey && (
             <ToolbarToggle

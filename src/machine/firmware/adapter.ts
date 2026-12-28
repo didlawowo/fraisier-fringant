@@ -158,6 +158,11 @@ export type CommandPlan = {
   readonly motion: boolean
   /** Homing starts from Alarm: Alarm before the acknowledgement is not a failure. */
   readonly startsFromAlarm?: boolean
+  /**
+   * Unlock clears the alarm: a report still in Alarm after the acknowledgement was on its way
+   * before the alarm cleared, so the command waits for the next ones until its timeout.
+   */
+  readonly clearsAlarm?: boolean
   /** The telemetry post-condition that proves the command took effect. */
   readonly verify: (after: Telemetry, before: Telemetry) => boolean
 }

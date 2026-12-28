@@ -22,7 +22,14 @@ import type {
 import { ORIGIN_ROUTINE, distanceSigns, routineOf } from "./3d-probe/blocks"
 import { gridSamples } from "./wired-probe/grid"
 import { CLEARANCE_Z } from "./wired-probe/travel"
-import { SETTER_RADIUS, SETTER_TOP, tipBedZ, tipMachineZ } from "./tool-setter"
+import type { Box3 } from "../../geometry/rect"
+import {
+  PROBE_3D_SETTER_TOP,
+  SETTER_RADIUS,
+  SETTER_TOP,
+  tipBedZ,
+  tipMachineZ,
+} from "./tool-setter"
 import { Z1_MOTION } from "./motion"
 
 /**
@@ -65,6 +72,22 @@ const Z1 = {
   /** Samples the configured grid holds (`leveling-strategy.rectangular-grid.size`). */
   gridSize: 15,
 } as const
+
+/**
+ * What the tool sensor takes up on the bed, which is anchor 1's: its button, and its housing
+ * around it as far as it can reach, generously, as its drawing is not published.
+ */
+const SENSOR_HALF = 12
+/** How far anything of it may stand above its button, which tools must reach first, mm. */
+const SENSOR_ABOVE = 1.5
+export const Z1_TOOL_SENSOR: Box3 = {
+  min: [Z1.setter[0] - SENSOR_HALF, Z1.setter[1] - SENSOR_HALF, 0],
+  max: [
+    Z1.setter[0] + SENSOR_HALF,
+    Z1.setter[1] + SENSOR_HALF,
+    PROBE_3D_SETTER_TOP + SENSOR_ABOVE,
+  ],
+}
 
 const G_CODES = new Set([10, 28, 32, 38.2, 38.3, 38.4, 38.5, 38.6, 53])
 /** Tool changes and the firmware's automation, and codes of the Z1's NC that move nothing. */

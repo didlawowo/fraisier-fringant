@@ -10,6 +10,7 @@ import { ATC_FAULTS } from "./atc-actuator.ts"
 import type { AtcFault } from "./atc-actuator.ts"
 import { serveAtc } from "./atc-server.ts"
 import { startCamera } from "./camera.ts"
+import { readScene } from "./scan/scene-probe.ts"
 import { DEFAULT_SIMULATOR_OPTIONS, serveSimulator } from "./server.ts"
 
 const { values } = parseArgs({
@@ -40,6 +41,7 @@ const { values } = parseArgs({
     "lose-readback": { type: "string" },
     "stall-after": { type: "string" },
     truth: { type: "string" },
+    scene: { type: "string" },
     help: { type: "boolean", default: false },
   },
 })
@@ -74,6 +76,8 @@ if (values.help) {
   --lose-readback <n>      leave the nth request of every readback unanswered once (1 = its view)
   --stall-after <ms>       stop answering status this long after a connection
   --truth <file>           write what the machine truly does at each status query (JSON lines)
+  --scene <file>           JSON boxes truly on the bed, which the 3D probe meets instead of
+                           the plate the app sends (docs/measure-bed.md)
 Keyboard: s = stall/unstall status, h = halt, e = press/release the E-stop, q = quit`)
   process.exit(0)
 }
@@ -130,6 +134,7 @@ const simulator = await serveSimulator({
         ? Number(values["lose-readback"])
         : null,
     },
+    ...(values.scene && { scene: readScene(values.scene) }),
     truth: truth && ((record) => truth.write(`${JSON.stringify(record)}\n`)),
   },
   log,

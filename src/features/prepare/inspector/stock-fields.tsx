@@ -19,6 +19,7 @@ import { BoundedMeasurementInput } from "@/components/workspace/coordinate-input
 import { DIMENSION_AXES } from "@/components/workspace/measurement-input"
 import { kitForSetup } from "@/domain/fixtures/catalog"
 import type { PlateSetup } from "@/domain/plate/plate"
+import { STOCK_TURN_LIMIT } from "@/domain/plate/stock-turn"
 import { STOCK_MATERIALS, UNSPECIFIED_STOCK_NAME } from "@/domain/stock/stock"
 import type { Stock } from "@/domain/stock/stock"
 import { openDialog } from "@/features/shell/dialogs"
@@ -195,6 +196,22 @@ export function StockFields({
               />
             </Field>
           ))}
+          <Field orientation="horizontal">
+            <FieldLabel htmlFor="stock-turn" className="w-20 shrink-0">
+              {t("stock.turn")}
+            </FieldLabel>
+            <BoundedMeasurementInput
+              id="stock-turn"
+              axis="Z"
+              unit="°"
+              label={t("stock.dimensionAria", { dimension: t("stock.turn") })}
+              min={-STOCK_TURN_LIMIT}
+              max={STOCK_TURN_LIMIT}
+              disabled={disabled}
+              value={setup.stockTurn ?? 0}
+              onCommit={(value) => onChange({ stockTurn: value || undefined })}
+            />
+          </Field>
           <CutoutFields
             key={stock.id}
             stock={stock}

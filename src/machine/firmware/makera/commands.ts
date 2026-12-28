@@ -14,7 +14,10 @@ const axisKey = (axis: Axis) => axis.toLowerCase() as "x" | "y" | "z"
 const decimal = (value: number) => String(Number(value.toFixed(4)))
 
 type PlanOptions = Partial<
-  Pick<CommandPlan, "acknowledged" | "timeoutMs" | "motion" | "startsFromAlarm">
+  Pick<
+    CommandPlan,
+    "acknowledged" | "timeoutMs" | "motion" | "startsFromAlarm" | "clearsAlarm"
+  >
 >
 
 const command = (
@@ -28,6 +31,7 @@ const command = (
   motion: options.motion ?? false,
   verify,
   ...(options.startsFromAlarm ? { startsFromAlarm: true } : {}),
+  ...(options.clearsAlarm ? { clearsAlarm: true } : {}),
 })
 
 /** ATCHandler's go-to codes: each lifts Z to the clearance height first. */
@@ -114,7 +118,7 @@ export function planMakeraCommand(
     case "unlock":
       // Clears the halt ("[Caution: Unlocked]"); a controller that is not halted says nothing.
       return command("$X", (after) => after.state !== "Alarm", {
-        startsFromAlarm: true,
+        clearsAlarm: true,
       })
     case "zero":
       return command(

@@ -5,6 +5,7 @@ import { useMachineOriginSync } from "@/app/workspace/use-machine-origin-sync"
 import { SectionErrorPlacement } from "@/features/error-report/error-fallback"
 import { JobIndicator } from "@/features/job/job-indicator"
 import { ProbedStockPlacer } from "@/features/job/use-probed-stock"
+import { MeasureRunner } from "@/features/measure/measure-runner"
 import { FileDropZone } from "@/features/shell/file-drop-zone"
 import { WorkspaceTabs } from "@/features/shell/workspace-tabs"
 import { useToolPictures } from "@/features/tool-library"
@@ -21,6 +22,7 @@ function WorkspaceLayout() {
   return (
     <FileDropZone>
       <ProbedStockPlacer />
+      <MeasureRunner />
       <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-background">
         {/* Doubles as the desktop title bar: it drags the window and clears the traffic lights. */}
         <header className="flex shrink-0 items-center justify-between gap-4 border-b ps-[env(titlebar-area-x,--spacing(3))] pe-3 [app-region:drag] *:[app-region:no-drag]">

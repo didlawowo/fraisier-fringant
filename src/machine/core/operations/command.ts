@@ -86,7 +86,9 @@ export async function executeCommand(
       timeoutMessage: `The machine did not confirm ${label}.`,
       signal,
       failWhen: (after) =>
-        after.state === "Alarm" && (acknowledged || !plan.startsFromAlarm)
+        after.state === "Alarm" &&
+        !plan.clearsAlarm &&
+        (acknowledged || !plan.startsFromAlarm)
           ? new MachineError(
               "rejected",
               `The machine entered Alarm during ${label}.`
