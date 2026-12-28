@@ -62,7 +62,14 @@ export function useViewerCamera(): ViewerCamera {
   const [zoom, setZoom] = useState(1)
   const [resetKey, setResetKey] = useState(0)
   const [locked, setLocked] = useState(false)
-  const [oneBed, setOneBed] = useState(false)
+  // A photo shows one real bed, so the plates taken from it are drawn together on it.
+  const { picture } = useBedPicture()
+  const [seenPicture, setSeenPicture] = useState(picture)
+  const [oneBed, setOneBed] = useState(picture !== null)
+  if (picture !== seenPicture) {
+    setSeenPicture(picture)
+    if (picture) setOneBed(true)
+  }
   // Shift+L, captured first, so the arrange keys' own L (a fixture's lock) leaves it alone.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
