@@ -1,0 +1,105 @@
+# The Forgejo version of .github/workflows/ci.yml: the same checks on every pull request and every
+# push to main. Run workflow also packages the app on a Mac, for testers to try. See
+# docs/releasing.md.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# A new push to a pull request replaces its running checks; pushes to main each run in full.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  checks:
+    name: Checks
+    runs-on: docker
+    # The image brings Node, so no setup-node step.
+    container:
+      image: node:24-bookworm
+    timeout-minutes: 15
+    env:
+      # The checks bundle the app but never start Electron.
+      ELECTRON_SKIP_BINARY_DOWNLOAD: 1
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run check
+      - name: Validate Z1 virtual contacts and supervised MCP
+        run: |
+          node --test tools/z1-simulator/scan/*.test.ts
+          npm test -- src/features/bed-photo/camera-survey.test.ts --maxWorkers=1
+      - run: npm run build
+
+      - name: Check that the committed third-party notices are current
+        run: |
+          if ! git diff --exit-code --stat -- build/third-party-notices.json; then
+            echo "::error::build/third-party-notices.json is out of date: run npm run build and commit it"
+            exit 1
+          fi
+
+  package:
+    name: Package (macOS)
+    # Run workflow only: this job runs the branch's own code on a Mac, so never for a pull request.
+    if: github.event_name == 'workflow_dispatch'
+    # Waits until a Mac registers with this label.
+    runs-on: openspindle-macos
+    timeout-minutes: 30
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: https://data.forgejo.org/actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+
+      - run: npm ci
+
+      # The universal app as a release builds it, but ad-hoc signed and not notarized, and without
+      # an update feed, which electron-builder writes only beside a DMG or zip target. In a CI
+      # build electron-builder skips all signing unless told otherwise, which leaves an
+      # app macOS refuses to open; signing ad hoc takes no secrets.
+      - run: npm run package:mac -- --universal
+        env:
+          CSC_FOR_PULL_REQUEST: "true"
+
+      # ditto keeps the bundle's symlinks, which its signature covers.
+      - name: Zip the app
+        id: zip
+        env:
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          file="OpenSpindle-$version-${HEAD_SHA::7}-universal-mac.zip"
+          ditto -c -k --keepParent release/mac-universal/OpenSpindle.app "$file"
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+
+      # This version zips the file once more: the download is a zip holding the app's zip.
+      - uses: https://data.forgejo.org/forgejo/upload-artifact@5d5d22a31266ced268874388b861e4b58bb5c2f3 # v4.3.1
+        with:
+          name: ${{ steps.zip.outputs.file }}
+          path: ${{ steps.zip.outputs.file }}
+          compression-level: 0
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Say how to try the build
+        run: |
+          echo "Download the artifact from this run's page: the universal app, ad-hoc signed and not notarized."
+          echo "- macOS blocks its first launch: open it once, then choose Open Anyway in System Settings, Privacy & Security."
+          echo "- Quit an installed OpenSpindle first: this build uses the same data folder, and only one runs at a time."
+          echo "- It does not update itself."
