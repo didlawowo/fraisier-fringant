@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/input-group"
 import { toMicrometre } from "@/domain/primitives"
 import type { Axis } from "@/machine/contract"
+import { shownText } from "@/i18n/renderer"
 import { AXIS_COLORS } from "./axis-label"
 
 export type MeasurementAxis = Axis
@@ -109,7 +110,7 @@ export function MeasurementInput({
       )}
       {unit && (
         <InputGroupAddon align="inline-end" aria-hidden="true">
-          <InputGroupText>{unit}</InputGroupText>
+          <InputGroupText>{shownText(unit)}</InputGroupText>
         </InputGroupAddon>
       )}
     </InputGroup>

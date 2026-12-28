@@ -24,6 +24,7 @@ import { BedScene } from "./viewer/bed-scene"
 import type { LiveTool, MachineOrigin, ViewMode } from "./viewer/bed-scene"
 import type { VisualStyle } from "./viewer/solid-style"
 import type { ArrangeEvents, ArrangeView } from "./viewer/setup-arranger"
+import { shownText } from "@/i18n/renderer"
 
 export type { Stock } from "@/domain/stock/stock"
 export type {
@@ -269,10 +270,10 @@ export function BedViewer({
                 type="button"
                 aria-label={t("bedViewer.selectPlate", { label })}
                 aria-pressed={plate.id === selectedPlateId}
-                title={label}
+                title={shownText(label)}
                 onClick={() => onSelectPlate(plate.id)}
               >
-                <span className="truncate">{label}</span>
+                <span className="truncate">{shownText(label)}</span>
               </Button>
             )
           })}
@@ -320,7 +321,7 @@ export function BedViewer({
                   <Icon className="size-3.5" />
                 </TooltipTrigger>
                 <TooltipContent className="max-w-72">
-                  {problem.message}
+                  {shownText(problem.message)}
                 </TooltipContent>
               </Tooltip>
             </div>
@@ -334,7 +335,7 @@ export function BedViewer({
       </div>
       {error && (
         <div className="absolute bottom-4 left-4 rounded-md border bg-background px-3 py-2 text-xs text-destructive">
-          {error}
+          {shownText(error)}
         </div>
       )}
     </div>

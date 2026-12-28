@@ -3,6 +3,7 @@ import { mergeProps } from "@base-ui/react/merge-props"
 import { useRender } from "@base-ui/react/use-render"
 import { cva } from "class-variance-authority"
 import type { VariantProps } from "class-variance-authority"
+import { shownNode } from "@/i18n/shown-node"
 import { cn } from "cn"
 
 import { Separator } from "@/components/ui/separator"
@@ -126,7 +127,11 @@ function ItemContent({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-function ItemTitle({ className, ...props }: React.ComponentProps<"div">) {
+function ItemTitle({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="item-title"
@@ -135,11 +140,17 @@ function ItemTitle({ className, ...props }: React.ComponentProps<"div">) {
         className
       )}
       {...props}
-    />
+    >
+      {shownNode(children)}
+    </div>
   )
 }
 
-function ItemDescription({ className, ...props }: React.ComponentProps<"p">) {
+function ItemDescription({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<"p">) {
   return (
     <p
       data-slot="item-description"
@@ -148,7 +159,9 @@ function ItemDescription({ className, ...props }: React.ComponentProps<"p">) {
         className
       )}
       {...props}
-    />
+    >
+      {shownNode(children)}
+    </p>
   )
 }
 

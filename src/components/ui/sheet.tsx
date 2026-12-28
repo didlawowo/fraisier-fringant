@@ -1,8 +1,10 @@
 import * as React from "react"
 import { Dialog as SheetPrimitive } from "@base-ui/react/dialog"
+import { shownNode } from "@/i18n/shown-node"
 import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
+import { shownText } from "@/i18n/renderer"
 import { XIcon } from "lucide-react"
 
 function Sheet({ ...props }: SheetPrimitive.Root.Props) {
@@ -69,7 +71,7 @@ function SheetContent({
             }
           >
             <XIcon />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">{shownText("Close")}</span>
           </SheetPrimitive.Close>
         )}
       </SheetPrimitive.Popup>
@@ -97,7 +99,11 @@ function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-function SheetTitle({ className, ...props }: SheetPrimitive.Title.Props) {
+function SheetTitle({
+  className,
+  children,
+  ...props
+}: SheetPrimitive.Title.Props) {
   return (
     <SheetPrimitive.Title
       data-slot="sheet-title"
@@ -106,12 +112,15 @@ function SheetTitle({ className, ...props }: SheetPrimitive.Title.Props) {
         className
       )}
       {...props}
-    />
+    >
+      {shownNode(children)}
+    </SheetPrimitive.Title>
   )
 }
 
 function SheetDescription({
   className,
+  children,
   ...props
 }: SheetPrimitive.Description.Props) {
   return (
@@ -119,7 +128,9 @@ function SheetDescription({
       data-slot="sheet-description"
       className={cn("text-xs/relaxed text-muted-foreground", className)}
       {...props}
-    />
+    >
+      {shownNode(children)}
+    </SheetPrimitive.Description>
   )
 }
 

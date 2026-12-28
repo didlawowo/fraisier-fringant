@@ -16,6 +16,7 @@ import type { ToolPictureSource } from "@/app/tools/tool-picture-cache"
 import { isProbe } from "@/domain/tools/tool"
 import { formatToolNumber } from "@/domain/tools/format"
 import type { Tool } from "@/domain/tools/tool"
+import { shownText } from "@/i18n/renderer"
 import { ToolImage } from "./tool-image"
 import type { ToolImageSubject } from "./tool-image"
 
@@ -73,7 +74,9 @@ export function ToolCard({
   const { t } = useTranslation("common")
   const name = tool?.name ?? emptyLabel ?? t("toolCard.choose")
   // The slot badge is inside the button, but an aria-label replaces its content.
-  const label = slotLabel ? `${slotLabel}: ${name}` : name
+  const label = slotLabel
+    ? t("toolCard.slot", { slot: slotLabel, tool: name })
+    : shownText(name)
   let details = t("toolCard.openLibrary")
   if (shownDetails !== undefined) details = shownDetails
   else if (tool && isProbe(tool)) details = t("toolCard.touchProbe")
@@ -112,7 +115,7 @@ export function ToolCard({
         {tool ? <CardPicture tool={tool} /> : <Wrench aria-hidden="true" />}
       </ItemMedia>
       <ItemContent className="min-w-0">
-        <ItemTitle className="max-w-full truncate" title={name}>
+        <ItemTitle className="max-w-full truncate" title={shownText(name)}>
           {name}
         </ItemTitle>
         <ItemDescription className="truncate font-numeric">

@@ -2,6 +2,7 @@ import { useId } from "react"
 import { useTranslation } from "react-i18next"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { OptionSelect } from "@/components/option-select"
+import { shownText } from "@/i18n/renderer"
 import { CoordinateInput } from "./coordinate-input"
 import type { MeasurementAxis } from "./measurement-input"
 
@@ -87,7 +88,7 @@ export function ReferencePointFields({
               label={`${label} ${axis}`}
               value={point[axis] ?? null}
               disabled={disabled || locks[axis] !== undefined}
-              title={locks[axis]}
+              title={locks[axis] && shownText(locks[axis])}
               onCommit={(value) => set(axis, value)}
               onClear={
                 optional.includes(axis) ? () => set(axis, undefined) : undefined
