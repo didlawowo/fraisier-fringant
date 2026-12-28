@@ -4,6 +4,12 @@ Every notable change to OpenSpindle, newest first. The project follows
 [semantic versioning](https://semver.org/) and
 [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [0.19.2] — 2026-12-28
+
+### Fixes
+
+- *(probing)* Le palpage d'un bossage refuse une descente sur la pièce (#120)
+
 ## [0.19.1] — 2026-12-28
 
 ### Fixes
