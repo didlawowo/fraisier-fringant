@@ -87,3 +87,21 @@ export function blockage(
   }
   return null
 }
+
+/**
+ * The point of a wall a ball touched, from the ball's centre `at`: its radius back along the
+ * wall's normal, not along the motion. `sign` is the side of the material the ball is on along
+ * `axis`, and `slope` how much the wall moves along `axis` per millimetre across it.
+ */
+export function wallContact(
+  at: Pose,
+  axis: 0 | 1,
+  sign: number,
+  slope: number,
+  radius: number
+): Pose {
+  const across = axis === 0 ? 1 : 0
+  const length = Math.hypot(1, slope)
+  const back = along(at, axis, at[axis] - (sign * radius) / length)
+  return along(back, across, at[across] + (sign * slope * radius) / length)
+}
