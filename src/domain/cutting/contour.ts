@@ -80,6 +80,8 @@ const MAX_MOVES = 100_000
 const APPROACH = 1
 /** The steepest descent into the stock: 10 degrees. */
 const MAX_SLOPE = Math.tan((10 * Math.PI) / 180)
+/** Between close tabs, the steepest way back down before the tabs are refused: 20 degrees. */
+const MAX_TAB_SLOPE = Math.tan((20 * Math.PI) / 180)
 
 type Edge = {
   readonly from: Point
@@ -297,7 +299,8 @@ function tabLayout(
     const nextStart =
       i + 1 < gaps.length ? gaps[i + 1].start : first.start + perimeter
     const free = nextStart - gap.end
-    if (free <= EPSILON) return fail("tabs-overlap")
+    if (free <= EPSILON || tabTop - reachedZ > (free / 2) * MAX_TAB_SLOPE)
+      return fail("tabs-overlap")
     const start = (((gap.start - origin) % perimeter) + perimeter) % perimeter
     const end = start + (gap.end - gap.start)
     // The slope back down leaves stock beside the tab: no longer than it needs, and at most

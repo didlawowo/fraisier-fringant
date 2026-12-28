@@ -355,6 +355,13 @@ describe("planContour", () => {
     ).toEqual({ ok: false, error: "tabs-overlap" })
   })
 
+  it("rejects tabs too close for a slope back down between them", () => {
+    const planned = (count: number) =>
+      planContour({ ...input, tabs: { count, width: 6, height: 3 } })
+    expect(planned(4).ok).toBe(true)
+    expect(planned(6)).toEqual({ ok: false, error: "tabs-overlap" })
+  })
+
   it("is deterministic and bounds both pass and move counts", () => {
     const tabs = { count: 4, width: 6, height: 3 }
     expect(plan({ tabs })).toEqual(plan({ tabs }))
@@ -390,12 +397,12 @@ describe("planContour", () => {
     const tabs = { count: 4, width: 10, height: 2 }
     const result = plan({
       tabs,
-      shape: { kind: "circle", center: [15, 17], radius: 12 },
+      shape: { kind: "circle", center: [15, 17], radius: 24 },
       toolDiameter: 8,
     })
     for (const zone of result.tabs) {
-      // The exterior offset stretches a nominal arc by (12 + 4) / 12.
-      expect(zone.end - zone.start).toBeCloseTo((10 * 16) / 12 + 8, 8)
+      // The exterior offset stretches a nominal arc by (24 + 4) / 24.
+      expect(zone.end - zone.start).toBeCloseTo((10 * 28) / 24 + 8, 8)
     }
     const retract = result.moves[result.moves.length - 1]
     expect(retract.to).toEqual(result.start)
@@ -410,7 +417,7 @@ describe("planContour", () => {
       { ...rectangle, cornerRadius: 0 },
     ] as const) {
       for (const count of [1, 2, 3, 4, 5, 6, 8]) {
-        const result = plan({ shape, tabs: { count, width: 2, height: 3 } })
+        const result = plan({ shape, tabs: { count, width: 2, height: 1 } })
         let last = result.start
         for (const move of result.moves) {
           expect(move.from).toEqual(last)
