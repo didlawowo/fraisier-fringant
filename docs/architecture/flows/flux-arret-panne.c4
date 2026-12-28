@@ -1,0 +1,30 @@
+views {
+  dynamic view flux-arret-panne {
+    title 'Séquence : arrêt, alarme ou coupure'
+    variant sequence
+    alt {
+      when 'l’utilisateur appuie sur Arrêter' {
+        app.page.travail -[appel]-> app.machine.controleur 'Arrêter, prioritaire'
+        app.machine.controleur -[appel]-> app.machine.session 'annule le transfert et arrête'
+        app.machine.session -[appel]-> z1 'ordre d’arrêt'
+        opt 'pas de confirmation en 8 secondes' {
+          app.machine.controleur -[incident]-> app.page.travail 'arrêt non confirmé, vérifier la machine'
+        }
+      }
+      when 'la machine signale une alarme' {
+        z1 -[incident]-> app.machine.session 'alarme'
+        app.machine.controleur -[appel]-> app.machine.suivi 'travail en échec, mesures gardées'
+        app.machine.controleur -[incident]-> app.page.travail 'raison affichée, aucune relance'
+      }
+      when 'aucune réponse pendant 5 secondes' {
+        app.machine.session -[incident]-> app.machine.controleur 'connexion perdue'
+        app.machine.controleur -[incident]-> app.page.travail 'la machine continue peut-être'
+      }
+      when 'le processus machine tombe' {
+        app.page.travail -[incident]-> app.page.travail 'lien fermé, connexion perdue'
+        app.principal.hote -[deploiement]-> app.machine.controleur 'relance trois fois par minute au plus'
+        app.machine.controleur -[incident]-> app.page.travail 'raison affichée, à reconnecter soi-même'
+      }
+    }
+  }
+}
