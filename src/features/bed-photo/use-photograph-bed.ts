@@ -250,6 +250,7 @@ export function usePhotographBed() {
       } catch (error) {
         log.error("Finding what lies on the bed failed", error)
       }
+      keepGoing()
       setBedPicture(
         {
           area,

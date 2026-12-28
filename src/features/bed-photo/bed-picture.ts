@@ -95,7 +95,10 @@ export function restoreBedPicture(picture: BedPicture) {
   }))
 }
 
-/** Another project replaces this one: the photo and what it shows were this one's bed. */
+/**
+ * Another project replaces this one: the photo and what it shows were this one's bed. Photos under
+ * way stop, so theirs does not reach the new project.
+ */
 export function clearBedPicture() {
   bedPictureAtom.set((state) => ({
     ...state,
@@ -105,6 +108,7 @@ export function clearBedPicture() {
     inspecting: false,
     shown: true,
     oneBed: false,
+    stopRequested: state.shooting !== null,
   }))
 }
 

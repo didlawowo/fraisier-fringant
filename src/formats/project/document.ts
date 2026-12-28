@@ -29,8 +29,9 @@ import { PROJECT_LIMITS } from "./step-nc"
  * Version 10: a probing operation's strategy is what it does, not who writes its NC.
  * Version 11: an operation can be suppressed, which an earlier version would run.
  * Version 12: stock can have through-cutouts.
+ * Version 13: the bed's photo is saved with the project.
  */
-export const PROJECT_SCHEMA_VERSION = 12
+export const PROJECT_SCHEMA_VERSION = 13
 
 /** The workspace fields a project stores exactly as the workspace holds them. */
 type WorkspaceData = Pick<

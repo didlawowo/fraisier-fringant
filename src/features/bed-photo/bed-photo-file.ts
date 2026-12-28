@@ -24,6 +24,20 @@ export async function encodeBedPhoto({
   }
 }
 
+/** Where a PNG gives its width, then its height, as 32-bit numbers. */
+const PNG_SIZE = 16
+
+/** The size a PNG says it has, read before decoding it: a small file can hold a huge picture. */
+function pngSize(png: Uint8Array) {
+  if (png.byteLength < PNG_SIZE + 8)
+    throw new Error("The bed's photo is not a picture.")
+  const view = new DataView(png.buffer, png.byteOffset)
+  return {
+    width: view.getUint32(PNG_SIZE),
+    height: view.getUint32(PNG_SIZE + 4),
+  }
+}
+
 /** The bed's picture from a saved project; throws when its image is not what it says. */
 export async function decodeBedPhoto({
   area,
@@ -31,13 +45,12 @@ export async function decodeBedPhoto({
   rows,
   image,
 }: ProjectBedPhoto): Promise<BedPicture> {
-  const png = new Blob([new Uint8Array(fromBase64(image))], {
-    type: "image/png",
-  })
-  const bitmap = await createImageBitmap(png)
+  const png = new Uint8Array(fromBase64(image))
+  const { width, height } = pngSize(png)
+  if (width !== columns || height !== rows)
+    throw new Error("The bed's photo is not the size the project gives.")
+  const bitmap = await createImageBitmap(new Blob([png], { type: "image/png" }))
   try {
-    if (bitmap.width !== columns || bitmap.height !== rows)
-      throw new Error("The bed's photo is not the size the project gives.")
     const context = new OffscreenCanvas(columns, rows).getContext("2d")
     if (!context) throw new Error("The bed's photo could not be read.")
     context.drawImage(bitmap, 0, 0)
