@@ -3,11 +3,11 @@
 **Z surface** is the probing strategy that touches off: it touches the stock top with a probe that touches along Z and sets work Z0 there. **Probing** on the Prepare toolbar, or **Probing** in **Add operation**, adds one to the selected plate: choose **Z surface**, and the operation takes a library probe the machine lets touch off, on the Z1 a probe that touches along Z only, in T0, such as the Makera Wired Probe 2.0, or a 3D probe, in T9999 ([probing](probing.md#adding-a-probing-operation)). On the Z1 it touches in one of two ways, whichever can run where the operation starts:
 
 - With the probe in T0, from a stored anchor, on a plate whose program sets work X and Y from its anchors ([stored anchors](stored-anchors.md#work-origin-from-an-anchor)), where the touch point has work coordinates, the firmware's own Z probe (`M495`) touches, as Makera Studio runs it before its auto-level, and the machine reports the touch ([the Z1's Z probe](#the-z1s-z-probe)).
-- Anywhere else, with a 3D probe, from the probe position or from an anchor on a plate whose program does not set work X and Y (such as one holding the factory-default anchors), OpenSpindle's own touch: a fast and a slow `G38.2` touch straight down, then `G10 L20 P0 Z0` ([OpenSpindle's touch](#openspindles-touch)).
+- With a 3D probe, or anywhere else, such as from the probe position or from an anchor on a plate whose program does not set work X and Y (such as one holding the factory-default anchors), OpenSpindle's own touch: a fast and a slow `G38.2` touch straight down, then `G10 L20 P0 Z0` ([OpenSpindle's touch](#openspindles-touch)).
 
-Several Z surface operations at different points of one plate, run with the 3D probe that found its corners, measure how high the stock's top is across it: each replaces work Z0, which stays where the last one touched.
+Several Z surface operations at different points of one plate, run with the 3D probe that found its corners, measure how high the stock's top is across it: each replaces work Z0, which stays where the last one touched, so read work Z0 between two touches to keep each height.
 
-The operation stays the same either way: placing it at a stored anchor, or reading the plate's anchors from its device, lets the Z probe touch with the probe in T0, and back at the probe position OpenSpindle's touch runs it. The NC is generated from the settings whenever the plate is compiled. The programs follow the firmware's own Z probe and have been checked against its source, but they have not run on a machine yet: read the [firmware background](#firmware-background) and check the work Z they set before cutting.
+The operation stays the same either way: placing it at a stored anchor, or reading the plate's anchors from its device, lets the Z probe touch with the probe in T0, and back at the probe position OpenSpindle's touch runs it. The NC is generated from the settings whenever the plate is compiled. The programs follow the firmware's own Z probe and have been checked against its source. The 3D probe's touch from a stored anchor has run on a Z1; the others have not run on a machine yet: read the [firmware background](#firmware-background) and check the work Z they set before cutting.
 
 ## Settings
 
@@ -71,7 +71,7 @@ G53 G0 X-182.4 Y-189.3
 - The fast touch searches the probe travel at 500 mm/min, the probe backs off 1 mm, and the slow touch searches 1 mm past where the fast one stopped at 100 mm/min: the Z1 configuration's speeds and back-off, as the firmware's own Z probe uses them. A 3D probe makes both touches at 100 mm/min, the speed the firmware's 3D probing comes down on a top with.
 - The firmware reads `G38.2` distances as relative in any distance mode; `G91` says so for every reader. No contact within the travel is `ALARM: Probe fail`, and a probe that is already triggered halts before moving.
 - `G10 L20 P0 Z0` sets Z0 of the active work coordinate system at the contact. The Z1's firmware also makes the current tool, the calibrated probe, the reference for later tool lengths, so every tool change afterwards keeps that Z. G54 is saved by the firmware and stays after the job.
-- `M494.1` and `M494.2` switch the probe indicator on and off, as the firmware's own Z probe does.
+- `M494.1` and `M494.2` switch the probe indicator on and off, as the firmware's own Z probe does. With a 3D probe the program has no `M494.2`: the firmware keeps its indicator on while the probe is held.
 
 The explicit touches report nothing, as lines a file plays reply to a null stream, so the operation's card in the Job tab shows no touch point and says the machine does not report it.
 
@@ -120,16 +120,17 @@ Otherwise the Z surface warns that a later probe grid may start elsewhere (`touc
 
 Errors block Run; warnings inform. What stops the NC from being generated is the operation's error (`probing-invalid`, or `probing-probe` for the probe); the rest are rules in the [rule list](workspace-model.md#rules).
 
-| Check                                                                                | Id                            | Severity |
-| ------------------------------------------------------------------------------------ | ----------------------------- | -------- |
-| A setting the way it touches reads is missing or out of range                        | `probing-invalid`             | error    |
-| Stored anchor: no anchor snapshot for the plate's device, or the anchor is gone      | `probing-invalid`             | error    |
-| An anchored touch point leaves the ±10,000 mm coordinate range                       | `probing-invalid`             | error    |
-| T0 holds no probe the strategy runs with ([probing](probing.md#checks))              | `probing-probe`               | error    |
-| The plate holds the factory-default anchors                                          | `touch-off/factory-anchors`   | warning  |
-| The plate has no stock size to check the touch point against                         | `touch-off/stock-unspecified` | warning  |
-| An anchored touch point, placed on the bed as the 3D view shows it, is off the stock | `touch-off/outside-stock`     | warning  |
-| A later probe grid may start elsewhere (see above)                                   | `touch-off/before-grid`       | warning  |
+| Check                                                                                                                     | Id                            | Severity |
+| ------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | -------- |
+| A setting the way it touches reads is missing or out of range                                                             | `probing-invalid`             | error    |
+| Stored anchor: no anchor snapshot for the plate's device, or the anchor is gone                                           | `probing-invalid`             | error    |
+| An anchored touch point leaves the ±10,000 mm coordinate range                                                            | `probing-invalid`             | error    |
+| T0 or T9999 holds no probe the strategy runs with ([probing](probing.md#checks))                                          | `probing-probe`               | error    |
+| The plate holds the factory-default anchors                                                                               | `touch-off/factory-anchors`   | warning  |
+| The plate has no stock size to check the touch point against                                                              | `touch-off/stock-unspecified` | warning  |
+| An anchored touch point, placed on the bed as the 3D view shows it, is off the stock                                      | `touch-off/outside-stock`     | warning  |
+| From the probe position, right after a corner or pocket routine, which leaves the probe over the edge or opening it found | `touch-off/on-found-edge`     | error    |
+| A later probe grid may start elsewhere (see above)                                                                        | `touch-off/before-grid`       | warning  |
 
 Before Run, an anchored touch point needs anchors read from the connected machine, exactly like an anchored height map (`probing/anchors-…`).
 

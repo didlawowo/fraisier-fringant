@@ -148,10 +148,51 @@ const zHeightBeforeAutoLevel: StageRule<"operation"> = {
   fixes: editOperation,
 }
 
+/**
+ * Whether a touch-off from the probe position follows a routine that leaves the probe over an edge
+ * or an opening: the corner or the pocket's centre it found. A boss's centre is on its top.
+ */
+function touchesFoundEdge({ operation, plate }: OperationRuleSubject) {
+  const { source } = operation
+  if (
+    source.kind !== "probing" ||
+    source.task !== "touch-off" ||
+    source.params.placement.kind !== "probe-position"
+  )
+    return false
+  const before = plate.operations
+    .slice(0, plate.operations.indexOf(operation))
+    .filter(({ suppressed }) => !suppressed)
+    .at(-1)?.source
+  return (
+    before?.kind === "probing" &&
+    before.task === "origin" &&
+    before.params.routine !== "boss-center"
+  )
+}
+
+const pointOnFoundEdge: StageRule<"operation"> = {
+  id: "touch-off/on-found-edge",
+  stage: "operation",
+  label: "Touch-off clear of the corner found",
+  description:
+    "A corner or pocket routine leaves the probe over what it found, where coming down can break it.",
+  severity: "error",
+  configurable: false,
+  test: (subject) => !touchesFoundEdge(subject),
+  explain: ({ first }) => ({
+    problem:
+      "The operation before leaves the probe over the corner or the opening it found, so it would come down on an edge or beside the stock. Place the touch point from a stored anchor, inside the stock.",
+    about: operationSubject(first.operation.id),
+  }),
+  fixes: editOperation,
+}
+
 /** The advice for a touch-off operation: its anchors, its point against the stock, its order. */
 export const TOUCH_OFF_RULES: readonly StageRule<"operation">[] = [
   zHeightFactoryAnchors,
   zHeightStockUnspecified,
   pointOutsideStock,
+  pointOnFoundEdge,
   zHeightBeforeAutoLevel,
 ]

@@ -98,8 +98,14 @@ export const Z1_PROBING_NC: ProbingNc = {
    * off again: the firmware does that itself after five minutes or at the next tool change.
    */
   pointer: { on: ["M494.0"] },
-  /** The probe's laser shows a touch-off: M494.1 switches it on until M494.2 switches it off. */
-  indicator: { touching: ["M494.1"], touched: ["M494.2"] },
+  /**
+   * The probe's laser shows a touch-off: M494.1 switches it on until M494.2 switches it off. The
+   * firmware keeps a 3D probe's on while the probe is held, and its 3D probing leaves it on.
+   */
+  indicator: ({ profile }) => ({
+    touching: ["M494.1"],
+    touched: profile.touch === "xyz" ? [] : ["M494.2"],
+  }),
   /** Up to the clearance Makera configures, then over the start in machine coordinates. */
   travel: anchorTravel,
   // The firmware's own 3D probing comes down on the top at the slow speed only.

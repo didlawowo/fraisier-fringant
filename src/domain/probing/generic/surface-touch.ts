@@ -82,15 +82,16 @@ export const GENERIC_TOUCH: ProbingMethod<
     if (!plan.ok) return plan
     const { start } = plan
     const { nc } = machine
+    const indicator = nc.indicator(probe)
     const lines = [
       ...INTRODUCTION,
       ...(start.kind === "probe-position" ? POSITION_PROBE : []),
       ...precautions(formatMillimetres(plan.params.probeTravel)),
       ...nc.select(probe),
-      ...nc.indicator.touching,
+      ...indicator.touching,
       ...(start.kind === "anchor" ? nc.travel(start) : []),
       ...touchOff(plan.params, nc.touch(probe)),
-      ...nc.indicator.touched,
+      ...indicator.touched,
       "M2",
     ]
     return {

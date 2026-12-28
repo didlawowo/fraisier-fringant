@@ -164,8 +164,8 @@ export type ProbingNc = {
   select: (probe: BoundProbe) => readonly string[]
   /** Switches the probe's pointer on; null for a machine that has none to switch. */
   readonly pointer: { readonly on: readonly string[] } | null
-  /** Shows that the probe is about to touch, and that it has; empty where nothing shows it. */
-  readonly indicator: {
+  /** Shows that a probe is about to touch, and that it has; empty where nothing shows it. */
+  indicator: (probe: BoundProbe) => {
     readonly touching: readonly string[]
     readonly touched: readonly string[]
   }
