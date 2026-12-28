@@ -1,4 +1,24 @@
 {
+  "preparation": [
+    ["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"],
+    ["npm", "test", "--", "src/i18n/resources/resources.test.ts", "--update"]
+  ],
+  "fichiers_generes": [
+    "src/i18n/resources/__snapshots__/resources.test.ts.snap"
+  ],
+  "corrections": 2,
+  "chemins_exclus": [
+    "src/machine/",
+    "src/domain/cutting/",
+    "src/domain/compile/",
+    "src/domain/design-rules/",
+    "src/domain/fixtures/makera-z1/",
+    "src/domain/motion/",
+    "src/domain/probing/",
+    "electron/",
+    "scripts/",
+    "tools/atc-actuator/"
+  ],
   "publish_checks": [
     ["npm", "run", "typecheck"],
     ["npm", "run", "lint"],
