@@ -93,6 +93,10 @@ export const enShell = {
     saveAndStart: "Save and start new",
     leftOut_one: "{{count}} field left out",
     leftOut_other: "{{count}} fields left out",
+    photoNotSaved:
+      "The bed photo could not be written. The project is saved without it.",
+    photoUnreadable:
+      "The project’s bed photo could not be read. The rest of the project is open.",
     leftOutExplain_one:
       "This version of OpenSpindle does not use it, and saving the project does not keep it.",
     leftOutExplain_other:

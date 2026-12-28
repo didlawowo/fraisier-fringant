@@ -11,8 +11,9 @@ export const frPrepare: UiResources["prepare"] = {
     ring: "Alésage de la bague étalon (mm, centrage XY uniquement)",
     effective: "Ø apparent de bille X {{x}} / Y {{y}} mm · diagnostic seul",
     invalid: "Vérifier la référence et les deux étendues.",
-    title: "Relevés 3D",
-    description: "Revoir les contacts dans le repère machine",
+    title: "Historique des palpages",
+    description:
+      "Revoit les palpages déjà faits, contact par contact. Ne lance aucune mesure.",
     yaw: "Rotation",
     pitch: "Inclinaison",
     step: "Contact",
@@ -33,6 +34,7 @@ export const frPrepare: UiResources["prepare"] = {
     stopped: "Arrêté",
     unverified: "Non vérifié",
     lost: "Liaison perdue",
+    close: "Fermer",
     older: "Précédent",
     newer: "Suivant",
     copy: "Copier le JSON",
@@ -48,7 +50,10 @@ export const frPrepare: UiResources["prepare"] = {
     pcbDescription:
       "Créer des opérations à partir de fichiers Gerber et Excellon KiCad.",
     photographBed: "Photographier le plateau",
-    stopPhotographing: "Arrêter les photos",
+    stopPhotographing:
+      "Cliquez pour arrêter après le mouvement en cours. Rien n’est palpé ni usiné.",
+    photoStep: "Photo {{number}} sur {{total}}… · Arrêter",
+    photoAssembling: "Lecture des photos…",
     photographBedDescription:
       "Range la broche, déplace le plateau sous la caméra de la machine et dessine ce qu’elle voit sur le plateau, vu de dessus.",
     addPieces: "Matière de la photo",

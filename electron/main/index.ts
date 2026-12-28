@@ -19,6 +19,7 @@ import { FileService } from "./services/file-service"
 import { storedFusionCredentials } from "./services/fusion-credentials"
 import { FusionService } from "./services/fusion-service"
 import { KeptWorkspace } from "./services/kept-workspace"
+import { setNativeText } from "./native-text"
 import { LanguageService } from "./services/language-service"
 import { MenuBus } from "./services/menu-bus"
 import { OpenedFileBus } from "./services/opened-files"
@@ -166,6 +167,9 @@ function start(diagnostics: Diagnostics, openedFiles: OpenedFileBus) {
   // The page's translations, for the native menus: the page tells this process the language
   // it shows (LanguageService), and the menus are rebuilt with it.
   const i18n = createI18n(language.language)
+  const translateNative = () =>
+    setNativeText(i18n.getFixedT(language.language, "native"))
+  translateNative()
   // The only thing a launch restores is the connection to the last used device, which the
   // machine process tries as it starts: once the app's simulator, which it may be, listens.
   // That takes milliseconds; the window asks for its port to the machine process much later.
@@ -221,7 +225,10 @@ function start(diagnostics: Diagnostics, openedFiles: OpenedFileBus) {
     updates.refreshMenu()
   }
   refreshMenu()
-  language.subscribe(() => refreshMenu())
+  language.subscribe(() => {
+    translateNative()
+    refreshMenu()
+  })
   updates.start()
 
   // The renderer flushes its last saves as the window closes; let them land first, and the

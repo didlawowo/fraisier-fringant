@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next"
+import type { TFunction } from "i18next"
 import {
   History,
   Camera,
@@ -36,6 +37,15 @@ import {
   useProbingReason,
 } from "./add-operation/probing-picker"
 import { ArrangeTools } from "./arrange/arrange-tools"
+
+/** What photographing the bed is doing now: parking, one of its photos, or putting them together. */
+function photoStep(
+  { done, total }: { readonly done: number; readonly total: number },
+  t: TFunction<"prepare">
+): string {
+  if (done >= total) return t("toolbar.photoAssembling")
+  return t("toolbar.photoStep", { number: done + 1, total })
+}
 
 /**
  * Named tools over the viewer, with descriptions or unavailable reasons on hover: moving and
@@ -97,11 +107,15 @@ export function PrepareToolbar({
           </ToolbarButton>
           <ToolbarButton
             label={
-              photo.shooting
-                ? t("toolbar.stopPhotographing")
+              photo.progress
+                ? photoStep(photo.progress, t)
                 : t("toolbar.photographBed")
             }
-            description={t("toolbar.photographBedDescription")}
+            description={
+              photo.shooting
+                ? t("toolbar.stopPhotographing")
+                : t("toolbar.photographBedDescription")
+            }
             reason={photo.reason}
             onClick={photo.run}
           >

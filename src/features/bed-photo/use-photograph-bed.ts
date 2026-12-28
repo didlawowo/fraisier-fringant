@@ -87,7 +87,8 @@ export function usePhotographBed() {
   const machine = useMachineHost()
   const command = useMachineCommand()
   const { availability, connection, features, limits } = useMachineSnapshot()
-  const shooting = useBedPicture().shooting !== null
+  const progress = useBedPicture().shooting
+  const shooting = progress !== null
   const connectedId = connection.device ? machineId(connection.device) : null
   const kit = plate ? kitForPlate(plate) : null
   const camera = kit?.camera ?? null
@@ -249,6 +250,7 @@ export function usePhotographBed() {
       } catch (error) {
         log.error("Finding what lies on the bed failed", error)
       }
+      keepGoing()
       setBedPicture(
         {
           area,
@@ -288,5 +290,5 @@ export function usePhotographBed() {
     if (shooting) requestStop()
     else void shoot()
   }
-  return { reason, shooting, run, capture: shoot }
+  return { reason, shooting, progress, run, capture: shoot }
 }

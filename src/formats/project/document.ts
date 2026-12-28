@@ -18,6 +18,8 @@ import type { Tool } from "@/domain/tools/tool"
 import { StockSchema } from "@/domain/stock/stock"
 import { fromBase64 } from "../base64-json"
 import { upgradeTool } from "../tool-library/upgrade"
+import { ProjectBedPhotoSchema } from "./bed-photo"
+import type { ProjectBedPhoto } from "./bed-photo"
 import { PROJECT_LIMITS } from "./step-nc"
 
 /**
@@ -27,8 +29,9 @@ import { PROJECT_LIMITS } from "./step-nc"
  * Version 10: a probing operation's strategy is what it does, not who writes its NC.
  * Version 11: an operation can be suppressed, which an earlier version would run.
  * Version 12: stock can have through-cutouts.
+ * Version 13: the bed's photo is saved with the project.
  */
-export const PROJECT_SCHEMA_VERSION = 12
+export const PROJECT_SCHEMA_VERSION = 13
 
 /** The workspace fields a project stores exactly as the workspace holds them. */
 type WorkspaceData = Pick<
@@ -65,6 +68,8 @@ export type ProjectDocument = WorkspaceData & {
   readonly models: readonly ProjectModel[]
   /** Absent in earlier projects, whose first plate identifies their device. */
   readonly profile?: ProjectProfile
+  /** The bed's photo; absent when none was taken. */
+  readonly bedPhoto?: ProjectBedPhoto
 }
 
 /** The Models library models the plates' fixtures use, each once. */
@@ -211,6 +216,7 @@ export const ProjectDocumentSchema = z
     /** How it reports its rules, and their limits; a project saved without them sets none. */
     ruleSettings: RuleSettingsSchema.default(() => ({})),
     models: z.array(ProjectModelSchema).max(PROJECT_LIMITS.models),
+    bedPhoto: ProjectBedPhotoSchema.optional(),
   })
   .superRefine((document, context) => {
     for (const found of consistencyIssues(document))
@@ -223,7 +229,8 @@ export const ProjectDocumentSchema = z
  */
 export function projectDocument(
   state: WorkspaceState,
-  models: readonly ProjectModel[]
+  models: readonly ProjectModel[],
+  bedPhoto?: ProjectBedPhoto
 ): ProjectDocument {
   const {
     plates,
@@ -248,6 +255,7 @@ export function projectDocument(
     heightMaps,
     ruleSettings,
     models,
+    ...(bedPhoto && { bedPhoto }),
   }
 }
 
@@ -260,6 +268,7 @@ export function projectWorkspace(
     schemaVersion: _schemaVersion,
     name,
     models: _models,
+    bedPhoto: _bedPhoto,
     profile,
     ...data
   } = document

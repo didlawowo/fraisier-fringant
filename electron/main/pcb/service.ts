@@ -15,6 +15,7 @@ import { writeFileAtomic } from "../services/atomic-write"
 import { InputError, MultipleToolSlotsError, generate } from "./converter.mjs"
 import { RuntimeError, SetupNeededError, findRuntime } from "./runtime.mjs"
 import type { PcbRuntime } from "./runtime.mjs"
+import { nativeText } from "../native-text"
 
 const SettingsSchema = z.object({ executable: z.string().max(4096).nullable() })
 const LegacyIndexSchema = z.object({
@@ -88,7 +89,7 @@ export class PcbService {
     this.dialogOpen = true
     try {
       const options: OpenDialogOptions = {
-        title: "Choose pcb2gcode",
+        title: nativeText("files.choosePcb2gcode"),
         properties: ["openFile", "showHiddenFiles"],
       }
       const window = this.window()

@@ -4,6 +4,7 @@ import {
   hasFileExtension,
 } from "../../../src/platform/contract/files"
 import type { OpenedFiles } from "../../../src/platform/contract/files"
+import { nativeText } from "../native-text"
 import { readKindFile } from "./file-service"
 
 /** Finder opens several files one event each, back to back: those this close are one batch. */
@@ -25,7 +26,7 @@ async function readOpenedFiles(paths: readonly string[]): Promise<OpenedFiles> {
     if (!kind) {
       opened.problems.push({
         fileName,
-        message: "OpenSpindle opens NC programs and STEP-NC projects.",
+        message: nativeText("files.unsupported"),
       })
       continue
     }

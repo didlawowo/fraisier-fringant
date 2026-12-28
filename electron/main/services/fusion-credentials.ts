@@ -21,9 +21,12 @@ const TOKEN = /^[A-Za-z0-9_-]{43}$/
 export function storedFusionCredentials(filePath: string): FusionCredentials {
   return {
     async load() {
-      if (!safeStorage.isEncryptionAvailable()) return null
       try {
-        const token = safeStorage.decryptString(await readFile(filePath))
+        // Read first: asking for encryption opens the Keychain, which may question the user,
+        // for nothing when Fusion was never connected.
+        const encrypted = await readFile(filePath)
+        if (!safeStorage.isEncryptionAvailable()) return null
+        const token = safeStorage.decryptString(encrypted)
         return TOKEN.test(token) ? token : null
       } catch {
         return null

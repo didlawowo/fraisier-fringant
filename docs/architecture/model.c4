@@ -233,7 +233,7 @@ model {
   }
   projet = storage 'Fichier de projet' {
     technology 'STEP-NC, .stpnc'
-    description 'Plaques, matières, brides, outils, relevés et modèles ; sans la photo du plateau'
+    description 'Plaques, matières, brides, outils, relevés et modèles ; la photo du plateau, sans ce qui y a été reconnu'
     metadata { source 'src/formats/project/document.ts' }
   }
   echange = storage 'Dossier d’échange privé' {

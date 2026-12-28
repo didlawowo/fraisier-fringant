@@ -7,6 +7,7 @@ import { frGlossary } from "./glossary"
 import { frJob } from "./job"
 import { frMenu } from "./menu"
 import { frModels } from "./models"
+import { frNative } from "./native"
 import { frPcb } from "./pcb"
 import { frPrepare } from "./prepare"
 import { frProbing } from "./probing"
@@ -24,6 +25,7 @@ export const frResources: UiResources = {
   prepare: frPrepare,
   probing: frProbing,
   device: frDevice,
+  native: frNative,
   pcb: frPcb,
   common: frCommon,
   fusion360: frFusion360,

@@ -6,12 +6,14 @@ import { activePlate } from "@/domain/plate/active"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { surveyContext } from "./survey-context"
-import { useState } from "react"
+import { useEffect, useEffectEvent, useState } from "react"
+import { X } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import {
   Card,
+  CardAction,
   CardHeader,
   CardTitle,
   CardDescription,
@@ -232,7 +234,13 @@ function Replay({ survey }: { survey: Survey }) {
   )
 }
 
-export function SurveyView({ plate }: { plate: Plate }) {
+export function SurveyView({
+  plate,
+  onClose,
+}: {
+  plate: Plate
+  onClose: () => void
+}) {
   const history = plate.surveys ?? []
   const plates = useWorkspace((state) => state.plates)
   const hazards = useProbeReach(activePlate(plate))
@@ -240,6 +248,22 @@ export function SurveyView({ plate }: { plate: Plate }) {
   const { t } = useTranslation("prepare")
   const [run, select] = useState(0)
   const survey = history.at(run)
+  // A field, menu or dialog that takes Escape for itself keeps it.
+  const closeOnEscape = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key !== "Escape" || event.defaultPrevented) return
+    const target = event.target
+    if (
+      target instanceof Element &&
+      target.closest("input, textarea, [role=dialog], [role=menu]")
+    )
+      return
+    onClose()
+  })
+  useEffect(() => {
+    const listen = (event: KeyboardEvent) => closeOnEscape(event)
+    window.addEventListener("keydown", listen)
+    return () => window.removeEventListener("keydown", listen)
+  }, [])
   const copy = () =>
     void navigator.clipboard
       .writeText(
@@ -268,6 +292,16 @@ export function SurveyView({ plate }: { plate: Plate }) {
             t("survey.empty")
           )}
         </CardDescription>
+        <CardAction>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t("survey.close")}
+            onClick={onClose}
+          >
+            <X />
+          </Button>
+        </CardAction>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <p>

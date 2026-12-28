@@ -1,4 +1,5 @@
 import type { discoverBed } from "@/domain/fixtures/bed-discovery"
+import { markProjectEdited } from "@/app/workspace/project-session"
 import { createAtom, useSelector } from "@tanstack/react-store"
 import type { BedPicture } from "@/domain/fixtures/bed-photo"
 import type { BedFindings } from "@/domain/fixtures/bed-pieces"
@@ -18,12 +19,17 @@ export type FoundOnBed = BedFindings & {
 }
 
 type BedPictureState = {
-  /** The last picture taken; kept until the next one, never saved. */
+  /** The last picture taken; kept until the next one, and saved with the project. */
   readonly picture: BedPicture | null
   /** What that picture's photos show on the bed; null with no picture. */
   readonly found: FoundOnBed | null
   /** Whether the 3D view draws it: a view setting. */
   readonly shown: boolean
+  /**
+   * Whether the 3D views draw every plate on one bed, in every tab: a view setting. A photo turns
+   * it on, as it shows one real bed.
+   */
+  readonly oneBed: boolean
   readonly recognition: BedPicture | null
   readonly inspecting: boolean
   /** How many photos are taken of how many, while the machine takes them. */
@@ -36,6 +42,7 @@ const bedPictureAtom = createAtom<BedPictureState>({
   picture: null,
   found: null,
   shown: true,
+  oneBed: false,
   recognition: null,
   inspecting: false,
   shooting: null,
@@ -67,6 +74,41 @@ export function setBedPicture(
     recognition,
     inspecting: false,
     shown: true,
+    oneBed: true,
+  }))
+  markProjectEdited()
+}
+
+/** The bed's picture, read outside a component. */
+export const currentBedPicture = () => bedPictureAtom.get().picture
+
+/**
+ * A saved project's photo, once it is opened. What was found on it is not saved: the pieces and
+ * clamps applied from it are on the plates.
+ */
+export function restoreBedPicture(picture: BedPicture) {
+  bedPictureAtom.set((state) => ({
+    ...state,
+    picture,
+    shown: true,
+    oneBed: true,
+  }))
+}
+
+/**
+ * Another project replaces this one: the photo and what it shows were this one's bed. Photos under
+ * way stop, so theirs does not reach the new project.
+ */
+export function clearBedPicture() {
+  bedPictureAtom.set((state) => ({
+    ...state,
+    picture: null,
+    found: null,
+    recognition: null,
+    inspecting: false,
+    shown: true,
+    oneBed: false,
+    stopRequested: state.shooting !== null,
   }))
 }
 
@@ -89,6 +131,10 @@ export const stopRequested = () => bedPictureAtom.get().stopRequested
 
 export function toggleBedPicture() {
   bedPictureAtom.set((state) => ({ ...state, shown: !state.shown }))
+}
+
+export function toggleOneBed() {
+  bedPictureAtom.set((state) => ({ ...state, oneBed: !state.oneBed }))
 }
 
 export function toggleRecognition() {
