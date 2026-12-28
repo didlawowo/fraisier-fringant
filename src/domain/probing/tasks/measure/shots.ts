@@ -92,11 +92,9 @@ export function shotsOf(world: World): Shot[] {
     ])
 }
 
-const inArea = ({ area, ball }: World, [x, y]: Vec2) =>
-  x >= area.min[0] + ball &&
-  y >= area.min[1] + ball &&
-  x <= area.max[0] - ball &&
-  y <= area.max[1] - ball
+/** Whether the probe's axis can go there. */
+const inArea = ({ area }: World, [x, y]: Vec2) =>
+  x >= area.min[0] && y >= area.min[1] && x <= area.max[0] && y <= area.max[1]
 
 /** Whether a stretch at a depth is clear of every piece for sure, its walls' faces apart. */
 function voidAlong(
@@ -145,7 +143,7 @@ function leg(
       const distance = Math.max(
         atLeast,
         DISTANCES.min,
-        Math.ceil((outer - start[axis]) * sign + ball + room)
+        Math.ceil(2 * ((outer - start[axis]) * sign + ball + room)) / 2
       )
       if (distance > DISTANCES.max) continue
       const landing = start[axis] + sign * distance
@@ -218,9 +216,10 @@ function topShots(world: World, known: readonly Known[], each: Known): Shot[] {
         }
       for (const axis of [0, 1] as const) {
         const legs = axis === 0 ? toX : toY
-        if (!legs[-1] || !legs[1]) continue
+        const [minus, plus] = [legs[-1], legs[1]]
+        if (!minus || !plus) continue
         // Both sides are reached from the start by the same distance.
-        const distance = Math.max(legs[-1].distance, legs[1].distance)
+        const distance = Math.max(minus.distance, plus.distance)
         const [low, high] = [out(axis, -1, distance), out(axis, 1, distance)]
         if (!low || !high || low.distance !== high.distance) continue
         shots.push({

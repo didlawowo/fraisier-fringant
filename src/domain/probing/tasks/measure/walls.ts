@@ -6,8 +6,11 @@ import type { Vec2 } from "../../../geometry/frame"
 import type { Rect } from "../../../geometry/rect"
 import { wallContact } from "../scan/geometry"
 
-/** How far off the bed's photo may put a wall never touched, mm: 4 mm were seen, and one more. */
-export const PLACED_ERROR = 5
+/**
+ * How far off the bed's photo may put a wall never touched, mm: 4 mm were seen. At least a
+ * millimetre of void is kept beyond it as well (`ROOMS`).
+ */
+export const PLACED_ERROR = 4.5
 /** How far a touched wall may be from its reading, there, mm. */
 export const TOUCHED_ERROR = 0.3
 /** How much a piece may be turned that nothing has measured yet, as a slope: 2°. */

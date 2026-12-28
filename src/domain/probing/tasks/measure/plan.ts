@@ -120,6 +120,15 @@ function worth(shot: Shot, needs: ReadonlyMap<string, Need>): number {
   return value
 }
 
+/** How far apart starts of one routine for the same walls are worth trying one after the other, mm. */
+const APART = 7
+
+/** Whether two routines would touch the same walls from about the same place. */
+const alike = (a: Shot, b: Shot) =>
+  a.routine === b.routine &&
+  Math.hypot(a.start[0] - b.start[0], a.start[1] - b.start[1]) < APART &&
+  a.touches.every((touch, index) => touch.wall.id === b.touches[index]?.wall.id)
+
 /**
  * The next program: its routines, all for one piece, the first touching its top. Null when
  * nothing left to learn can be reached safely. `allowed` has the last word on a
@@ -147,8 +156,11 @@ export function nextShots(
         .filter(({ gain }) => gain > least)
         .map((each) => ({ ...each, rank: each.gain + 0.2 * each.shot.room }))
         .sort((a, b) => b.rank - a.rank)
+      const declined: Shot[] = []
       for (const each of ranked) {
+        if (declined.some((shot) => alike(shot, each.shot))) continue
         if (allowed([...chosen, each.shot])) return each
+        declined.push(each.shot)
         // Refused alone, it is no better with others.
         if (!chosen.length) refused.add(each.shot)
       }
@@ -181,8 +193,7 @@ export function nextShots(
         }
       }
     }
-    if (chosen.length && (!best || value > best.value))
-      best = { shots: ordered(chosen), value }
+    if (value > (best?.value ?? 0)) best = { shots: ordered(chosen), value }
   }
   return best?.shots ?? null
 }

@@ -13,13 +13,14 @@ import {
 } from "../../../fixtures/solids"
 import { gapBetween } from "../../../geometry/convex"
 import type { Vec2 } from "../../../geometry/frame"
+import { boundsOf } from "../../../geometry/rect"
 import type { Rect } from "../../../geometry/rect"
-import { plateStockShape, touchingStocks } from "../../../plate/bed-conflicts"
+import { plateStockShape } from "../../../plate/bed-conflicts"
 import { plateLabel } from "../../../plate/plate"
 import type { Plate } from "../../../plate/plate"
 import { toolShape } from "../../../tools/tool-shape"
 import type { Tool } from "../../../tools/tool"
-import { SIDES, wallOf } from "./walls"
+import { PLACED_ERROR, SIDES, wallOf } from "./walls"
 import type { Cutout, Piece, Side } from "./walls"
 
 /** How far a fixture whose place was confirmed may be from there, mm. */
@@ -54,7 +55,7 @@ export type World = {
 /** What must be settled before anything is measured. */
 export type Missing =
   | { readonly code: "no-piece" | "no-probe" | "no-anchors" | "devices-differ" }
-  | { readonly code: "pieces-touch"; readonly name: string }
+  | { readonly code: "pieces-overlap"; readonly name: string }
   | {
       readonly code: "unconfirmed"
       readonly plateId: string
@@ -158,13 +159,29 @@ function plateObstacles(
 function probeRadius(probe: Tool): ((height: number) => number) | null {
   const shape = toolShape(probe)
   if (!shape) return null
-  const outline = shape.parts.flatMap((part) => part.outline)
+  const steps = shape.parts
+    .flatMap((part) => part.outline)
+    .sort((a, b) => b[1] - a[1])
+    .map(([, at], index, all) => ({
+      at,
+      widest: Math.max(...all.slice(index).map(([radius]) => radius)),
+    }))
   return (height) =>
-    outline.reduce(
-      (widest, [radius, at]) =>
-        at <= height ? Math.max(widest, radius) : widest,
-      (probe.diameter ?? 0) / 2
+    steps.find((step) => step.at <= height)?.widest ?? (probe.diameter ?? 0) / 2
+}
+
+/** Whether two plates' pieces are on each other by more than the photo's errors explain. */
+function overlap(a: Plate, b: Plate): boolean {
+  const [one, two] = [a, b].map((plate) => {
+    const shape = plateStockShape(plate)
+    return shape ? (shape.parts ?? [shape]) : []
+  })
+  return one.some((left) =>
+    two.some(
+      (right) =>
+        gapBetween(solidOutline(left), solidOutline(right)) < -2 * PLACED_ERROR
     )
+  )
 }
 
 /** The plates' pieces and what is around them, or what must be settled first. */
@@ -183,9 +200,12 @@ export function worldOf(
     missing.push({ code: "no-anchors" })
   if (new Set(holding.map((plate) => plate.setup.deviceId)).size > 1)
     missing.push({ code: "devices-differ" })
-  for (const plate of holding)
-    for (const name of touchingStocks(plate, plates))
-      missing.push({ code: "pieces-touch", name })
+  for (const [index, plate] of holding.entries())
+    if (holding.slice(index + 1).some((other) => overlap(plate, other)))
+      missing.push({
+        code: "pieces-overlap",
+        name: plateLabel(plate, plates.indexOf(plate)),
+      })
   for (const plate of plates)
     for (const { instance, name } of namedFixtures(plate.setup.fixtures))
       if (
@@ -224,15 +244,33 @@ export function worldOf(
   }
 }
 
-/** Whether the probe, its tip at `z`, keeps `room` off every obstacle along a stretch. */
-export const clearOfObstacles = (
+const boxes = new WeakMap<Obstacle, Rect>()
+/** An obstacle's extent on the bed, which rules most of them out at once. */
+function extentOf(obstacle: Obstacle): Rect {
+  const known = boxes.get(obstacle)
+  if (known) return known
+  const extent = boundsOf(obstacle.outline) ?? { min: [0, 0], max: [0, 0] }
+  boxes.set(obstacle, extent)
+  return extent
+}
+
+/** Whether the probe, its tip at `z`, keeps `room` off every obstacle along a straight stretch. */
+export function clearOfObstacles(
   world: World,
-  path: readonly Vec2[],
+  [from, to = from]: readonly Vec2[],
   z: number,
   room: number
-) =>
-  world.obstacles.every(({ outline, top }) => {
+) {
+  return world.obstacles.every((obstacle) => {
+    const { outline, top } = obstacle
     if (top + ROOMS[2] < z) return true
-    const wide = world.radiusBelow(top + ROOMS[2] - z)
-    return gapBetween(path, outline) >= wide + FIXTURE_ERROR + room
+    const keep = world.radiusBelow(top + ROOMS[2] - z) + FIXTURE_ERROR + room
+    const { min, max } = extentOf(obstacle)
+    const apart = [0, 1].some(
+      (axis) =>
+        Math.min(from[axis], to[axis]) - max[axis] >= keep ||
+        min[axis] - Math.max(from[axis], to[axis]) >= keep
+    )
+    return apart || gapBetween([from, to], outline) >= keep
   })
+}
