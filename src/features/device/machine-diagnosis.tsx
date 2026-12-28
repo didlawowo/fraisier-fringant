@@ -213,7 +213,7 @@ export function MachineDiagnosis() {
             <AlertTitle>{shownText(finding.title)}</AlertTitle>
             <AlertDescription className="flex flex-col gap-1 [&_p:not(:last-child)]:mb-0">
               <p>{shownText(finding.problem)}</p>
-              {finding.advice && <p>{finding.advice}</p>}
+              {finding.advice && <p>{shownText(finding.advice)}</p>}
               {finding.resolutions.length > 0 && (
                 <div className="mt-1 flex flex-wrap gap-2">
                   {finding.resolutions.map((resolution) => {

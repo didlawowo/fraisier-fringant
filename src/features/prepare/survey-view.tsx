@@ -317,7 +317,9 @@ export function SurveyView({
             </p>
           ))
         )}
-        {survey?.fault && <p className="text-destructive">{survey.fault}</p>}
+        {survey?.fault && (
+          <p className="text-destructive">{shownText(survey.fault)}</p>
+        )}
         {survey && <Replay key={survey.run} survey={survey} />}
       </CardContent>
       <CardFooter className="flex flex-wrap gap-2">

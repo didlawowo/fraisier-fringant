@@ -16,6 +16,7 @@ import { Separator } from "@/components/ui/separator"
 import { ReasonButton } from "@/components/workspace/reason-button"
 import { useWorkspace } from "@/app/workspace/workspace-context"
 import { kitForDevice } from "@/domain/fixtures/catalog"
+import { shownText } from "@/i18n/renderer"
 import { rulesOf } from "@/domain/rules/rules"
 import { programSubject } from "@/domain/rules/stages"
 import { ConsoleLineSchema, rulesSchema } from "@/machine/contract"
@@ -71,7 +72,7 @@ const ConsoleRow = memo(function ConsoleRow({
         {MARKS[entry.direction]}
       </span>
       <code className="min-w-0 [overflow-wrap:anywhere] whitespace-pre-wrap">
-        {entry.text}
+        {entry.direction === "note" ? shownText(entry.text) : entry.text}
       </code>
     </div>
   )

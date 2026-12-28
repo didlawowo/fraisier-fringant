@@ -62,7 +62,8 @@ export const frJob: UiResources["job"] = {
       "Cela prend plus de temps que prévu. Le travail reste suivi ; vérifiez la machine.",
   },
   running: {
-    machineRuns: "La machine exécute le programme ; la timeline suit sa ligne.",
+    machineRuns:
+      "La machine exécute le programme ; la chronologie suit sa ligne.",
   },
   summary: {
     at: "au niveau de",
@@ -414,7 +415,7 @@ export const frJob: UiResources["job"] = {
     save: "Enregistrer comme repère",
     dialogTitle: "Enregistrer comme repère ?",
     toolSetterNote:
-      "La place aussi son conserveur d’outils et son magasin d’outils par rapport à {{name}}, une fois réinitialisée.",
+      "La place aussi son palpeur d’outil et son magasin d’outils par rapport à {{name}}, une fois réinitialisée.",
     resetUseNote: "La machine l’utilise une fois réinitialisée.",
     bedNote:
       "{{bed}} le conserve depuis {{origin}} ; les plaques dessus le suivent.",
@@ -539,7 +540,7 @@ export const frJob: UiResources["job"] = {
     follow: "Suivi",
     runLabel: "G-code à exécuter",
     emptyTitle: "Pas de programme",
-    emptyDescription: "Ajoute une plaque avec des opérations dans Préparer.",
+    emptyDescription: "Ajoutez une plaque avec des opérations dans Préparer.",
     part: "Partie {{index}} sur {{total}}",
     operation: "Opération",
     lineLabel: "Ligne {{line}} : {{text}}{{note}}",
