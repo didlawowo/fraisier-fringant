@@ -1,0 +1,124 @@
+import type { UiResources } from "../en"
+
+export const frMeasure: UiResources["measure"] = {
+  title: "Mesurer le plateau",
+  description:
+    "Palper chaque pièce du plateau : position, rotation, dimensions, découpes et hauteur.",
+  running: "Une mesure est en cours : elle se suit dans l'onglet Travail.",
+  close: "Fermer",
+  run: "Mesurer",
+  stop: "Arrêter la mesure",
+  again: "Mesurer à nouveau",
+  minutes: "environ {{minutes}} min",
+  noDuration: "durée inconnue",
+  before: {
+    planning: "Choix des points à toucher…",
+    summary:
+      "{{programs}} programmes s'enchaînent, {{contacts}} contacts, {{duration}}. Chacun est calculé d'après ce que le précédent a trouvé.",
+    approval:
+      "Un seul clic sur Mesurer les lance tous. Arrêter reste disponible du début à la fin. À la première alarme ou au premier contact imprévu, tout s'arrête et rien ne repart.",
+    probe:
+      "La machine demande d'abord la sonde 3D : vérifiez qu'elle est dans la broche, droite et branchée.",
+    screws:
+      "Seuls le palpeur d'outil et ce qui figure dans le projet sont évités. Une vis, un câble ou un objet posé sur le plateau sans être dans le projet peut casser la sonde.",
+    overlap:
+      "{{one}} et {{two}} se recouvrent dans le projet : il manque une découpe à l'une des deux. Seuls leurs coins libres sont touchés ; la découpe reste non mesurée tant qu'elle n'est pas dessinée dans Préparer.",
+    unreachable:
+      "Rien ne peut être touché sans risque avec les pièces et les brides à ces places.",
+    missing: "À régler d'abord",
+    pieces: "Pièces",
+    clamps: "Brides",
+    clampHolds: "Tient {{pieces}}",
+    clampHoldsNone: "Au-dessus d'aucune pièce du projet",
+  },
+  missing: {
+    "no-piece": "Aucun plateau n'a de brut à mesurer.",
+    "no-probe":
+      "La bibliothèque d'outils n'a pas de sonde 3D avec une bille et une forme connues.",
+    "no-anchors": "Les ancrages de la machine n'ont pas été lus.",
+    "devices-differ":
+      "Les plateaux sont préparés pour des machines différentes.",
+    unconfirmed:
+      "{{name}} : sa place vient seulement de la photo. À comparer au plateau, à 4 mm près, avant de confirmer.",
+    "off-hole":
+      "{{name}} est mal placée : aucun trou de vis du plateau n'est sous sa lumière. Il faut la remettre sur sa vis.",
+    confirm: "Confirmer la place de la bride",
+    prepare: "Ouvrir Préparer",
+  },
+  during: {
+    program: "Programme {{number}} : {{piece}}",
+    routines: "{{done}} palpages finis sur {{count}}",
+    planning: "Calcul du programme suivant…",
+    waiting: "En attente : {{reason}}",
+    time: "{{elapsed}} min passées, encore {{left}} min environ",
+    elapsed: "{{elapsed}} min passées",
+    edges: "{{touched}} bords sur {{all}}",
+    top: "dessus touché",
+    noTop: "dessus pas touché",
+  },
+  after: {
+    finished: "Mesure terminée",
+    stopped: "Mesure arrêtée",
+    kept: "Ce qui avait été trouvé est gardé ci-dessous. Rien ne repart tout seul.",
+    checkProbe:
+      "Avant de mesurer à nouveau, il faut contrôler la sonde et comprendre ce qu'elle a rencontré.",
+    size: "Dimensions",
+    moved: "Écart avec le projet",
+    turn: "Rotation",
+    top: "Dessus par rapport au plateau",
+    heights: "Hauteurs point par point",
+    slope: "Pente",
+    flatness: "Planéité",
+    cutout: "Découpe {{number}}",
+    notMeasured: "pas mesuré",
+    partly: "mesuré en partie",
+    notTold: "pas connue",
+    slopeNotTold: "pas connue : il faut trois touches écartées",
+    flatnessNotTold: "pas connue : il faut quatre touches écartées",
+    uneven:
+      "Pièce bancale : son dessus varie de {{range}} mm. Peut-être un copeau dessous.",
+    turnKept:
+      "Le brut du projet reste parallèle au plateau : la rotation de {{degrees}}° n'est pas reportée, ce qui décale ses coins de {{shift}} mm au plus.",
+    skew: "Rotation pas connue : les dimensions peuvent être fausses de {{skew}} mm par degré de rotation.",
+    thickness:
+      "L'épaisseur reste à {{thickness}} mm comme saisie : le dessus a été trouvé à {{gap}} mm de la hauteur qu'elle donne.",
+    unmeasured: "Pas mesurés",
+    apply: "Appliquer au projet",
+    applied: "Appliqué au projet",
+    changedSince:
+      "Les plateaux ont changé depuis la mesure : il faut mesurer à nouveau pour appliquer.",
+    nothing: "Rien n'a été mesuré à appliquer.",
+  },
+  stops: {
+    job: "Le travail de la machine n'est pas allé au bout.",
+    refused: "Le programme suivant n'a pas pu partir. {{reason}}",
+    changed: "Les plateaux ont changé pendant la mesure.",
+    connection: "La connexion à la machine a été perdue.",
+    sensor: "La sonde n'a pas été mesurée au palpeur d'outil.",
+    user: "Arrêtée à votre demande.",
+    count: "{{found}} contacts reçus au lieu de {{expected}}.",
+    wall: "{{piece}} : un contact est à {{off}} mm de l'endroit possible.",
+    top: "{{piece}} : le dessus a été touché à {{off}} mm de la hauteur attendue.",
+    crooked:
+      "{{piece}} : les contacts d'un bord s'écartent de {{off}} mm d'une ligne droite.",
+  },
+  reasons: {
+    obstacle: "la sonde passerait trop près de {{name}}",
+    piece: "la sonde passerait trop près de la pièce {{name}}",
+    sensor: "la sonde passerait trop près du palpeur d'outil",
+    area: "hors de la zone de travail de la machine",
+    thin: "la pièce est trop fine pour toucher ses côtés",
+    path: "aucune descente sûre à côté",
+    cutout:
+      "{{name}} s'y trouve dans le projet : il manque une découpe à l'une des deux",
+    stopped: "la mesure s'est arrêtée avant",
+  },
+  walls: {
+    left: "bord gauche",
+    right: "bord droit",
+    front: "bord avant",
+    back: "bord arrière",
+    of: "Découpe {{number}}, {{side}}",
+  },
+  map: "Points à toucher sur le plateau",
+}

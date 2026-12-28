@@ -1,0 +1,121 @@
+/** Strings of the bed measure: its toolbar button and its panel on the Job tab. */
+export const enMeasure = {
+  title: "Measure the bed",
+  description:
+    "Probe every piece on the bed: its position, turn, sizes, cut-outs and height.",
+  running: "A measure is running: follow it on the Job tab.",
+  close: "Close",
+  run: "Measure",
+  stop: "Stop measuring",
+  again: "Measure again",
+  minutes: "about {{minutes}} min",
+  noDuration: "duration unknown",
+  before: {
+    planning: "Choosing where to touch…",
+    summary:
+      "{{programs}} programs run one after the other, {{contacts}} contacts, {{duration}}. Each is planned from what the one before found.",
+    approval:
+      "One click on Measure starts them all. Stop is available throughout. At the first alarm or unexpected contact everything ends and nothing starts again.",
+    probe:
+      "The machine asks for the 3D probe first: check that it is in the spindle, straight and connected.",
+    screws:
+      "Only the tool sensor and what is in the project are avoided. A screw, a cable or a part that stands on the bed without being in the project can break the probe.",
+    overlap:
+      "{{one}} and {{two}} are on each other in the project: a cut-out is missing from one of them. Only their free corners are touched; the cut-out stays not measured until it is drawn in Prepare.",
+    unreachable:
+      "Nothing can be touched safely with the pieces and clamps where they are.",
+    missing: "To settle first",
+    pieces: "Pieces",
+    clamps: "Clamps",
+    clampHolds: "Holds {{pieces}}",
+    clampHoldsNone: "Over no piece of the project",
+  },
+  missing: {
+    "no-piece": "No plate has a stock to measure.",
+    "no-probe": "The tool library has no 3D probe with a ball size and shape.",
+    "no-anchors": "The machine's anchors have not been read.",
+    "devices-differ": "The plates are set up for different machines.",
+    unconfirmed:
+      "{{name}}: its place only comes from the photo. Compare it with the bed, to within 4 mm, before confirming.",
+    "off-hole":
+      "{{name}} is misplaced: no screw hole of the bed is under its slot. Move it over its screw.",
+    confirm: "Confirm the clamp's place",
+    prepare: "Open Prepare",
+  },
+  during: {
+    program: "Program {{number}}: {{piece}}",
+    routines: "{{done}} of {{count}} probings done",
+    planning: "Planning the next program…",
+    waiting: "Waiting: {{reason}}",
+    time: "{{elapsed}} min spent, about {{left}} min left",
+    elapsed: "{{elapsed}} min spent",
+    edges: "{{touched}} of {{all}} edges",
+    top: "top touched",
+    noTop: "top not touched",
+  },
+  after: {
+    finished: "Measure finished",
+    stopped: "Measure stopped",
+    kept: "What was found before is kept below. Nothing starts again by itself.",
+    checkProbe:
+      "Before measuring again, check the probe and find out what it met.",
+    size: "Size",
+    moved: "Moved from the project",
+    turn: "Turn",
+    top: "Top above the bed",
+    heights: "Heights by point",
+    slope: "Slope",
+    flatness: "Flatness",
+    cutout: "Cut-out {{number}}",
+    notMeasured: "not measured",
+    partly: "partly measured",
+    notTold: "not known",
+    slopeNotTold: "not known: it takes three spread touches",
+    flatnessNotTold: "not known: it takes four spread touches",
+    uneven:
+      "Askew piece: its top varies by {{range}} mm. Maybe a chip under it.",
+    turnKept:
+      "The project's stock stays square to the bed: the turn of {{degrees}}° is not carried over, which shifts its corners by up to {{shift}} mm.",
+    skew: "Turn not known: the sizes may be off by {{skew}} mm for each degree the piece is turned.",
+    thickness:
+      "The thickness stays at {{thickness}} mm as entered: the top was found {{gap}} mm from where that puts it.",
+    unmeasured: "Not measured",
+    apply: "Apply to the project",
+    applied: "Applied to the project",
+    changedSince:
+      "The plates changed since the measure: measure again to apply.",
+    nothing: "Nothing was measured to apply.",
+  },
+  stops: {
+    job: "The machine's job did not complete.",
+    refused: "The next program could not start. {{reason}}",
+    changed: "The plates changed during the measure.",
+    connection: "The connection to the machine was lost.",
+    sensor: "The probe was not measured at the tool sensor.",
+    user: "Stopped by you.",
+    count: "{{found}} contacts reported where {{expected}} were expected.",
+    wall: "{{piece}}: a contact is {{off}} mm away from where it could be.",
+    top: "{{piece}}: the top was met {{off}} mm away from where it was expected.",
+    crooked:
+      "{{piece}}: the contacts of an edge are {{off}} mm away from a straight line.",
+  },
+  reasons: {
+    obstacle: "the probe would pass too close to {{name}}",
+    piece: "the probe would pass too close to the piece {{name}}",
+    sensor: "the probe would pass too close to the tool sensor",
+    area: "beyond the machine's work area",
+    thin: "the piece is too thin to touch its sides",
+    path: "no safe way to come down beside it",
+    cutout:
+      "{{name}} is there in the project: a cut-out is missing from one of them",
+    stopped: "the measure ended before",
+  },
+  walls: {
+    left: "left edge",
+    right: "right edge",
+    front: "front edge",
+    back: "back edge",
+    of: "Cut-out {{number}}, {{side}}",
+  },
+  map: "Points to touch on the bed",
+}

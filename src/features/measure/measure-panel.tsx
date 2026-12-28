@@ -1,0 +1,398 @@
+import { useEffect, useMemo, useState } from "react"
+import { Link } from "@tanstack/react-router"
+import { useTranslation } from "react-i18next"
+import { Check, CircleAlert, RotateCcw, X } from "lucide-react"
+import {
+  useWorkspace,
+  useWorkspaceStore,
+} from "@/app/workspace/workspace-context"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { FieldDescription } from "@/components/ui/field"
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemTitle,
+} from "@/components/ui/item"
+import { Progress } from "@/components/ui/progress"
+import { ReasonButton } from "@/components/workspace/reason-button"
+import { applies, applyMeasure } from "@/domain/probing/tasks/measure/apply"
+import {
+  clampsOver,
+  measureSeconds,
+  touchedWalls,
+} from "@/domain/probing/tasks/measure/overview"
+import { reportOf } from "@/domain/probing/tasks/measure/report"
+import type { PieceReport } from "@/domain/probing/tasks/measure/report"
+import { contactCount } from "@/domain/probing/tasks/measure/sequence"
+import type { Missing, World } from "@/domain/probing/tasks/measure/world"
+import { StageCard } from "@/features/job/stage-card"
+import { useJobView } from "@/features/job/use-job-view"
+import { progressOf } from "./contacts"
+import {
+  pieceFacts,
+  pieceNotes,
+  reasonText,
+  stopText,
+  wallText,
+} from "./measure-facts"
+import { MeasureMap } from "./measure-map"
+import {
+  changeMeasure,
+  closeMeasure,
+  openMeasure,
+  placementKey,
+  useMeasure,
+} from "./measure-store"
+import type { Measure } from "./measure-store"
+
+/** The bed measure on the Job tab: what it will touch, how far it is, then what it found. */
+export function MeasurePanel() {
+  const measure = useMeasure()
+  if (!measure) return null
+  switch (measure.status) {
+    case "opening":
+      return <Opening missing={measure.missing} />
+    case "planned":
+      return <Planned measure={measure} />
+    case "running":
+      return <Running measure={measure} />
+    case "finished":
+    case "stopped":
+      return <Ended measure={measure} />
+  }
+}
+
+function CloseButton() {
+  const { t } = useTranslation("measure")
+  return (
+    <Button variant="outline" size="sm" onClick={closeMeasure}>
+      <X data-icon="inline-start" />
+      {t("close")}
+    </Button>
+  )
+}
+
+function Opening({ missing }: { missing: readonly Missing[] }) {
+  const { t } = useTranslation("measure")
+  const workspace = useWorkspaceStore()
+  return (
+    <StageCard
+      title={t("title")}
+      description={missing.length ? t("before.missing") : t("before.planning")}
+    >
+      {missing.length > 0 && (
+        <ItemGroup aria-label={t("before.missing")}>
+          {missing.map((one, index) => (
+            <Item key={index} size="xs" variant="outline" role="listitem">
+              <ItemContent>
+                <ItemDescription className="line-clamp-none">
+                  {t(`missing.${one.code}`, {
+                    name: "name" in one ? one.name : undefined,
+                  })}
+                </ItemDescription>
+              </ItemContent>
+              {one.code === "unconfirmed" && (
+                <ItemActions>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      workspace.dispatch({
+                        type: "fixture.lock",
+                        plateId: one.plateId,
+                        fixtureId: one.fixtureId,
+                        locked: true,
+                      })
+                    }
+                  >
+                    {t("missing.confirm")}
+                  </Button>
+                </ItemActions>
+              )}
+              {one.code === "off-hole" && (
+                <ItemActions>
+                  <Link
+                    to="/prepare"
+                    className={buttonVariants({
+                      variant: "outline",
+                      size: "sm",
+                    })}
+                  >
+                    {t("missing.prepare")}
+                  </Link>
+                </ItemActions>
+              )}
+            </Item>
+          ))}
+        </ItemGroup>
+      )}
+      <div>
+        <CloseButton />
+      </div>
+    </StageCard>
+  )
+}
+
+/** The walls the probe cannot touch, each with why. */
+function UnmeasuredList({ reports }: { reports: readonly PieceReport[] }) {
+  const { t } = useTranslation("measure")
+  const left = reports.flatMap(({ plateId, name, unmeasured }) =>
+    unmeasured.map((each) => ({ plateId, name, each }))
+  )
+  if (!left.length) return null
+  return (
+    <div className="flex flex-col gap-1">
+      <h3>{t("after.unmeasured")}</h3>
+      <ul className="flex flex-col gap-1 text-muted-foreground">
+        {left.map(({ plateId, name, each }) => (
+          <li key={`${plateId} ${each.wall.id}`}>
+            {name}, {wallText(each, t)} : {reasonText(each.reason, t)}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+const minutesOf = (seconds: number) => Math.max(1, Math.round(seconds / 60))
+
+function Planned({ measure }: { measure: Measure }) {
+  const { t } = useTranslation("measure")
+  const { forecast, context, start } = measure
+  const { programs } = forecast
+  const reports = useMemo(() => reportOf(forecast.world, false), [forecast])
+  const clamps = useMemo(() => clampsOver(context.plates), [context])
+  const seconds = measureSeconds(programs, context.kit.probing?.pace)
+  return (
+    <StageCard
+      title={t("title")}
+      description={
+        programs.length
+          ? t("before.summary", {
+              programs: programs.length,
+              contacts: contactCount(programs),
+              duration:
+                seconds === null
+                  ? t("noDuration")
+                  : t("minutes", { minutes: minutesOf(seconds) }),
+            })
+          : t("before.unreachable")
+      }
+    >
+      <MeasureMap world={start} programs={programs} />
+      {programs.length > 0 && (
+        <>
+          <p>{t("before.approval")}</p>
+          <p>{t("before.probe")}</p>
+        </>
+      )}
+      {start.disputes.map(({ plates, names: [one, two] }) => (
+        <Alert key={plates.join(" ")} variant="warning">
+          <CircleAlert />
+          <AlertDescription>
+            {t("before.overlap", { one, two })}
+          </AlertDescription>
+        </Alert>
+      ))}
+      <Alert variant="warning">
+        <CircleAlert />
+        <AlertDescription>{t("before.screws")}</AlertDescription>
+      </Alert>
+      {clamps.length > 0 && (
+        <ItemGroup aria-label={t("before.clamps")}>
+          {clamps.map(({ plateId, fixtureId, name, pieces }) => (
+            <Item key={`${plateId} ${fixtureId}`} size="xs" role="listitem">
+              <ItemContent>
+                <ItemTitle>{name}</ItemTitle>
+                <ItemDescription>
+                  {pieces.length
+                    ? t("before.clampHolds", { pieces: pieces.join(", ") })
+                    : t("before.clampHoldsNone")}
+                </ItemDescription>
+              </ItemContent>
+            </Item>
+          ))}
+        </ItemGroup>
+      )}
+      <UnmeasuredList reports={reports} />
+      <div>
+        <CloseButton />
+      </div>
+    </StageCard>
+  )
+}
+
+/** How far each piece is: the edges touched of those it has, and its top. */
+function PieceProgress({ world }: { world: World }) {
+  const { t } = useTranslation("measure")
+  return (
+    <ItemGroup aria-label={t("before.pieces")}>
+      {world.pieces.map((piece) => {
+        const edges = touchedWalls(piece)
+        return (
+          <Item key={piece.plateId} size="xs" role="listitem">
+            <ItemContent>
+              <ItemTitle>{piece.name}</ItemTitle>
+              <ItemDescription>
+                {t("during.edges", edges)},{" "}
+                {t(piece.tops.length ? "during.top" : "during.noTop")}
+              </ItemDescription>
+            </ItemContent>
+          </Item>
+        )
+      })}
+    </ItemGroup>
+  )
+}
+
+/** The time now, kept up while something shows it, epoch ms. */
+function useNow() {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 5000)
+    return () => window.clearInterval(timer)
+  }, [])
+  return now
+}
+
+function Running({ measure }: { measure: Measure }) {
+  const { t } = useTranslation("measure")
+  const view = useJobView()
+  const now = useNow()
+  const { next, done, sent, forecast, context, startedAt } = measure
+  const job =
+    sent && view.kind !== "idle" && view.session?.measure === measure.id
+      ? view.job
+      : null
+  const { world, routines } = useMemo(
+    () =>
+      job ? progressOf(measure, job) : { world: measure.world, routines: 0 },
+    [measure, job]
+  )
+  const pace = context.kit.probing?.pace
+  const all = Math.max(forecast.programs.length, done.length + (next ? 1 : 0))
+  const count = next?.shots.length ?? 0
+  const total = measureSeconds(forecast.programs, pace)
+  const spent = measureSeconds(done, pace)
+  const elapsed = startedAt === null ? 0 : (now - startedAt) / 60_000
+  // What the programs left take, as they were foreseen, less the probings done since.
+  const left =
+    total === null || spent === null || !pace
+      ? null
+      : Math.max(
+          (count - routines) * pace.routine,
+          total - spent - routines * pace.routine
+        )
+  return (
+    <StageCard
+      title={
+        next
+          ? t("during.program", {
+              number: done.length + 1,
+              piece:
+                world.pieces.find(({ plateId }) => plateId === next.plate.id)
+                  ?.name ?? "",
+            })
+          : t("during.planning")
+      }
+      description={t("during.routines", { done: routines, count })}
+    >
+      <Progress
+        aria-label={t("title")}
+        value={(100 * (done.length + (count ? routines / count : 0))) / all}
+      />
+      <FieldDescription className="font-numeric">
+        {left === null
+          ? t("during.elapsed", { elapsed: Math.floor(elapsed) })
+          : t("during.time", {
+              elapsed: Math.floor(elapsed),
+              left: minutesOf(left),
+            })}
+      </FieldDescription>
+      <MeasureMap world={world} programs={next ? [next] : []} />
+      <PieceProgress world={world} />
+    </StageCard>
+  )
+}
+
+function PieceResult({ report }: { report: PieceReport }) {
+  const { t } = useTranslation("measure")
+  return (
+    <div className="flex flex-col gap-2">
+      <h3>{report.name}</h3>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 [&_dd]:text-right [&_dd]:font-numeric [&_dt]:text-muted-foreground">
+        {pieceFacts(report, t).map(({ label, value }) => (
+          <div key={label} className="contents">
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {pieceNotes(report, t).map((note) => (
+        <FieldDescription key={note}>{note}</FieldDescription>
+      ))}
+    </div>
+  )
+}
+
+function Ended({ measure }: { measure: Measure }) {
+  const { t } = useTranslation("measure")
+  const workspace = useWorkspaceStore()
+  const plates = useWorkspace((state) => state.plates)
+  const { status, stop, world, id, applied } = measure
+  const stopped = status === "stopped"
+  const reports = useMemo(() => reportOf(world, stopped), [world, stopped])
+  const same = useMemo(
+    () => placementKey(plates) === measure.key,
+    [plates, measure.key]
+  )
+  const touched = stop && !["user", "changed", "refused"].includes(stop.code)
+  const applyReason = () => {
+    if (applied) return t("after.applied")
+    if (!reports.some(applies)) return t("after.nothing")
+    return same ? null : t("after.changedSince")
+  }
+  const apply = () => {
+    const command = applyMeasure(reports, plates)
+    if (!command || !workspace.dispatch(command).ok) return
+    changeMeasure(id, (current) => ({ ...current, applied: true }))
+  }
+  return (
+    <StageCard title={t(stopped ? "after.stopped" : "after.finished")}>
+      {stop && (
+        <Alert variant="destructive">
+          <CircleAlert />
+          <AlertTitle>{stopText(stop, t)}</AlertTitle>
+          <AlertDescription>
+            {t("after.kept")} {touched && t("after.checkProbe")}
+          </AlertDescription>
+        </Alert>
+      )}
+      <MeasureMap world={world} programs={[]} />
+      {reports.map((report) => (
+        <PieceResult key={report.plateId} report={report} />
+      ))}
+      <UnmeasuredList reports={reports} />
+      <div className="flex flex-wrap gap-2">
+        <ReasonButton
+          label={t("after.apply")}
+          reason={applyReason()}
+          size="sm"
+          onClick={apply}
+        >
+          <Check data-icon="inline-start" />
+          {t("after.apply")}
+        </ReasonButton>
+        <Button variant="outline" size="sm" onClick={openMeasure}>
+          <RotateCcw data-icon="inline-start" />
+          {t("again")}
+        </Button>
+        <CloseButton />
+      </div>
+    </StageCard>
+  )
+}

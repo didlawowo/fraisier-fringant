@@ -4,6 +4,7 @@ import { enDevice } from "./device"
 import { enFusion360 } from "./fusion360"
 import { enGlossary } from "./glossary"
 import { enJob } from "./job"
+import { enMeasure } from "./measure"
 import { enMenu } from "./menu"
 import { enModels } from "./models"
 import { enPcb } from "./pcb"
@@ -37,6 +38,7 @@ export const enResources = {
   viewer: enViewer,
   glossary: enGlossary,
   designRules: enDesignRules,
+  measure: enMeasure,
 }
 
 export type UiResources = typeof enResources

@@ -66,7 +66,8 @@ export function ProbedStockPlacer() {
     if (!result.ok) toast.error(result.error)
   }, [view, workspace, host, connection])
   const pending =
-    view.kind !== "idle" && view.session?.supervised
+    // A bed measure's stock is a part of the piece at times: the measure itself applies.
+    view.kind !== "idle" && (view.session?.supervised || view.session?.measure)
       ? []
       : pendingProbedCorners(view, placed)
   useEffect(() => {

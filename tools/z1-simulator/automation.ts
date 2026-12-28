@@ -428,8 +428,8 @@ function sensed(
   }
   /** The side found along an axis: out over it from the start and down, or straight from it. */
   const side = (axis: 0 | 1, away: number, towards: number) => {
-    const at = (value: number, z: number): Xyz =>
-      axis === 0 ? [value, sy, z] : [sx, value, z]
+    const at = (along: number, z: number): Xyz =>
+      axis === 0 ? [along, sy, z] : [sx, along, z]
     const start = axis === 0 ? sx : sy
     const from = start + away
     if (away) {

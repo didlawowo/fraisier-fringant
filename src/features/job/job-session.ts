@@ -25,6 +25,8 @@ export type JobSession = {
     calibration?: ProbeProposal["calibration"]
   }
   readonly discovery?: BedDiscovery
+  /** The bed measure whose program this is (`measureStore`): its contacts are read there. */
+  readonly measure?: string
   readonly surveySource?: "controller" | "simulator" | "unknown"
   readonly runId: string
   readonly plate: Plate
