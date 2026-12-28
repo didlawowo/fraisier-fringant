@@ -1,0 +1,23 @@
+views {
+  dynamic view flux-palpage-coin {
+    title 'Séquence : palper un coin et recaler la matière'
+    variant sequence
+    app.page.travail -[appel]-> app.page.domaine.compilation 'programme du palpage'
+    app.page.travail -[appel]-> app.page.domaine.risques 'la sonde évite-t-elle pièces et brides ?'
+    alt {
+      when 'erreur de trajet' {
+        utilisateur <- app.page.travail 'Lancer refusé, avec la raison'
+      }
+      else 'trajet accepté' {
+        utilisateur -[appel]-> app.page.travail 'Lancer'
+        app.page.travail -[appel]-> app.machine 'envoie et lance' { navigateTo flux-lancement }
+        app.machine -[appel]-> z1 'mesure la hauteur de sonde, puis palpe'
+        app.machine <- z1 'contacts : dessus et deux côtés'
+        app.page.travail <- app.machine 'mesures et fin du travail'
+        opt 'terminé et coin complet' {
+          app.page.travail -[donnees]-> app.page.etat 'position du coin et épaisseur'
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,323 @@
+model {
+  utilisateur = actor 'Utilisateur' {
+    description 'Prépare le plateau, palpe et usine'
+  }
+  agent = actor 'Agent IA local' {
+    description 'Client MCP facultatif : propose une photo ou un palpage, ne lance jamais rien'
+    metadata { source 'docs/supervised-probing.md' }
+  }
+
+  app = system 'OpenSpindle' {
+    description 'Application de bureau Electron qui prépare et lance les usinages'
+
+    page = webapp 'Interface' {
+      technology 'React, TanStack, Three.js'
+      description 'Tout ce que l’utilisateur voit ; prépare, compile et suit le travail'
+      metadata { source 'src/routes' }
+
+      preparer = component 'Préparer' {
+        description 'Matières, brides, opérations et palpages placés sur le plateau 3D'
+        metadata { source 'src/features/prepare' }
+      }
+      photo = component 'Photo du plateau' {
+        description 'Déplace le plateau, prend les photos et montre ce qu’elles proposent'
+        metadata { source 'src/features/bed-photo/use-photograph-bed.ts' }
+      }
+      travail = component 'Travail' {
+        description 'Contrôles, lancement, suivi et résultats ; sert au palpage comme à l’usinage'
+        metadata { source 'src/features/job' }
+      }
+      etat = component 'État du projet' {
+        description 'Une seule porte de modification, avec annuler et rétablir ; la photo n’en fait pas partie'
+        metadata { source 'src/app/workspace/store.ts' }
+      }
+      lien = component 'Lien avec l’app' {
+        description 'Appels typés vers le processus principal et le processus machine'
+        metadata { source 'src/platform' }
+      }
+      mesurer = component 'Mesurer le plateau' {
+        #prevu
+        description 'Palperait toutes les pièces en un clic et rassemblerait leurs cotes'
+      }
+
+      domaine = component 'Règles métier' {
+        description 'Calculs purs, sans écran ni machine'
+        metadata { source 'src/domain' }
+
+        espace = component 'Projet et plaques' {
+          description 'Plaques, matières, brides, outils et commandes de modification'
+          metadata { source 'src/domain/workspace/workspace.ts' }
+        }
+        reconnaissance = component 'Reconnaissance photo' {
+          description 'Assemble les photos, trouve plaques, brides et ouvertures probables'
+          metadata { source 'src/domain/fixtures/bed-objects.ts, bed-pieces.ts, clamp-matching.ts' }
+        }
+        palpage = component 'Palpage' {
+          description 'Un programme par opération : coin, perçage, bossage, contour, grille ou hauteur'
+          metadata { source 'src/domain/probing/strategies.ts' }
+        }
+        risques = component 'Trajet de sonde' {
+          description 'Contrôle les coins extérieurs et bossages partant d’un repère, contre ce qui est placé dans le projet'
+          metadata { source 'src/domain/probing/tasks/origin/reach.ts' }
+        }
+        compilation = component 'Compilation' {
+          description 'Réunit les opérations d’une plaque en un seul programme'
+          metadata { source 'src/domain/compile/compile.ts' }
+        }
+        plan = component 'Plan et suivi' {
+          description 'Calcule le mouvement, la durée, l’aperçu et la position dans le programme'
+          metadata { source 'src/domain/motion, src/domain/tracking' }
+        }
+        kit = component 'Description de la Z1' {
+          description 'Plateau, brides, caméra, capteur de hauteur et cycles de palpage'
+          metadata { source 'src/domain/fixtures/makera-z1' }
+        }
+        scan = component 'Primitives de relevé complet' {
+          description 'Parcours et géométrie du relevé ; utilisés par les outils seulement, pas par l’interface'
+          metadata { source 'src/domain/probing/tasks/scan' }
+        }
+      }
+    }
+
+    principal = container 'Processus principal' {
+      technology 'Electron, Node.js'
+      description 'Fenêtre, menus, fichiers et services de l’ordinateur'
+      metadata { source 'electron/main/index.ts' }
+
+      pont = component 'Pont vers la page' {
+        description 'Répond aux appels typés de la page'
+        metadata { source 'electron/main/rpc' }
+      }
+      hote = component 'Hôte de la machine' {
+        description 'Démarre et relance le processus machine ; porte l’arrêt du menu'
+        metadata { source 'electron/main/machine/machine-host.ts' }
+      }
+      fichiers = component 'Projets et fichiers' {
+        description 'Ouvre et enregistre les fichiers choisis'
+        metadata { source 'electron/main/services/file-service.ts' }
+      }
+      stockage = component 'Bibliothèques' {
+        description 'Range outils, matières, montages et modèles 3D'
+        metadata { source 'electron/main/services/storage-service.ts, model-service.ts' }
+      }
+      simulateur = component 'Z1 simulée' {
+        description 'Imite la machine sur cet ordinateur, avec ses contacts'
+        metadata { source 'electron/main/simulator/simulator-service.ts, tools/z1-simulator/server.ts' }
+      }
+      fusion = component 'Liaison Fusion' {
+        description 'Appairage et réception des programmes'
+        metadata { source 'electron/main/services/fusion-service.ts' }
+      }
+      pcb = component 'Circuits imprimés' {
+        description 'Lance la conversion Gerber en programme'
+        metadata { source 'electron/main/pcb' }
+      }
+      revue = component 'Demandes de palpage' {
+        description 'Échange des demandes avec l’agent ; éteint par défaut'
+        metadata { source 'electron/main/probe-files.ts' }
+      }
+      diagnostic = component 'Journal, erreurs et mises à jour' {
+        description 'Écrit le journal, propose l’envoi des erreurs et installe les versions'
+        metadata { source 'electron/main/diagnostics, electron/main/updates.ts' }
+      }
+    }
+
+    machine = container 'Processus machine' {
+      technology 'Processus utilitaire Electron'
+      description 'Seul à parler à la machine ; reste réactif si la page se fige'
+      metadata { source 'electron/machine/index.ts' }
+
+      passerelle = component 'Passerelle' {
+        description 'Une entrée pour la page, une autre pour le menu'
+        metadata { source 'src/machine/core/gateway.ts' }
+      }
+      controleur = component 'Contrôleur' {
+        description 'Une action à la fois ; Arrêter passe devant tout'
+        metadata { source 'src/machine/core/controller.ts' }
+      }
+      admission = component 'Autorisations' {
+        description 'Dit ce qui est permis maintenant, et pourquoi sinon'
+        metadata { source 'src/machine/core/admission.ts' }
+      }
+      lancement = component 'Lancement' {
+        description 'Envoie, relit puis lance le programme, sans jamais réessayer seul'
+        metadata { source 'src/machine/core/operations/job-runner.ts' }
+      }
+      suivi = component 'Fin et mesures' {
+        description 'Suit l’exécution, recueille les contacts et reconnaît la fin'
+        metadata { source 'src/machine/firmware/makera/completion.ts, measurements.ts' }
+      }
+      session = component 'Session' {
+        description 'Une connexion, son état chaque seconde et la détection de coupure'
+        metadata { source 'src/machine/core/session.ts' }
+      }
+      firmware = component 'Langage Makera' {
+        description 'Traduit commandes, états et transferts ; vérifie le programme'
+        metadata { source 'src/machine/firmware/makera/adapter.ts' }
+      }
+      preparation = component 'Préparation du programme' {
+        technology 'Thread Node.js'
+        description 'Vérifie les longs programmes sans retarder Arrêter'
+        metadata { source 'electron/machine/program-worker.ts' }
+      }
+    }
+
+    donnees = storage 'Dossier de données' {
+      technology 'Fichiers JSON et binaires'
+      description 'Données de l’app sur cet ordinateur'
+      metadata { source 'electron/main/services/storage-service.ts' }
+
+      bibliotheque = dataset 'Outils et matières' {
+        description 'storage/library.json ; conservé jusqu’à suppression'
+        metadata { source 'src/persistence/library-document.ts' }
+      }
+      montages = dataset 'Montages et repères' {
+        description 'storage/fixtures.json ; conservé jusqu’à suppression'
+        metadata { source 'src/persistence/fixture-document.ts' }
+      }
+      modeles = dataset 'Modèles 3D' {
+        description 'models/<identifiant> ; un dossier par modèle'
+        metadata { source 'electron/main/services/model-service.ts' }
+      }
+      sauvegardes = dataset 'Sauvegardes' {
+        description 'backups ; dix par bibliothèque, avant une action destructive'
+        metadata { source 'electron/main/services/storage-service.ts' }
+      }
+      reglages = dataset 'Réglages' {
+        description 'Langue, simulateur, circuits et liaison Fusion chiffrée'
+        metadata { source 'electron/main/index.ts' }
+      }
+      journal = dataset 'Journal' {
+        description 'logs ; fichier courant et fichier précédent'
+        metadata { source 'electron/main/diagnostics/log.ts' }
+      }
+    }
+
+    outils = container 'Outils de relevé' {
+      technology 'Node.js, MCP en ligne de commande'
+      description 'Lancés à part, hors de l’application installée'
+      metadata { source 'tools/z1-simulator/scan' }
+
+      exploration = component 'Relevé simulé complet' {
+        description 'Choisit chaque point après le précédent, trouve pièces et ouvertures ; jamais relié à une vraie machine'
+        metadata { source 'tools/z1-simulator/scan/exploration.ts, session.ts, mcp.ts' }
+      }
+      reconstruction = component 'Reconstruction 3D' {
+        description 'Transforme les contacts simulés en pièces et en modèle 3D'
+        metadata { source 'tools/z1-simulator/scan/reconstruct.ts, refine.ts' }
+      }
+      supervise = component 'Demandes supervisées' {
+        description 'Demande une photo ou les quatre coins d’une seule pièce rectangulaire'
+        metadata { source 'tools/z1-simulator/scan/supervised.ts, scan-bed.ts' }
+      }
+    }
+  }
+
+  z1 = device 'Makera Z1' {
+    description 'Machine, caméra et sonde 3D'
+    metadata { source 'src/machine/firmware/makera' }
+  }
+  projet = storage 'Fichier de projet' {
+    technology 'STEP-NC, .stpnc'
+    description 'Plaques, matières, brides, outils, relevés et modèles ; sans la photo du plateau'
+    metadata { source 'src/formats/project/document.ts' }
+  }
+  echange = storage 'Dossier d’échange privé' {
+    description 'Demandes et résultats du palpage supervisé, choisi pour une session'
+    metadata { source 'electron/main/probe-files.ts' }
+  }
+  fusion360 = external 'Fusion 360' {
+    description 'Envoie des programmes par son module OpenSpindle Bridge'
+    metadata { source 'electron/main/services/fusion-service.ts' }
+  }
+  pcb2gcode = external 'pcb2gcode' {
+    description 'Installé par l’utilisateur, sur son ordinateur'
+    metadata { source 'electron/main/pcb/runtime.mjs' }
+  }
+  sentry = external 'Sentry' {
+    description 'Reçoit les erreurs, selon le choix de l’utilisateur'
+    metadata { source 'electron/main/diagnostics/error-reports.ts' }
+  }
+  github = external 'GitHub Releases' {
+    description 'Versions publiées, pour les fabrications qui déclarent un dépôt'
+    metadata { source 'electron/main/updates.ts' }
+  }
+
+  // Utilisation
+  utilisateur -[appel]-> app.page.preparer 'prépare le plateau'
+  utilisateur -[appel]-> app.page.travail 'vérifie et lance'
+  agent -[appel]-> app.outils.supervise 'demande une revue'
+  agent -[appel]-> app.outils.exploration 'essaie en simulation'
+
+  // Dans la page
+  app.page.preparer -[appel]-> app.page.photo 'prend une photo'
+  app.page.preparer -[donnees]-> app.page.etat 'modifie le projet'
+  app.page.preparer -[prevu]-> app.page.mesurer 'mesurer tout le plateau'
+  app.page.mesurer -[prevu]-> app.page.domaine.palpage 'choisit tous les points'
+  app.page.mesurer -[prevu]-> app.page.travail 'lance les palpages'
+  app.page.mesurer -[prevu]-> app.page.domaine.scan 'reprend le parcours simulé'
+  app.page.photo -[appel]-> app.page.domaine.reconnaissance 'que voit-on ?'
+  app.page.photo -[donnees]-> app.page.etat 'ajoute les pièces retenues'
+  app.page.photo -[appel]-> app.page.lien 'déplace et photographie'
+  app.page.travail -[appel]-> app.page.domaine.plan 'aperçu et position'
+  app.page.travail -[donnees]-> app.page.etat 'recale la matière palpée'
+  app.page.travail -[appel]-> app.page.domaine.compilation 'demande le programme'
+  app.page.travail -[appel]-> app.page.domaine.risques 'la sonde passe-t-elle ?'
+  app.page.travail -[appel]-> app.page.lien 'vérifie, lance, arrête'
+  app.page.etat -[appel]-> app.page.domaine.espace 'applique la commande'
+  app.page.etat -[donnees]-> app.page.lien 'ouvre et enregistre'
+  app.page.domaine.compilation -[appel]-> app.page.domaine.espace 'lit la plaque'
+  app.page.domaine.compilation -[appel]-> app.page.domaine.palpage 'programme de palpage'
+  app.page.domaine.palpage -[appel]-> app.page.domaine.kit 'cycles disponibles'
+  app.page.domaine.risques -[appel]-> app.page.domaine.kit 'dimensions et limites'
+  app.page.domaine.risques -[appel]-> app.page.domaine.espace 'pièces et brides'
+  app.page.domaine.reconnaissance -[appel]-> app.page.domaine.kit 'caméra et forme des brides'
+  app.page.domaine.plan -[appel]-> app.page.domaine.compilation 'lit le programme'
+
+  // Entre processus
+  app.page.lien -[appel]-> app.principal.pont 'fichiers, réglages, services'
+  app.page.lien -[appel]-> app.machine.passerelle 'pilote la machine'
+  app.principal.hote -[appel]-> app.machine.passerelle 'arrêt depuis le menu'
+  app.principal.hote -[deploiement]-> app.machine 'démarre et relance'
+
+  // Processus principal
+  app.principal.pont -[donnees]-> app.principal.fichiers 'projets'
+  app.principal.pont -[donnees]-> app.principal.stockage 'bibliothèques'
+  app.principal.pont -[appel]-> app.principal.fusion 'programmes'
+  app.principal.pont -[appel]-> app.principal.pcb 'conversion'
+  app.principal.pont -[appel]-> app.principal.simulateur 'réglages'
+  app.principal.pont -[appel]-> app.principal.revue 'demandes'
+  app.principal.pont -[incident]-> app.principal.diagnostic 'erreurs de la page'
+  app.principal.fichiers -[donnees]-> projet 'lit et écrit'
+  app.principal.stockage -[donnees]-> app.donnees.bibliotheque 'lit et écrit'
+  app.principal.stockage -[donnees]-> app.donnees.montages 'lit et écrit'
+  app.principal.stockage -[donnees]-> app.donnees.modeles 'lit et écrit'
+  app.principal.stockage -[donnees]-> app.donnees.sauvegardes 'copie avant suppression'
+  app.principal.simulateur -[donnees]-> app.donnees.reglages 'réglages du simulateur'
+  app.principal.pcb -[donnees]-> app.donnees.reglages 'réglages des circuits'
+  app.principal.fusion -[donnees]-> app.donnees.reglages 'liaison chiffrée'
+  app.principal.diagnostic -[donnees]-> app.donnees.journal 'écrit'
+  app.principal.fusion -[appel]-> fusion360 'reçoit les programmes'
+  app.principal.pcb -[appel]-> pcb2gcode 'convertit'
+  app.principal.diagnostic -[incident]-> sentry 'erreurs autorisées'
+  app.principal.diagnostic -[appel]-> github 'nouvelle version ?'
+  app.principal.revue -[donnees]-> echange 'état, demandes, résultats'
+
+  // Processus machine
+  app.machine.passerelle -[appel]-> app.machine.controleur 'transmet'
+  app.machine.controleur -[appel]-> app.machine.admission 'est-ce permis ?'
+  app.machine.controleur -[appel]-> app.machine.preparation 'vérifie le programme'
+  app.machine.controleur -[appel]-> app.machine.lancement 'lance un travail'
+  app.machine.controleur -[appel]-> app.machine.session 'commandes et Arrêter'
+  app.machine.controleur -[appel]-> app.machine.suivi 'où en est-on ?'
+  app.machine.lancement -[appel]-> app.machine.session 'envoie et relit'
+  app.machine.preparation -[appel]-> app.machine.firmware 'règles de la machine'
+  app.machine.session -[appel]-> app.machine.firmware 'code et décode'
+  app.machine.session -[appel]-> z1 'TCP, une seule connexion'
+  app.machine.session -[appel]-> app.principal.simulateur 'même langage que la vraie'
+
+  // Outils à part
+  app.outils.exploration -[appel]-> app.page.domaine.scan 'géométrie et trajets'
+  app.outils.exploration -[donnees]-> app.outils.reconstruction 'contacts simulés'
+  app.outils.supervise -[donnees]-> echange 'dépose une demande'
+}

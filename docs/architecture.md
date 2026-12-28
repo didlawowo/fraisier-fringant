@@ -1,6 +1,6 @@
 # Architecture
 
-OpenSpindle is an Electron desktop app with a React renderer. This document covers the layers, what each one owns, and the patterns that tie them together. The workspace model has its own document: [workspace-model.md](workspace-model.md).
+OpenSpindle is an Electron desktop app with a React renderer. This document covers the layers, what each one owns, and the patterns that tie them together. The workspace model has its own document: [workspace-model.md](workspace-model.md). The diagrams of the processes, their parts and the main sequences are LikeC4 sources in [architecture/](architecture/), in French; a change that adds or alters a component, a flow, a store or an external dependency updates them.
 
 The renderer is served from the privileged `app://openspindle` scheme with a strict content security policy. The sandboxed preload only hands the page its MessagePorts: one to the main process, for every file, menu, storage and PCB request, and one to the machine process, for every machine request. Each request is a typed, validated RPC call (`src/platform/contract`). The renderer refuses to start outside the app.
 
