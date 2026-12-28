@@ -6,8 +6,10 @@
 import { readNcBlock } from "@/machine/contract"
 import type { NcWord } from "@/machine/contract"
 import type { Vec2 } from "../../../geometry/frame"
+import type { BossDescent } from "../../../probing/strategy"
 import { cornerInward } from "../../../probing/tasks/origin/params"
 import type {
+  Probe3dAxes,
   Probe3dCorner,
   Probe3dRoutine,
 } from "../../../probing/tasks/origin/params"
@@ -72,6 +74,30 @@ export function cornerDescents(
     [x - signX * distanceX, y],
     [x, y + signY * distanceY],
   ]
+}
+
+/**
+ * Where the firmware's Boss center comes down beside each side (ATCHandler's M480.10 since 1.1.13,
+ * as `Z1Firmware.originRoutine` runs it): out from its start by the axis's distance, towards minus,
+ * then back over the start and out as far towards plus. After X it stays over the middle it
+ * measured (`middleX`), and goes out in Y from there.
+ */
+export function bossDescents(
+  [x, y]: Vec2,
+  middleX: number,
+  axes: Probe3dAxes,
+  [distanceX, distanceY]: Vec2
+): readonly BossDescent[] {
+  const overX: Vec2 = [axes === "xy" ? middleX : x, y]
+  const inX = [-1, 1].map((sign): BossDescent => ({
+    from: [x, y],
+    descents: [[x + sign * distanceX, y], null],
+  }))
+  const inY = [-1, 1].map((sign): BossDescent => ({
+    from: overX,
+    descents: [null, [overX[0], y + sign * distanceY]],
+  }))
+  return [...(axes === "y" ? [] : inX), ...(axes === "x" ? [] : inY)]
 }
 
 type Words = readonly Pick<NcWord, "letter" | "value">[]

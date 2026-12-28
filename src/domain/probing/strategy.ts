@@ -19,7 +19,11 @@ import type { ProbeGrid, ProbeTouch } from "./preview"
 import type { ProbeProgram, ProbingSections } from "./probe"
 import type { GenericSpecs } from "./generic/specs"
 import type { GridSpecs } from "./tasks/grid/params"
-import type { OriginSpecs, Probe3dCorner } from "./tasks/origin/params"
+import type {
+  OriginSpecs,
+  Probe3dAxes,
+  Probe3dCorner,
+} from "./tasks/origin/params"
 import type { Vec2 } from "../geometry/frame"
 import type { OutlineSpecs } from "./tasks/outline/params"
 import type { TouchOffSpecs } from "./tasks/touch-off/params"
@@ -178,6 +182,12 @@ export type ProbingNc = {
   }
 }
 
+/** One side of a Boss center: where the probe goes out from, and where it comes down, by axis. */
+export type BossDescent = {
+  readonly from: Vec2
+  readonly descents: readonly [Vec2 | null, Vec2 | null]
+}
+
 /**
  * How a machine probes: which probes its firmware lets do which task and in which T number, the
  * NC generic methods are made of, the ranges they take on it, its firmware's own cycles, and how
@@ -210,6 +220,16 @@ export interface MachineProbing {
     corner: Probe3dCorner,
     distance: Vec2
   ) => readonly [Vec2, Vec2]
+  /**
+   * Where its firmware's Boss center comes down beside each of the boss's sides in turn, from where
+   * it starts, the boss's middle in X at that Y, the axes it centres and its distances in X and Y.
+   */
+  readonly bossDescents?: (
+    start: Vec2,
+    middleX: number,
+    axes: Probe3dAxes,
+    distance: Vec2
+  ) => readonly BossDescent[]
   /** Where any NC file probes, as the machine's firmware reads it: previews. */
   readonly readers: {
     grids: (program: GCodeProgram) => ProbeGrid<"probe" | "machine">[]

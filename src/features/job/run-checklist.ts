@@ -87,7 +87,7 @@ export type RunContext = {
    * bed cannot overlap. Null when the plate is clear of the others.
    */
   readonly stockConflict: string | null
-  /** What in the plate's Outside corners could break the probe (`plateReach`); none when clear. */
+  /** What in the plate's Outside corners and Boss centers could break the probe (`plateReach`); none when clear. */
   readonly probeReach: readonly OperationReach[]
 }
 
@@ -320,7 +320,7 @@ function firstHazard(
 }
 
 /**
- * The plate's Outside corners keep the probe off the pieces' edges and the other pieces: one the
+ * The plate's Outside corners and Boss centers keep the probe off the pieces' edges and the other pieces: one the
  * model already has hit something blocks Run, one only closer than the placement margin warns.
  */
 export const probeClear: RunCheckRow = {
