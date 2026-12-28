@@ -142,6 +142,18 @@ function liftLines(lines: readonly string[]): number[] {
   return lifts
 }
 
+/** Lines that travel in X or Y in machine coordinates: after one, work X and Y are not known. */
+function machineTravelLines(lines: readonly string[]): number[] {
+  return lines.flatMap((line, index) => {
+    if (!line.includes("53")) return []
+    const { words } = readNcBlock(line)
+    return words.some(({ letter, value }) => letter === "G" && value === 53) &&
+      words.some(({ letter }) => letter === "X" || letter === "Y")
+      ? [index + 1]
+      : []
+  })
+}
+
 /**
  * The lowest the part of a move over the region's footprint, widened by `margin`, reaches;
  * null when the move is not over it.
@@ -208,6 +220,9 @@ function* moveSubjects(
   }
   const lifts = liftLines(compiled.program.lines)
   let liftIndex = 0
+  const travels = machineTravelLines(compiled.program.lines)
+  let travelIndex = 0
+  let adrift = false
   // Where the program starts is the preview's assumption, not a position it moves to: like a
   // lift, it leaves the tool above everything until a move sets Z.
   let lifted = true
@@ -215,6 +230,13 @@ function* moveSubjects(
     while (liftIndex < lifts.length && lifts[liftIndex] < segment.line) {
       lifted = true
       liftIndex++
+    }
+    while (
+      travelIndex < travels.length &&
+      travels[travelIndex] < segment.line
+    ) {
+      adrift = true
+      travelIndex++
     }
     const [x0, y0] = segment.start
     const [x1, y1, z1] = segment.end
@@ -226,6 +248,9 @@ function* moveSubjects(
       z0 = region.top + CLEARANCE
     }
     const travel = Math.hypot(x1 - x0, y1 - y0)
+    // Down where a machine move left the tool: the preview has it somewhere else.
+    if (adrift && travel < EPSILON) continue
+    adrift = false
     // Straight up leaves through what the tool has cut: a retract cuts nothing.
     if (travel < EPSILON && z1 > z0) continue
     const lowest = lowestOver(

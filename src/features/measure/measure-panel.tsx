@@ -267,7 +267,7 @@ function PieceProgress({ world }: { world: World }) {
             <ItemContent>
               <ItemTitle>{piece.name}</ItemTitle>
               <ItemDescription>
-                {t("during.edges", edges)},{" "}
+                {t("during.edges", edges)}{" "}
                 {t(piece.tops.length ? "during.top" : "during.noTop")}
               </ItemDescription>
             </ItemContent>
