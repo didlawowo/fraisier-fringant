@@ -445,6 +445,7 @@ export const frPrepare: UiResources["prepare"] = {
     width: "Largeur",
     depth: "Profondeur",
     height: "Hauteur",
+    turn: "Rotation",
     dimensionAria: "{{dimension}} de la matière",
     materialColour: "Matière et couleur",
     materialField: "Type de matière",

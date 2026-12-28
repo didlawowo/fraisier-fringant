@@ -82,7 +82,9 @@ export const frMeasure: UiResources["measure"] = {
     burr: "Bavure probable : à X {{x}}, Y {{y}}, la sonde a touché {{off}} mm avant le bord. Ce contact n'est pas compté.",
     nick: "Entaille probable : à X {{x}}, Y {{y}}, la sonde a touché {{off}} mm après le bord. Ce contact n'est pas compté.",
     turnKept:
-      "Le brut du projet reste parallèle au plateau : la rotation de {{degrees}}° n'est pas reportée, ce qui décale ses coins de {{shift}} mm au plus.",
+      "La rotation de {{degrees}}° n'est pas reportée : il faut un troisième contact pour la confirmer. Les coins peuvent être décalés de {{shift}} mm.",
+    turnTaken:
+      "La pièce sera tournée de {{degrees}}° dans le projet. Les parcours d'usinage restent parallèles au plateau, soit jusqu'à {{shift}} mm d'écart aux coins.",
     skew: "Rotation pas connue : les dimensions peuvent être fausses de {{skew}} mm par degré de rotation.",
     thickness:
       "L'épaisseur reste à {{thickness}} mm comme saisie : le dessus a été trouvé à {{gap}} mm de la hauteur qu'elle donne.",

@@ -45,7 +45,7 @@ For each piece the panel shows its sizes, how far it was from where the project 
 - When nothing tells the turn, the panel says how far off the sizes may be per degree.
 - The height of the top above the bed is not the stock's thickness: a gap under the stock or a worn wasteboard changes it. The thickness stays as entered.
 
-**Apply to the project** moves each stock, with its design and work origin, and gives it the sizes and cut-outs found, in one step to undo. A stock stays square to the bed, so a measured turn is shown but not applied, with the shift that leaves at its corners.
+**Apply to the project** moves each stock, with its design and work origin, and gives it the sizes and cut-outs found, in one step to undo. A stock is turned as measured once a third touch agrees with the turn; before that the turn is shown but not applied, with the shift that leaves at its corners. Toolpaths stay square to the bed.
 
 ## On a simulated machine
 

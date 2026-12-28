@@ -112,7 +112,7 @@ export function pieceNotes(report: PieceReport, t: MeasureT): string[] {
   const notes: string[] = []
   if (top?.uneven)
     notes.push(t("after.uneven", { range: mm(top.highest - top.lowest) }))
-  const { turn, width, depth, skew, burrs } = estimate
+  const { turn, turnConfirmed, width, depth, skew, burrs } = estimate
   for (const { wall, reading, off } of burrs) {
     const [x, y] =
       wall.axis === 0
@@ -133,7 +133,10 @@ export function pieceNotes(report: PieceReport, t: MeasureT): string[] {
     const shift = half * Math.abs(Math.sin((turn * Math.PI) / 180))
     if (shift >= 0.01)
       notes.push(
-        t("after.turnKept", { degrees: turn.toFixed(2), shift: mm(shift) })
+        t(turnConfirmed ? "after.turnTaken" : "after.turnKept", {
+          degrees: turn.toFixed(2),
+          shift: mm(shift),
+        })
       )
   }
   if (top)

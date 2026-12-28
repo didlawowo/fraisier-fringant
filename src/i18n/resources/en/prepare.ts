@@ -434,6 +434,7 @@ export const enPrepare = {
     width: "Width",
     depth: "Depth",
     height: "Height",
+    turn: "Turn",
     dimensionAria: "Stock {{dimension}}",
     materialColour: "Material and colour",
     materialField: "Stock material",

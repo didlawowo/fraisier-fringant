@@ -105,6 +105,7 @@ export function toViewerPlate(
     toolpathBounds: toolpath.ok ? toolpath.bounds : null,
     stock: plate.setup.stock,
     stockAnchor: plate.setup.stockAnchor,
+    stockTurn: plate.setup.stockTurn,
     workOrigin: plate.setup.workOrigin,
     storedAnchors: bedAnchors(anchors ?? undefined).map((anchor) => ({
       ...anchor,

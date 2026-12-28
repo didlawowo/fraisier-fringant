@@ -79,7 +79,9 @@ export const enMeasure = {
     burr: "Likely a burr: at X {{x}}, Y {{y}}, the probe touched {{off}} mm before the edge. That contact is not counted.",
     nick: "Likely a nick: at X {{x}}, Y {{y}}, the probe touched {{off}} mm past the edge. That contact is not counted.",
     turnKept:
-      "The project's stock stays square to the bed: the turn of {{degrees}}° is not carried over, which shifts its corners by up to {{shift}} mm.",
+      "The turn of {{degrees}}° is not carried over: it takes a third contact to confirm it. The corners may be off by {{shift}} mm.",
+    turnTaken:
+      "The piece will be turned {{degrees}}° in the project. Toolpaths stay square to the bed, up to {{shift}} mm off at the corners.",
     skew: "Turn not known: the sizes may be off by {{skew}} mm for each degree the piece is turned.",
     thickness:
       "The thickness stays at {{thickness}} mm as entered: the top was found {{gap}} mm from where that puts it.",

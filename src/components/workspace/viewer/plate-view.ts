@@ -370,6 +370,7 @@ function stockObjects(plate: ViewerPlate): THREE.Object3D[] {
     sides,
   ])
   block.position.set(...boundsCenter(bounds))
+  block.rotation.z = THREE.MathUtils.degToRad(plate.stockTurn ?? 0)
   const edges = new THREE.LineSegments(
     stockEdges(geometry, top.color, body.color),
     new THREE.LineBasicMaterial({
@@ -379,6 +380,7 @@ function stockObjects(plate: ViewerPlate): THREE.Object3D[] {
     })
   )
   edges.position.copy(block.position)
+  edges.rotation.copy(block.rotation)
   return [block, edges]
 }
 

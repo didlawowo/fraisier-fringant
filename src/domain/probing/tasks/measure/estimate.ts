@@ -17,6 +17,8 @@ export type Estimate = {
   readonly placed: readonly [x: boolean, y: boolean]
   /** Its turn on the bed, degrees counterclockwise; null when nothing tells it. */
   readonly turn: number | null
+  /** Whether a touch beyond the two that give the turn agrees with it. */
+  readonly turnConfirmed: boolean
   readonly width: Size
   readonly depth: Size
   readonly cutouts: readonly (StockRectangle & {
@@ -117,6 +119,7 @@ export function estimateOf(piece: Piece, radius: number): Estimate {
       toMicrometre(centre[1] - depth / 2),
     ],
     placed: [read(left) || read(right), read(front) || read(back)],
+    turnConfirmed: turn.measured && turn.confirmed,
     turn: turn.measured ? (Math.atan(turn.slope) * 180) / Math.PI : null,
     width: { value: toMicrometre(width), measured: read(left) && read(right) },
     depth: { value: toMicrometre(depth), measured: read(front) && read(back) },

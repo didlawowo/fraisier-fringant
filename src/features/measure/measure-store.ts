@@ -124,6 +124,7 @@ export const placementKey = (plates: readonly Plate[]) =>
       id,
       setup.stock,
       setup.stockAnchor,
+      setup.stockTurn,
       setup.deviceId,
       setup.anchors?.anchors.map((anchor) => anchor.machinePosition),
       setup.fixtures.map((fixture) => [

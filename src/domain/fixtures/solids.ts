@@ -70,7 +70,7 @@ export function fixtureSolids(fixtures: readonly FixtureInstance[]): Solid[] {
  */
 export function restingOn(
   solids: readonly Solid[],
-  stocks: readonly Pick<Solid, "min" | "max">[]
+  stocks: readonly Pick<Solid, "min" | "max" | "footprint">[]
 ): Solid[] {
   const lifts = new Map<string, number>()
   for (const solid of solids)
