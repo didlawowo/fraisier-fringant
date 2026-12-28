@@ -8,7 +8,7 @@ Firmware, network bridge and bench tool of the ESP32 that presses the Makera Z1'
 
 ## Commands
 
-Prerequisites: PlatformIO (`uv tool install platformio`), esptool, uv, go-task. `PORT` is a local port (`/dev/cu.usbserial-0001` by default) or the bridge (`socket://<pi-host>:2230`).
+Prerequisites: PlatformIO (`uv tool install platformio`), esptool, uv, go-task. `PORT` is a local port (`/dev/cu.usbserial-0001` by default) or the bridge (`socket://<pi-host>:2230`). `<pi-host>` is the Pi's network name: `makera.local` for the Pi beside this project's Z1.
 
 ```
 task atc:build                                   # compile the firmware

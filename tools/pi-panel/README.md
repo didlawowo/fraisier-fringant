@@ -47,6 +47,8 @@ Without `--name` the relay does not announce itself on the network. OpenSpindle 
 
 ## Install on the Pi
 
+In the commands below, `<pi-host>` is the Pi's network name: `makera.local` for the Pi beside this project's Z1.
+
 These steps need root on the Pi, and the screen itself first: its overlay and checks are in docs/panel.md, "Installing the 4-inch screen on the Pi".
 
 1. Stop the earlier bridge if it runs: `sudo systemctl disable --now z1-usb-pont.service`
