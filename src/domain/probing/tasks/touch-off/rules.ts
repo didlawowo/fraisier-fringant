@@ -150,7 +150,7 @@ const zHeightBeforeAutoLevel: StageRule<"operation"> = {
 
 /**
  * Whether a touch-off from the probe position follows a routine that leaves the probe over an edge
- * or an opening: the corner or the pocket's centre it found. A boss's centre is on its top.
+ * or an opening, the corner or the pocket's centre it found, with the same probe still held. A boss's centre is on its top.
  */
 function touchesFoundEdge({ operation, plate }: OperationRuleSubject) {
   const { source } = operation
@@ -167,6 +167,7 @@ function touchesFoundEdge({ operation, plate }: OperationRuleSubject) {
   return (
     before?.kind === "probing" &&
     before.task === "origin" &&
+    before.probe === source.probe &&
     before.params.routine !== "boss-center"
   )
 }

@@ -120,17 +120,17 @@ Otherwise the Z surface warns that a later probe grid may start elsewhere (`touc
 
 Errors block Run; warnings inform. What stops the NC from being generated is the operation's error (`probing-invalid`, or `probing-probe` for the probe); the rest are rules in the [rule list](workspace-model.md#rules).
 
-| Check                                                                                                                     | Id                            | Severity |
-| ------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | -------- |
-| A setting the way it touches reads is missing or out of range                                                             | `probing-invalid`             | error    |
-| Stored anchor: no anchor snapshot for the plate's device, or the anchor is gone                                           | `probing-invalid`             | error    |
-| An anchored touch point leaves the ±10,000 mm coordinate range                                                            | `probing-invalid`             | error    |
-| T0 or T9999 holds no probe the strategy runs with ([probing](probing.md#checks))                                          | `probing-probe`               | error    |
-| The plate holds the factory-default anchors                                                                               | `touch-off/factory-anchors`   | warning  |
-| The plate has no stock size to check the touch point against                                                              | `touch-off/stock-unspecified` | warning  |
-| An anchored touch point, placed on the bed as the 3D view shows it, is off the stock                                      | `touch-off/outside-stock`     | warning  |
-| From the probe position, right after a corner or pocket routine, which leaves the probe over the edge or opening it found | `touch-off/on-found-edge`     | error    |
-| A later probe grid may start elsewhere (see above)                                                                        | `touch-off/before-grid`       | warning  |
+| Check                                                                                                                                         | Id                            | Severity |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | -------- |
+| A setting the way it touches reads is missing or out of range                                                                                 | `probing-invalid`             | error    |
+| Stored anchor: no anchor snapshot for the plate's device, or the anchor is gone                                                               | `probing-invalid`             | error    |
+| An anchored touch point leaves the ±10,000 mm coordinate range                                                                                | `probing-invalid`             | error    |
+| T0 or T9999 holds no probe the strategy runs with ([probing](probing.md#checks))                                                              | `probing-probe`               | error    |
+| The plate holds the factory-default anchors                                                                                                   | `touch-off/factory-anchors`   | warning  |
+| The plate has no stock size to check the touch point against                                                                                  | `touch-off/stock-unspecified` | warning  |
+| An anchored touch point, placed on the bed as the 3D view shows it, is off the stock                                                          | `touch-off/outside-stock`     | warning  |
+| From the probe position, right after a corner or pocket routine with the same probe, which leaves the probe over the edge or opening it found | `touch-off/on-found-edge`     | error    |
+| A later probe grid may start elsewhere (see above)                                                                                            | `touch-off/before-grid`       | warning  |
 
 Before Run, an anchored touch point needs anchors read from the connected machine, exactly like an anchored height map (`probing/anchors-…`).
 
