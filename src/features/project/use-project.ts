@@ -5,6 +5,7 @@ import { useFixtureLibraryStore } from "@/app/fixtures/fixture-context"
 import { profilePlacement } from "@/app/fixtures/fixture-library-store"
 import { useWorkspaceStore } from "@/app/workspace/workspace-context"
 import type { WorkspaceStore } from "@/app/workspace/store"
+import type { BedPicture } from "@/domain/fixtures/bed-photo"
 import { libraryOf, openInLibrary } from "@/domain/workspace/library"
 import { plural } from "@/domain/primitives"
 import { projectWorkspace } from "@/formats/project/document"
@@ -108,6 +109,18 @@ function missingModelsNote(missing: number): string | null {
   return `${missing} fixture models are not in your Models library, so the project does not include them.`
 }
 
+/** The bed's photo as the project saves it; without it, said so, when it cannot be written. */
+async function savedBedPhoto(picture: BedPicture | null) {
+  if (!picture) return undefined
+  try {
+    return await encodeBedPhoto(picture)
+  } catch (error) {
+    log.error("Writing the project's bed photo failed", error)
+    toast.error(i18n.t("shell:project.photoNotSaved"))
+    return undefined
+  }
+}
+
 /** Saves the workspace as a project file; resolves to whether it was written. */
 export function useSaveProject() {
   const host = useHost()
@@ -118,7 +131,7 @@ export function useSaveProject() {
     mutationFn: async () => {
       const state = workspace.state
       const picture = currentBedPicture()
-      const photo = picture ? await encodeBedPhoto(picture) : undefined
+      const photo = await savedBedPhoto(picture)
       const { contents, missing } = await encodeWorkspace(state, host, photo)
       const result = await host.files.save({
         kind: "project",
