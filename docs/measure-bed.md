@@ -22,7 +22,7 @@ An overlap beyond those errors means that one of the pieces has a cut-out the pr
 
 ## The programs
 
-A program is fixed once it starts, while a piece's edges are only known to a few millimetres until they are touched. So a measure is a chain of short programs, at most twelve, each of one plate, planned from what the ones before it found. The click approves the whole chain. Every program still goes through the run checklist, [Probe reach](3d-probing.md#probe-reach), the transfer and its read-back like any other. The first program measures the probe on the tool sensor, and the next ones keep it in the spindle.
+A program is fixed once it starts, while a piece's edges are only known to a few millimetres until they are touched. So a measure is a chain of short programs, at most twelve, each of one plate and at most two routines, planned from what the ones before it found. The click approves the whole chain. Every program still goes through the run checklist, [Probe reach](3d-probing.md#probe-reach), the transfer and its read-back like any other. The first program measures the probe on the tool sensor, and the next ones keep it in the spindle. They are kept that short because a Z1 was seen to stop reading a longer one partway.
 
 Each program is made of the firmware's own routines ([3d-probing.md](3d-probing.md)), which report their contacts. The planner keeps at least 1 mm of void, 3 mm where it can, beyond these errors:
 
