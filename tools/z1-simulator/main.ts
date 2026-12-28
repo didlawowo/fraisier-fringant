@@ -77,7 +77,7 @@ if (values.help) {
   --stall-after <ms>       stop answering status this long after a connection
   --truth <file>           write what the machine truly does at each status query (JSON lines)
   --scene <file>           JSON boxes truly on the bed, which the 3D probe meets instead of
-                           the plate the app sends (docs/scan-replay.md)
+                           the plate the app sends (docs/measure-bed.md)
 Keyboard: s = stall/unstall status, h = halt, e = press/release the E-stop, q = quit`)
   process.exit(0)
 }

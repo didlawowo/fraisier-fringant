@@ -1,0 +1,63 @@
+# Measuring the bed
+
+**Measure the bed**, on the Prepare toolbar, finds every piece of stock on the bed with the 3D probe: where it is, how it is turned, its width and depth, its cut-outs and how high its top stands. The pieces, clamps and other fixtures only need placing roughly, as the bed photo does. OpenSpindle chooses the points to touch, and one click on **Measure the bed** on the Job tab, where Run usually is, runs them all. No value is typed.
+
+## Before the start
+
+The Job tab lists what must be settled first:
+
+- A clamp whose place comes only from the photo is compared with the bed and confirmed there.
+- A clamp with no screw hole of the bed under its slot cannot be where the project has it, and is moved on Prepare.
+- The library needs a 3D probe with a ball and a known shape, the machine's anchors must have been read, and the plates must be set up for one machine.
+
+Then **Ready to measure** draws the points on a map of the bed and gives the number of programs, the contacts, the estimated duration, and the edges that cannot be touched, each with its reason. The first contacts may leave more or less to do, so these are forecasts.
+
+Only the tool sensor and what the project holds are avoided. **A screw, a cable or anything else on the bed that is not in the project can break the probe.** Clamps are never probed. They are taken to be at least as large and as high as their model, so a clamp that is larger or higher than it needs a model of its own.
+
+### Pieces that touch in the project
+
+Pieces placed from a photo may overlap by a few millimetres, and a piece may lodge in another's cut-out. Stocks that touch block other runs but not a measure: it cuts nothing, and it takes each piece to be up to 4.5 mm from where the project has it. An edge facing another piece too closely for the probe to come down between them is not measured.
+
+An overlap beyond those errors means that one of the pieces has a cut-out the project does not hold. The panel names the two pieces. Only outside corners away from the overlap are then touched, each from within 30 mm of the corner, and the rest is not measured until the cut-out is drawn on Prepare. A missing cut-out that overlaps no piece cannot be told from solid stock.
+
+## The programs
+
+A program is fixed once it starts, while a piece's edges are only known to a few millimetres until they are touched. So a measure is a chain of short programs, at most twelve, each of one plate, planned from what the ones before it found. The click approves the whole chain. Every program still goes through the run checklist, [Probe reach](3d-probing.md#probe-reach), the transfer and its read-back like any other. The first program measures the probe on the tool sensor, and the next ones keep it in the spindle.
+
+Each program is made of the firmware's own routines ([3d-probing.md](3d-probing.md)), which report their contacts. The planner keeps at least 1 mm of void, 3 mm where it can, beyond these errors:
+
+| What                              | How far off it may be                        |
+| --------------------------------- | -------------------------------------------- |
+| An edge never touched             | 4.5 mm                                       |
+| A touched edge                    | 0.3 mm, more away from the touch             |
+| The turn of a piece               | 2° until two touches of an edge tell it      |
+| A confirmed fixture               | 4 mm                                         |
+| A clamp's screw                   | 15 mm above the clamp, along all of its slot |
+| A fixture whose height is unknown | Never flown over low                         |
+
+**Stop** works throughout, and **Stop measuring** between two programs. After each program its contacts are compared with what was planned. The chain ends, and nothing more is sent, at the first alarm, missing or unexpected contact, value out of tolerance, lost connection, refused check or change to the plates. What was found is kept and shown. Nothing starts again on its own: after an alarm, check the probe and understand the cause, then measure again.
+
+## The result
+
+For each piece the panel shows its sizes, how far it was from where the project had it, its turn, its cut-outs and its top. **See the heights** lists the heights point by point, with the slope and flatness once enough points tell them. Heights that vary by more than 0.15 mm are pointed out: there may be a chip under the piece. Edges that were not touched are listed with their reason and are never guessed.
+
+- When nothing tells the turn, the panel says how far off the sizes may be per degree.
+- The height of the top above the bed is not the stock's thickness: a gap under the stock or a worn wasteboard changes it. The thickness stays as entered.
+
+**Apply to the project** moves each stock, with its design and work origin, and gives it the sizes and cut-outs found, in one step to undo. A stock stays square to the bed, so a measured turn is shown but not applied, with the shift that leaves at its corners.
+
+## On a simulated machine
+
+`npm run sim:z1 -- --scene scene.json` starts a simulator whose 3D probe meets the boxes of a file rather than what OpenSpindle sends, so the project can be wrong as it is on a real bed. Boxes are in machine millimetres, turned about their middle by `rotation` radians:
+
+```json
+[
+  {
+    "name": "Plate",
+    "min": [-180, -180, -100],
+    "max": [-80, -110, -95],
+    "rotation": 0.01,
+    "material": "stock"
+  }
+]
+```

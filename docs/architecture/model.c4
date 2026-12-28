@@ -36,8 +36,8 @@ model {
         metadata { source 'src/platform' }
       }
       mesurer = component 'Mesurer le plateau' {
-        #prevu
-        description 'Palperait toutes les pièces en un clic et rassemblerait leurs cotes'
+        description 'Palpe toutes les pièces en un clic et rassemble leurs cotes'
+        metadata { source 'src/features/measure' }
       }
 
       domaine = component 'Règles métier' {
@@ -266,10 +266,11 @@ model {
   // Dans la page
   app.page.preparer -[appel]-> app.page.photo 'prend une photo'
   app.page.preparer -[donnees]-> app.page.etat 'modifie le projet'
-  app.page.preparer -[prevu]-> app.page.mesurer 'mesurer tout le plateau'
-  app.page.mesurer -[prevu]-> app.page.domaine.palpage 'choisit tous les points'
-  app.page.mesurer -[prevu]-> app.page.travail 'lance les palpages'
-  app.page.mesurer -[prevu]-> app.page.domaine.scan 'reprend le parcours simulé'
+  app.page.preparer -[appel]-> app.page.mesurer 'mesurer tout le plateau'
+  app.page.mesurer -[appel]-> app.page.domaine.palpage 'choisit les points, lit les contacts'
+  app.page.travail -[appel]-> app.page.mesurer 'approuve ou arrête la mesure'
+  app.page.mesurer -[appel]-> app.page.travail 'vérifie et lance chaque programme'
+  app.page.mesurer -[donnees]-> app.page.etat 'applique les cotes, une étape annulable'
   app.page.photo -[appel]-> app.page.domaine.reconnaissance 'que voit-on ?'
   app.page.photo -[donnees]-> app.page.etat 'ajoute les pièces retenues'
   app.page.photo -[appel]-> app.page.lien 'déplace et photographie'
