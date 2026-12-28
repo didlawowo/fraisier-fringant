@@ -4,6 +4,12 @@ Every notable change to OpenSpindle, newest first. The project follows
 [semantic versioning](https://semver.org/) and
 [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [0.20.0] — 2026-12-28
+
+### Features
+
+- *(probing)* La hauteur du brut se mesure aussi avec la sonde 3D (#121)
+
 ## [0.19.2] — 2026-12-28
 
 ### Fixes
