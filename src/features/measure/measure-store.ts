@@ -130,6 +130,8 @@ export const placementKey = (plates: readonly Plate[]) =>
       setup.fixtures.map((fixture) => [
         fixture.id,
         fixture.definition.id,
+        fixture.definition.kind,
+        fixture.definition.model,
         fixture.enabled,
         fixture.position,
         fixture.rotation,

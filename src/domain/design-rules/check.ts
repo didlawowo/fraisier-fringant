@@ -248,8 +248,8 @@ function* moveSubjects(
       z0 = region.top + CLEARANCE
     }
     const travel = Math.hypot(x1 - x0, y1 - y0)
-    // Down where a machine move left the tool: the preview has it somewhere else.
-    if (adrift && travel < EPSILON) continue
+    // A probe goes down where a machine move left it: the preview has it somewhere else.
+    if (adrift && travel < EPSILON && isProbeSlot(segment.tool)) continue
     adrift = false
     // Straight up leaves through what the tool has cut: a retract cuts nothing.
     if (travel < EPSILON && z1 > z0) continue
