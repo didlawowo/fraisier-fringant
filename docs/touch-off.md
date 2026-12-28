@@ -7,7 +7,7 @@
 
 Several Z surface operations at different points of one plate, run with the 3D probe that found its corners, measure how high the stock's top is across it: each replaces work Z0, which stays where the last one touched, so read work Z0 between two touches to keep each height. The probe is changed to and measured on the tool sensor once, by the first of them, as the later ones find it held; each further point takes about 20 seconds from the machine's clearance to a stock near the bed.
 
-The operation stays the same either way: placing it at a stored anchor, or reading the plate's anchors from its device, lets the Z probe touch with the probe in T0, and back at the probe position OpenSpindle's touch runs it. The NC is generated from the settings whenever the plate is compiled. The programs follow the firmware's own Z probe and have been checked against its source. The 3D probe's touch from a stored anchor has run on a Z1 with both touches at 100 mm/min, not yet with the fast one at 500; the others have not run on a machine yet: read the [firmware background](#firmware-background) and check the work Z they set before cutting.
+The operation stays the same either way: placing it at a stored anchor, or reading the plate's anchors from its device, lets the Z probe touch with the probe in T0, and back at the probe position OpenSpindle's touch runs it. The NC is generated from the settings whenever the plate is compiled. The programs follow the firmware's own Z probe and have been checked against its source. The 3D probe's touch from a stored anchor has run on a Z1 at these speeds; the others have not run on a machine yet: read the [firmware background](#firmware-background) and check the work Z they set before cutting.
 
 ## Settings
 
