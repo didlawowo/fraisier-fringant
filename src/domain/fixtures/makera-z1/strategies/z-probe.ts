@@ -4,6 +4,7 @@ import type { XY } from "../../../geometry/frame"
 import { formatMillimetres } from "../../../geometry/millimetres"
 import { workOriginOnMachine } from "../../../plate/work-origin"
 import { placementAnchors, placementContext } from "../../../probing/placement"
+import { PROBE_3D_TOOL } from "../../../tools/tool-table"
 import type { BoundProbe, ProbingMethod } from "../../../probing/strategy"
 import { plateTouchOffParams } from "../../../probing/tasks/touch-off/fit"
 import type {
@@ -94,7 +95,9 @@ export const Z_PROBE: ProbingMethod<
   accepts: ({ touch }) => touch === "z",
   // The plate decides whether an anchored start can have work coordinates at all, and the
   // operation's settings whether it starts at an anchor.
-  blocked: (plate, _machine, params) => {
+  blocked: (plate, _machine, params, probe) => {
+    if (probe === PROBE_3D_TOOL)
+      return "The machine's Z probe runs with the probe in T0, not with a 3D probe."
     if (!placementAnchors(plate.setup).length)
       return "The machine's Z probe touches only at a stored anchor: select an anchor snapshot for this plate's device."
     if (!workOriginOnMachine(plate.setup))

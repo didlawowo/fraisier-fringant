@@ -125,13 +125,14 @@ export interface ProbingMethod<
   refuses?: (tool: Tool, number: number | null) => string | null
   /**
    * Why it cannot run on this plate, with an operation's parameters where given and otherwise
-   * whatever they are; null where it can. Another method of the strategy runs instead where
+   * whatever they are, and the number of the probe it selects; null where it can. Another method of the strategy runs instead where
    * there is one (`methodFor`); generating its NC still fails on its own where it cannot.
    */
   blocked?: (
     plate: Plate,
     machine: MachineProbing,
-    params?: TParams
+    params?: TParams,
+    probe?: number
   ) => string | null
   /** The task's parameters with it on the machine: their ranges and defaults. */
   parameters: (machine: MachineProbing) => TSpecs
@@ -167,15 +168,15 @@ export type ProbingNc = {
   select: (probe: BoundProbe) => readonly string[]
   /** Switches the probe's pointer on; null for a machine that has none to switch. */
   readonly pointer: { readonly on: readonly string[] } | null
-  /** Shows that the probe is about to touch, and that it has; empty where nothing shows it. */
-  readonly indicator: {
+  /** Shows that a probe is about to touch, and that it has; empty where nothing shows it. */
+  indicator: (probe: BoundProbe) => {
     readonly touching: readonly string[]
     readonly touched: readonly string[]
   }
   /** Travel to an anchored start in machine coordinates, at the height the probe travels at. */
   travel: (start: AnchorStart) => readonly string[]
-  /** A touch-off's fast and slow feeds (mm/min) and the back-off between them (mm). */
-  readonly touch: {
+  /** A probe's touch-off: its fast and slow feeds (mm/min) and the back-off between them (mm). */
+  touch: (probe: BoundProbe) => {
     readonly fastFeed: number
     readonly slowFeed: number
     readonly backOff: number
