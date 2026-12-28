@@ -19,7 +19,11 @@ import type { ProbeGrid, ProbeTouch } from "./preview"
 import type { ProbeProgram, ProbingSections } from "./probe"
 import type { GenericSpecs } from "./generic/specs"
 import type { GridSpecs } from "./tasks/grid/params"
-import type { OriginSpecs, Probe3dCorner } from "./tasks/origin/params"
+import type {
+  OriginSpecs,
+  Probe3dAxes,
+  Probe3dCorner,
+} from "./tasks/origin/params"
 import type { Vec2 } from "../geometry/frame"
 import type { OutlineSpecs } from "./tasks/outline/params"
 import type { TouchOffSpecs } from "./tasks/touch-off/params"
@@ -210,6 +214,16 @@ export interface MachineProbing {
     corner: Probe3dCorner,
     distance: Vec2
   ) => readonly [Vec2, Vec2]
+  /**
+   * Where its firmware's Boss center comes down beside the boss's sides, from where it starts, the
+   * axes it centres and its distances in X and Y: on its first sides, then on the ones across, each
+   * the X side's and the Y side's, null in an axis it leaves alone.
+   */
+  readonly bossDescents?: (
+    start: Vec2,
+    axes: Probe3dAxes,
+    distance: Vec2
+  ) => readonly (readonly [Vec2 | null, Vec2 | null])[]
   /** Where any NC file probes, as the machine's firmware reads it: previews. */
   readonly readers: {
     grids: (program: GCodeProgram) => ProbeGrid<"probe" | "machine">[]

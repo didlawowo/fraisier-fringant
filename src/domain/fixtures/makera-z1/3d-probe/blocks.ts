@@ -8,6 +8,7 @@ import type { NcWord } from "@/machine/contract"
 import type { Vec2 } from "../../../geometry/frame"
 import { cornerInward } from "../../../probing/tasks/origin/params"
 import type {
+  Probe3dAxes,
   Probe3dCorner,
   Probe3dRoutine,
 } from "../../../probing/tasks/origin/params"
@@ -72,6 +73,22 @@ export function cornerDescents(
     [x - signX * distanceX, y],
     [x, y + signY * distanceY],
   ]
+}
+
+/**
+ * Where the firmware's Boss center comes down beside each side (ATCHandler's M480.10 since 1.1.13,
+ * as `Z1Firmware.originRoutine` runs it): out from its start by the axis's distance, towards minus,
+ * then back over the start and out as far towards plus.
+ */
+export function bossDescents(
+  [x, y]: Vec2,
+  axes: Probe3dAxes,
+  [distanceX, distanceY]: Vec2
+): readonly (readonly [Vec2 | null, Vec2 | null])[] {
+  return [-1, 1].map((sign) => [
+    axes === "y" ? null : [x + sign * distanceX, y],
+    axes === "x" ? null : [x, y + sign * distanceY],
+  ])
 }
 
 type Words = readonly Pick<NcWord, "letter" | "value">[]

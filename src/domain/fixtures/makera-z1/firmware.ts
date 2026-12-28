@@ -536,7 +536,9 @@ class Z1Preview implements GCodeFirmware {
           moves.z(offset[2] - dz, down)
           const minus = sideTouches(index, reach, reach, side)
           moves.z(start[2], rapid)
-          moves.to(axis(index, moves.at[index] + 2 * reach + 5), rapid)
+          // Since firmware 1.1.13; before, 2 × reach + 5 from the last retract.
+          moves.to(axis(index, start[index]), rapid)
+          moves.to(axis(index, start[index] + reach), rapid)
           moves.z(offset[2] - dz, down)
           const plus = sideTouches(index, -2 * reach, -reach, side)
           moves.z(start[2], rapid)

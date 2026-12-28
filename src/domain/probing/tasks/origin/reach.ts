@@ -44,18 +44,23 @@ const HEIGHT_MARGIN = 1
 // Stryker disable next-line StringLiteral -- a sentinel: every reader compares with STOCK itself
 export const STOCK = ""
 
-/** An Outside corner's run, in bed coordinates. */
+/**
+ * An Outside corner's run, in bed coordinates. A Boss center's is two of them from the same start,
+ * towards opposite corners, each without the side of an axis the routine leaves alone.
+ */
 export type CornerRun = {
   /** Where the routine starts, over the top it touches first: bed X and Y. */
   readonly start: Vec2
   /** Where it comes down beside the X side, then the Y side (`MachineProbing.cornerDescents`). */
-  readonly descents: readonly [Vec2, Vec2]
+  readonly descents: readonly [Vec2 | null, Vec2 | null]
   /** How far below the top it touched it comes down beside the sides, mm. */
   readonly depth: number
   /** The probe's ball diameter, mm. */
   readonly ball: number
   /** The height on the bed it travels at between them; absent at the machine's clearance. */
   readonly travel?: number
+  /** Whether it is half of a boss's: that goes back over its middle, not to a corner. */
+  readonly boss?: boolean
 }
 
 /**
@@ -175,9 +180,10 @@ export function cornerHazards(
   const z = piece.max[2] - run.depth
   const top: Point3 = [run.start[0], run.start[1], piece.max[2]]
   const hazards: ReachHazard[] = []
-  const insets = ([0, 1] as const).map((axis) =>
-    inset(run.start, run.descents[axis], piece, axis)
-  )
+  const insets = ([0, 1] as const).map((axis) => {
+    const descent = run.descents[axis]
+    return descent ? inset(run.start, descent, piece, axis) : Infinity
+  })
   if (!near([run.start], piece, 0))
     hazards.push({ kind: "start-off", blocking: true, at: top })
   else if (insets.some((each) => each < PLACEMENT_MARGIN))
@@ -220,6 +226,7 @@ export function cornerHazards(
   const below = Math.max(z - HEIGHT_MARGIN, piece.min[2])
   for (const axis of [0, 1] as const) {
     const descent = run.descents[axis]
+    if (!descent) continue
     const at: Point3 = [descent[0], descent[1], z]
     if (near([descent], piece, clear))
       hazards.push({
@@ -262,15 +269,16 @@ export function cornerHazards(
   }
   if (run.travel === undefined) return hazards
   // It goes out over each side and back, then from the second side to over the corner.
-  const [sideX, sideY] = run.descents.map((descent, axis) =>
-    sideOf(run.start, descent, piece, axis === 0 ? 0 : 1)
+  const [outX, outY] = run.descents
+  const paths = [outX, outY].flatMap((descent) =>
+    descent ? [[run.start, descent]] : []
   )
-  const corner: Vec2 = [sideX[0], sideY[1]]
-  for (const path of [
-    [run.start, run.descents[0]],
-    [run.start, run.descents[1]],
-    [sideY, corner],
-  ]) {
+  if (outX && outY && !run.boss) {
+    const sideX = sideOf(run.start, outX, piece, 0)
+    const sideY = sideOf(run.start, outY, piece, 1)
+    paths.push([sideY, [sideX[0], sideY[1]]])
+  }
+  for (const path of paths) {
     const met = obstacle(
       "travels-into",
       path,
@@ -311,7 +319,9 @@ export function cutoutHazards(
   return [
     ...meets("start-over-cutout", run.start, stock.max[2], cutouts),
     ...([0, 1] as const).flatMap((axis) => {
-      const side = sideOf(run.start, run.descents[axis], stock, axis)
+      const descent = run.descents[axis]
+      if (!descent) return []
+      const side = sideOf(run.start, descent, stock, axis)
       // One that leaves material along the side leaves the side there to touch.
       const open = cutouts.filter(
         ({ min, max }) =>
@@ -329,6 +339,7 @@ export function cutoutHazards(
 export function outOfTravel(run: CornerRun, z: number, travel: BedTravel) {
   const [lowX, lowY] = travel.origin
   return run.descents.flatMap((descent): ReachHazard[] => {
+    if (!descent) return []
     const within =
       descent[0] >= lowX &&
       descent[1] >= lowY &&
@@ -345,7 +356,7 @@ export function outOfTravel(run: CornerRun, z: number, travel: BedTravel) {
   })
 }
 
-/** A plate's Outside corner, the piece it probes, and what in its run could hit something. */
+/** A plate's Outside corner or Boss center, the piece it probes, and what in its run could hit something. */
 export type OperationReach = {
   readonly operationId: string
   readonly piece: string
@@ -353,8 +364,8 @@ export type OperationReach = {
 }
 
 /**
- * What could break the probe in each of `plate`'s Outside corners that start from a stored
- * anchor, among the other plates on the bed (`plates`, their stock and fixtures) and the plate's
+ * What could break the probe in each of `plate`'s Outside corners and Boss centers that start from
+ * a stored anchor, among the other plates on the bed (`plates`, their stock and fixtures) and the plate's
  * own stock and fixtures: the piece it probes is the tallest of them under its start, or else the
  * stock. A corner from
  * the probe position, whose start is wherever the probe is, without its probe's ball in the
@@ -369,9 +380,9 @@ export function plateReach(
   const anchors = plate.setup.anchors
   const kit = kitForPlate(plate)
   // Stryker disable next-line OptionalChaining -- the only kit (Z1) has probing
-  const descents = kit.probing?.cornerDescents
+  const { cornerDescents, bossDescents } = kit.probing ?? {}
   // Stryker disable next-line ConditionalExpression,LogicalOperator -- without anchors no start is anchored, so nothing is checked either way
-  if (!anchors || !descents) return []
+  if (!anchors || !cornerDescents) return []
   const own = stockBox(plate)
   const pieces: Solid[] = [
     ...(own ? [{ name: STOCK, ...own }] : []),
@@ -418,10 +429,16 @@ export function plateReach(
       // Stryker disable next-line ConditionalExpression,LogicalOperator -- only an origin task has a routine: the next test refuses the others too
       source.kind !== "probing" ||
       // Stryker disable next-line ConditionalExpression -- as above
-      source.task !== "origin" ||
-      source.params.routine !== "outside-corner"
+      source.task !== "origin"
     )
       return []
+    const { routine, corner, axes, distance } = source.params
+    const descentsFrom = (from: Vec2) => {
+      if (routine === "outside-corner")
+        return [cornerDescents(from, corner, distance)]
+      if (routine === "boss-center") return bossDescents?.(from, axes, distance)
+      return undefined
+    }
     const start = probingStart({ operation, plate, kit })
     const probeId = boundTools(plate, operation).get(source.probe)
     const ball = tools.find((tool) => tool.id === probeId)?.diameter
@@ -435,21 +452,22 @@ export function plateReach(
         .sort((a, b) => b.max[2] - a.max[2])
         .at(0) ?? pieces.at(0)
     if (!piece) return []
-    const run: CornerRun = {
+    const runs = (descentsFrom([x, y]) ?? []).map((descents): CornerRun => ({
       start: [x, y],
-      descents: descents([x, y], source.params.corner, source.params.distance),
+      descents,
+      boss: routine === "boss-center",
       depth: source.params.depth,
       ball,
       travel: placementHeight(source.params.placement),
-    }
+    }))
     const rest = pieces.filter((solid) => solid !== piece)
     // On a fixture, heights are its own as placed; on the stock, the fixtures over it rest on it.
     const others = piece.name === STOCK ? restingOn(rest, stocks) : rest
-    const hazards = [
+    const hazards = runs.flatMap((run) => [
       ...cornerHazards(run, piece, others, elsewhere),
       ...(piece.name === STOCK ? cutoutHazards(run, piece, cutouts) : []),
       ...outOfTravel(run, piece.max[2] - run.depth, travel),
-    ]
+    ])
     if (!hazards.length) return []
     return [{ operationId: operation.id, piece: piece.name, hazards }]
   })

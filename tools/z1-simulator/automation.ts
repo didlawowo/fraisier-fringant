@@ -626,9 +626,16 @@ export function originRoutine(
       line(`G53 G0 Z${f3(sz)}`, (machine) =>
         at(machine, undefined, undefined, sz)
       )
-      descend((machine) => {
-        machine.mpos[axis] = middle + half + radius + 4
+      // Since firmware 1.1.13: back over the start, then out as far on the other side.
+      line(`G53 G0 ${letter}${f3(middle)}`, (machine) => {
+        machine.mpos[axis] = middle
+        return []
       })
+      line(`G91 G0 ${letter}${f3(reach)}`, (machine) => {
+        machine.mpos[axis] = middle + reach
+        return []
+      })
+      descend()
     }
     const plus = touches(
       axis,
