@@ -74,6 +74,11 @@ type Region = {
   readonly top: number
   /** The stock's bottom; null without stock. */
   readonly bottom: number | null
+  /** Where the stock is cut out through its thickness: a tool wholly in one meets nothing. */
+  readonly cutouts: readonly {
+    readonly min: readonly [number, number]
+    readonly max: readonly [number, number]
+  }[]
 }
 
 /** Feed moves cut, except the probes' (T0, and the 3D probe's slot). */
@@ -94,6 +99,10 @@ function stockRegion(
       max: [x + stock.width, y + stock.depth],
       top: z + stock.height,
       bottom: z,
+      cutouts: (stock.cutouts ?? []).map((cut) => ({
+        min: [x + cut.x, y + cut.y],
+        max: [x + cut.x + cut.width, y + cut.y + cut.depth],
+      })),
     }
   }
   const min: [number, number] = [Infinity, Infinity]
@@ -106,7 +115,9 @@ function stockRegion(
         max[axis] = Math.max(max[axis], point[axis])
       }
   }
-  return min[0] <= max[0] ? { min, max, top: 0, bottom: null } : null
+  return min[0] <= max[0]
+    ? { min, max, top: 0, bottom: null, cutouts: [] }
+    : null
 }
 
 /** Radii of the plate's tools by their table numbers; the program's tool under null. */
@@ -161,6 +172,21 @@ function lowestOver(
   return Math.min(z(from), z(to))
 }
 
+/** Whether a move stays in one of the stock's cut-outs, a tool of this radius with it. */
+const inCutout = (
+  [x0, y0]: Point3,
+  [x1, y1]: Point3,
+  { cutouts }: Region,
+  radius: number
+) =>
+  cutouts.some(
+    ({ min, max }) =>
+      Math.min(x0, x1) - radius >= min[0] &&
+      Math.max(x0, x1) + radius <= max[0] &&
+      Math.min(y0, y1) - radius >= min[1] &&
+      Math.max(y0, y1) + radius <= max[1]
+  )
+
 /**
  * The moves of a plate's compiled program that reach below the region's top over its footprint,
  * widened by the tool's radius where its side reaches, as the move rules test them. Moves straight
@@ -209,6 +235,14 @@ function* moveSubjects(
       radius(segment.tool)
     )
     if (lowest === null || lowest >= region.top - EPSILON) continue
+    // Below the stock, a cut-out has what the stock lies on.
+    const overBottom =
+      region.bottom === null || lowest >= region.bottom - EPSILON
+    if (
+      overBottom &&
+      inCutout(segment.start, segment.end, region, radius(segment.tool))
+    )
+      continue
     yield {
       segment,
       operationId: operationAt(segment.line),
