@@ -14,7 +14,7 @@ export const enMeasure = {
     ready: "Ready to measure",
     planning: "Choosing where to touch…",
     summary:
-      "{{programs}} programs run one after the other, {{contacts}} contacts, {{duration}}. Each is planned from what the one before found.",
+      "Programs planned: {{programs}}. Contacts: {{contacts}}. Duration: {{duration}}. Each program is planned from what the one before found, so there may be one or two more or fewer.",
     approval:
       "One click on Measure the bed starts them all. Stop is available throughout. At the first alarm or unexpected contact everything ends and nothing starts again.",
     probe:
@@ -50,7 +50,7 @@ export const enMeasure = {
     waiting: "Waiting: {{reason}}",
     time: "{{elapsed}} min spent, about {{left}} min left",
     elapsed: "{{elapsed}} min spent",
-    edges: "{{touched}} of {{all}} edges",
+    edges: "{{touched}} of {{all}} edges,",
     top: "top touched",
     noTop: "top not touched",
   },

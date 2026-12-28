@@ -15,7 +15,7 @@ export const frMeasure: UiResources["measure"] = {
     ready: "Prêt à mesurer",
     planning: "Choix des points à toucher…",
     summary:
-      "{{programs}} programmes s'enchaînent, {{contacts}} contacts, {{duration}}. Chacun est calculé d'après ce que le précédent a trouvé.",
+      "Programmes prévus : {{programs}}. Contacts : {{contacts}}. Durée : {{duration}}. Chaque programme est calculé d'après ce que le précédent a trouvé : il peut y en avoir un ou deux de plus ou de moins.",
     approval:
       "Un seul clic sur Mesurer le plateau les lance tous. Arrêter reste disponible du début à la fin. À la première alarme ou au premier contact imprévu, tout s'arrête et rien ne repart.",
     probe:
@@ -48,12 +48,12 @@ export const frMeasure: UiResources["measure"] = {
   },
   during: {
     program: "Programme {{number}} : {{piece}}",
-    routines: "{{done}} palpages finis sur {{count}}",
+    routines: "Palpages finis : {{done}} sur {{count}}",
     planning: "Calcul du programme suivant…",
     waiting: "En attente : {{reason}}",
     time: "{{elapsed}} min passées, encore {{left}} min environ",
     elapsed: "{{elapsed}} min passées",
-    edges: "{{touched}} bords sur {{all}}",
+    edges: "Bords touchés : {{touched}} sur {{all}},",
     top: "dessus touché",
     noTop: "dessus pas touché",
   },
