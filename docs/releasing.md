@@ -92,3 +92,5 @@ Release builds also upload their source maps, so that reports show the source ra
 - The DMG itself is not signed (electron-builder's default): the stapled app inside it carries the notarization.
 - Without a signing certificate the build fails (`forceCodeSigning`). Without notarization credentials electron-builder only warns and skips notarization, so check the built app with `spctl --assess -vv release/mac-universal/OpenSpindle.app` before attaching it.
 - electron-builder 26 keeps signing options directly under `mac` and takes `APPLE_API_KEY` as a file path; version 27 moves the options under `mac.sign` and takes the key's contents, base64-encoded.
+
+On macOS the same step ([tools/packaging/after-pack.ts](../tools/packaging/after-pack.ts)) gives the app and its helpers UUIDs of their own before signing ([macos-identity.ts](../tools/packaging/macos-identity.ts)). macOS goes by them to decide which app may use the local network, and Electron's are the same in every app made with it, so macOS could refuse the machine to OpenSpindle though the user had allowed it.

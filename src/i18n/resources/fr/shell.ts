@@ -96,6 +96,8 @@ export const frShell: UiResources["shell"] = {
     saveAndStart: "Enregistrer et démarrer",
     leftOut_one: "{{count}} champ ignoré",
     leftOut_other: "{{count}} champs ignorés",
+    photoUnreadable:
+      "La photo du plateau n’a pas pu être lue. Le reste du projet est ouvert.",
     leftOutExplain_one:
       "Cette version d’OpenSpindle ne l’utilise pas, et l’enregistrement du projet ne le conserve pas.",
     leftOutExplain_other:

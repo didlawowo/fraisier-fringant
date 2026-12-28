@@ -33,6 +33,7 @@ import { keyForViewer } from "@/components/workspace/viewer/setup-arranger"
 import {
   toggleBedPicture,
   toggleRecognition,
+  toggleOneBed,
   useBedPicture,
 } from "@/features/bed-photo/bed-picture"
 import { isVisualStyle, useVisualStyle } from "./visual-style"
@@ -62,14 +63,8 @@ export function useViewerCamera(): ViewerCamera {
   const [zoom, setZoom] = useState(1)
   const [resetKey, setResetKey] = useState(0)
   const [locked, setLocked] = useState(false)
-  // A photo shows one real bed, so the plates taken from it are drawn together on it.
-  const { picture } = useBedPicture()
-  const [seenPicture, setSeenPicture] = useState(picture)
-  const [oneBed, setOneBed] = useState(picture !== null)
-  if (picture !== seenPicture) {
-    setSeenPicture(picture)
-    if (picture) setOneBed(true)
-  }
+  // Shared by the tabs, so that the plates stay together from one to the next.
+  const { oneBed } = useBedPicture()
   // Shift+L, captured first, so the arrange keys' own L (a fixture's lock) leaves it alone.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -90,7 +85,7 @@ export function useViewerCamera(): ViewerCamera {
     locked,
     toggleLocked: () => setLocked((current) => !current),
     oneBed,
-    toggleOneBed: () => setOneBed((current) => !current),
+    toggleOneBed,
     setView: (next) => {
       setViewMode(next)
       // Re-apply the preset even when this view is already selected.

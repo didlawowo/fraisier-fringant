@@ -19,8 +19,8 @@ extraResources:
       - "**/*.py"
       - "**/*.manifest"
 # Writes LICENSES.chromium.txt: Electron's LICENSES.chromium.html (20 MB) with each text it repeats
-# printed once, about 1.5 MB.
-afterPack: ./tools/packaging/chromium-licenses.ts
+# printed once, about 1.5 MB, and gives the macOS app UUIDs of its own (tools/packaging/macos-identity.ts).
+afterPack: ./tools/packaging/after-pack.ts
 # Electron's fuses, flipped before signing so that the signature covers them. The app loads only
 # its own app.asar, checked against the hash in Info.plist, and runs no code handed to it through
 # ELECTRON_RUN_AS_NODE, NODE_OPTIONS, --inspect or SIGUSR1. The renderer comes from app://, so file:// pages get no
