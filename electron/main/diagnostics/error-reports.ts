@@ -6,6 +6,7 @@ import type { MainError } from "../../../src/platform/contract/diagnostics"
 import { showErrorMessage } from "./diagnostics"
 import { log } from "./log"
 import type { DiagnosticsSettingsStore } from "./settings"
+import { nativeText } from "../native-text"
 
 type Transport = ReturnType<
   ReturnType<typeof Sentry.makeElectronOfflineTransport>
@@ -197,8 +198,12 @@ export class ErrorReports {
     // In place of Electron's own message box for an uncaught exception, with the error's id.
     if (mechanism === "onuncaughtexception")
       showErrorMessage(
-        "OpenSpindle ran into an error",
-        `${report.error.name}: ${report.error.message}\n\nError ID: ${eventId}`
+        nativeText("errors.unexpected"),
+        nativeText("errors.unexpectedDetail", {
+          name: report.error.name,
+          message: report.error.message,
+          id: eventId,
+        })
       )
     else this.missed = [...this.missed.slice(-4), report]
   }
