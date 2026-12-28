@@ -41,7 +41,7 @@ function onBed(
 }
 
 export type Progress = {
-  /** The pieces with what the routines that are over found. */
+  /** The pieces with what the routines that are over found, up to the first unexpected one. */
   readonly world: World
   /** How many of the program's routines are over. */
   readonly routines: number
@@ -63,17 +63,15 @@ export function progressOf(measure: Measure, job: JobState): Progress {
     (group, index) => !shots[index] || group.length < contactsOf(shots[index])
   )
   const routines = short === -1 ? groups.length : short
-  const read = ingest(
-    world,
-    shots.slice(0, routines),
-    groups.slice(0, routines)
-  )
-  return {
-    world: read.ok ? read.world : world,
-    routines,
-    anomaly: read.ok ? null : read.anomaly,
-    atSensor: found.atSensor,
+  const progress = { routines, atSensor: found.atSensor }
+  // One routine at a time: what those before an unexpected one found is kept.
+  let known = world
+  for (let index = 0; index < routines; index += 1) {
+    const read = ingest(known, [shots[index]], [groups[index]])
+    if (!read.ok) return { ...progress, world: known, anomaly: read.anomaly }
+    known = read.world
   }
+  return { ...progress, world: known, anomaly: null }
 }
 
 /**
