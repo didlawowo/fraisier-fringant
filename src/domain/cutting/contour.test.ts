@@ -348,7 +348,13 @@ describe("planContour", () => {
   it("is deterministic and bounds both pass and move counts", () => {
     const tabs = { count: 4, width: 6, height: 3 }
     expect(plan({ tabs })).toEqual(plan({ tabs }))
-    expect(planContour({ ...input, depthPerPass: 0.0001 })).toEqual({
+    // This plan fits the move limit: only the pass limit can reject it.
+    expect(
+      plan({ thickness: 1000, overcut: 0, depthPerPass: 1 }).passDepths
+    ).toHaveLength(1000)
+    expect(
+      planContour({ ...input, thickness: 1001, overcut: 0, depthPerPass: 1 })
+    ).toEqual({
       ok: false,
       error: "limit-exceeded",
     })
@@ -358,6 +364,15 @@ describe("planContour", () => {
         shape: { kind: "circle", center: [0, 0], radius: 1000 },
         depthPerPass: 0.01,
         tabs: { count: 100, width: 2, height: 1 },
+      })
+    ).toEqual({ ok: false, error: "limit-exceeded" })
+    // The coarser estimate fits, but geometry splits and tab lifts exceed the move limit.
+    expect(
+      planContour({
+        ...input,
+        shape: { kind: "circle", center: [0, 0], radius: 1000 },
+        depthPerPass: 0.01,
+        tabs: { count: 16, width: 2, height: 1 },
       })
     ).toEqual({ ok: false, error: "limit-exceeded" })
   })
