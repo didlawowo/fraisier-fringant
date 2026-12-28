@@ -26,14 +26,14 @@ A program is fixed once it starts, while a piece's edges are only known to a few
 
 Each program is made of the firmware's own routines ([3d-probing.md](3d-probing.md)), which report their contacts. The planner keeps at least 1 mm of void, 3 mm where it can, beyond these errors:
 
-| What                              | How far off it may be                        |
-| --------------------------------- | -------------------------------------------- |
-| An edge never touched             | 4.5 mm                                       |
-| A touched edge                    | 0.3 mm, more away from the touch             |
-| The turn of a piece               | 2° until two touches of an edge tell it      |
-| A confirmed fixture               | 4 mm                                         |
-| A clamp's screw                   | 15 mm above the clamp, along all of its slot |
-| A fixture whose height is unknown | Never flown over low                         |
+| What                              | How far off it may be                                      |
+| --------------------------------- | ---------------------------------------------------------- |
+| An edge never touched             | 4.5 mm                                                     |
+| A touched edge                    | 0.3 mm, more away from the touch                           |
+| The turn of a piece               | 2° until two touches of an edge tell it and a third agrees |
+| A confirmed fixture               | 4 mm                                                       |
+| A clamp's screw                   | 15 mm above the clamp, along all of its slot               |
+| A fixture whose height is unknown | Never flown over low                                       |
 
 **Stop** works throughout, and **Stop measuring** between two programs. After each program its contacts are compared with what was planned. The chain ends, and nothing more is sent, at the first alarm, missing or unexpected contact, value out of tolerance, lost connection, refused check or change to the plates. What was found is kept and shown. Nothing starts again on its own: after an alarm, check the probe and understand the cause, then measure again.
 
@@ -41,6 +41,7 @@ Each program is made of the firmware's own routines ([3d-probing.md](3d-probing.
 
 For each piece the panel shows its sizes, how far it was from where the project had it, its turn, its cut-outs and its top. **See the heights** lists the heights point by point, with the slope and flatness once enough points tell them. Heights that vary by more than 0.15 mm are pointed out: there may be a chip under the piece. Edges that were not touched are listed with their reason and are never guessed.
 
+- A contact out of line with the others is named, with where it is and by how much, and counts for nothing: a burr stands out of an edge, a nick goes into it. Another contact is taken farther along when it is needed. The measure stops when more than half of a piece's contacts disagree.
 - When nothing tells the turn, the panel says how far off the sizes may be per degree.
 - The height of the top above the bed is not the stock's thickness: a gap under the stock or a worn wasteboard changes it. The thickness stays as entered.
 
