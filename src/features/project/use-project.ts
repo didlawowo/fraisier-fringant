@@ -10,6 +10,7 @@ import { plural } from "@/domain/primitives"
 import { projectWorkspace } from "@/formats/project/document"
 import { decodeProject } from "@/formats/project/project"
 import type { OpenedProject } from "@/formats/project/project"
+import { clearBedPicture } from "@/features/bed-photo/bed-picture"
 import { openDialog } from "@/features/shell/dialogs"
 import { WORKSPACE_MUTATION, workspaceScope } from "@/features/shell/use-import"
 import { modelKeys } from "@/features/models/model-queries"
@@ -60,6 +61,7 @@ export async function applyProject(
     libraryOf(workspace.state)
   )
   workspace.dispatch({ type: "workspace.replace", state: opened.state })
+  clearBedPicture()
   markProjectSaved(workspace.state)
   const added = opened.added
     ? `Added ${plural(opened.added, "tool")} its plates use to your tool library.`
@@ -185,7 +187,8 @@ export function useStartNewProject() {
     mutationFn: async () =>
       startNewProject(workspace, profilePlacement(fixtures.state)),
     onSuccess: (result) => {
-      if (!result.ok) toast.error(result.error)
+      if (result.ok) clearBedPicture()
+      else toast.error(result.error)
     },
   })
 }

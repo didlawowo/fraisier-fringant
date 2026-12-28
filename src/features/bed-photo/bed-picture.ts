@@ -70,6 +70,18 @@ export function setBedPicture(
   }))
 }
 
+/** Another project replaces this one: the photo and what it shows were this one's bed. */
+export function clearBedPicture() {
+  bedPictureAtom.set((state) => ({
+    ...state,
+    picture: null,
+    found: null,
+    recognition: null,
+    inspecting: false,
+    shown: true,
+  }))
+}
+
 /** Photos begin, progress or end (null); beginning and ending clear a request to stop. */
 export function setShooting(shooting: BedPictureState["shooting"]) {
   bedPictureAtom.set((state) => ({
