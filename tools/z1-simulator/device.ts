@@ -33,6 +33,7 @@ import {
 } from "./configuration.ts"
 import { MotionQueue, sweepOf } from "./motion-queue.ts"
 import type { Arc, QueuedMove, Xyz } from "./motion-queue.ts"
+import type { Sense } from "./scan/scene-probe.ts"
 import { TransferEndpoint } from "./transfer.ts"
 import type { TransferOptions } from "./transfer.ts"
 
@@ -52,9 +53,15 @@ export type TruthRecord = {
   readonly blockIndex: number | null
 }
 
+/** Machine Z a scene is felt from and down to, clear of everything on the bed and under it. */
+const SCENE_TOP_Z = -20
+const SCENE_FLOOR_Z = -108
+
 export type SimulatorOptions = {
   /** In-process test bed. Vertical trigger Z at the actual machine XY. */
   readonly probeSurface?: (x: number, y: number) => number
+  /** What truly stands on the bed (`--scene`), instead of what the app says. */
+  readonly scene?: (lift: number) => Sense
   readonly model: 3 | 4
   readonly atc: boolean
   readonly bedClean: boolean
@@ -1185,7 +1192,8 @@ export class SimulatedZ1 {
           code,
           [...this.mpos],
           this.stepMs,
-          this.bed?.stock ?? undefined
+          this.bed?.stock ?? undefined,
+          this.sense ?? undefined
         )
         if (!steps.length) {
           this.halt(3, "ALARM: Probe fail")
@@ -1401,7 +1409,19 @@ export class SimulatedZ1 {
     if (this.options.probeSurface) return this.options.probeSurface(x, y)
     const [sx, sy] = this.sensor
     if (Math.hypot(x - sx, y - sy) <= SETTER_RADIUS) return sensorZ(this.tool)
+    const met = this.sense?.(
+      [x, y, SCENE_TOP_Z],
+      [x, y, SCENE_FLOOR_Z],
+      "search"
+    )
+    if (met) return met.at[2]
     return toolMeetsZ(this.tool, this.bedSurfaceAt(x, y), sensorZ(this.tool))
+  }
+
+  /** The scene as the tool the machine holds meets it; null without one. */
+  private get sense(): Sense | null {
+    const { scene } = this.options
+    return scene ? scene(toolMeetsZ(this.tool, 0, sensorZ(this.tool))) : null
   }
 
   /** Where the wired probe meets the stock or what carries it at machine X Y. */

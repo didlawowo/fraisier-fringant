@@ -5,6 +5,8 @@
  * those of a Z1 Pro configuration and the replies follow Makera Studio's logs of one.
  */
 
+import type { Sense } from "./scan/scene-probe.ts"
+
 type Xyz = [number, number, number]
 
 /**
@@ -407,6 +409,56 @@ const SIGNS: Record<number, [number, number]> = {
 }
 
 /**
+ * What a routine meets on a true scene (`--scene`), along the moves it makes: null as soon as the
+ * probe hits something it does not search for, or finds nothing where it searches.
+ */
+function sensed(
+  subcode: number,
+  [sx, sy, sz]: Xyz,
+  [dx, dy, dz]: Xyz,
+  radius: number,
+  sense: Sense
+) {
+  const gap = subcode === 9
+  let depth = sz
+  if (!gap) {
+    const top = sense([sx, sy, sz], [sx, sy, TOOLRACK_Z], "search")
+    if (!top || top.body) return null
+    depth = top.at[2] - dz
+  }
+  /** The side found along an axis: out over it from the start and down, or straight from it. */
+  const side = (axis: 0 | 1, away: number, towards: number) => {
+    const at = (value: number, z: number): Xyz =>
+      axis === 0 ? [value, sy, z] : [sx, value, z]
+    const start = axis === 0 ? sx : sy
+    const from = start + away
+    if (away) {
+      if (sense([sx, sy, sz], at(from, sz), "transfer")) return null
+      if (sense(at(from, sz), at(from, depth), "lower")) return null
+    }
+    const found = sense(at(from, depth), at(from + towards, depth), "search")
+    if (!found || found.body) return null
+    return found.at[axis] + Math.sign(towards) * radius
+  }
+  if (gap || subcode === 10) {
+    const both = (axis: 0 | 1, reach: number) => {
+      if (!reach) return [0, 0]
+      const start = axis === 0 ? sx : sy
+      const minus = side(axis, gap ? 0 : -reach, gap ? -reach : reach)
+      if (minus === null) return null
+      // A pocket's second search is from the first wall, up to twice as far.
+      const plus = side(axis, gap ? 0 : reach, gap ? 2 * reach : -reach)
+      return plus === null ? null : [start - minus, plus - start]
+    }
+    const [x, y] = [both(0, Math.abs(dx)), both(1, Math.abs(dy))]
+    return x && y ? { halves: [x, y] as const } : null
+  }
+  const x = side(0, -dx, dx)
+  const y = x === null ? null : side(1, dy, -dy)
+  return x === null || y === null ? null : { corner: [x, y] as const }
+}
+
+/**
  * M480 (ATCHandler's fill_OutCorner_scripts and the others): the 3D probe finds a corner or a
  * centre from `start` and sets the work origin there. The outside corners' scripts are queued
  * and echoed after M497.5; the other routines run theirs at once, unechoed, so only their
@@ -416,7 +468,8 @@ export function originRoutine(
   code: string,
   start: Xyz,
   ms: number,
-  stock?: { min: readonly number[]; max: readonly number[] }
+  stock?: { min: readonly number[]; max: readonly number[] },
+  sense?: Sense
 ): Step[] {
   const subcode = Number(/^M0*480\.(\d+)/.exec(code)?.[1] ?? 0)
   if (!Object.hasOwn(SIGNS, subcode)) return []
@@ -427,6 +480,12 @@ export function originRoutine(
   const dy = signs[1] * value(code, "Y", 20)
   const dz = value(code, "Z", 2)
   const [sx, sy, sz] = start
+  const inner = subcode >= 5 && subcode <= 8
+  const scene =
+    sense && !inner
+      ? sensed(subcode, start, [dx, dy, dz], radius, sense)
+      : undefined
+  if (scene === null) return []
   const steps: Step[] = []
   const line = (
     echo: string,
@@ -529,20 +588,19 @@ export function originRoutine(
     const inside = subcode >= 5
     // A configured simulation bed supplies independent wall positions.
     // Keep the generic demonstration dimensions without a reference box.
-    const sideX =
-      !inside && stock
-        ? dx > 0
-          ? stock.min[0]
-          : stock.max[0]
-        : sx + (inside ? dx / 2 : -dx / 2)
-    const sideY =
-      !inside && stock
-        ? dy > 0
-          ? stock.max[1]
-          : stock.min[1]
-        : sy + (inside ? -dy / 2 : dy / 2)
+    const placed = () => {
+      if (scene?.corner) return scene.corner
+      if (inside) return [sx + dx / 2, sy - dy / 2]
+      if (!stock) return [sx - dx / 2, sy + dy / 2]
+      return [
+        dx > 0 ? stock.min[0] : stock.max[0],
+        dy > 0 ? stock.max[1] : stock.min[1],
+      ]
+    }
+    const [sideX, sideY] = placed()
     if (
       !inside &&
+      !scene &&
       stock &&
       (sx <= stock.min[0] ||
         sx >= stock.max[0] ||
@@ -592,7 +650,7 @@ export function originRoutine(
     return steps
   }
   // A pocket's walls, or a boss's sides, either side of the start in X, then in Y.
-  for (const [axis, reach, half] of [
+  for (const [axis, reach, shown] of [
     [
       0,
       dx,
@@ -605,6 +663,7 @@ export function originRoutine(
     ],
   ] as const) {
     if (!reach) continue
+    const [halfMinus, halfPlus] = scene?.halves?.[axis] ?? [shown, shown]
     const middle = start[axis]
     const letter = axis ? "Y" : "X"
     const distance = Math.abs(reach)
@@ -617,7 +676,7 @@ export function originRoutine(
     }
     const minus = touches(
       axis,
-      middle - half,
+      middle - halfMinus,
       subcode === 9 ? -1 : 1,
       distance,
       null
@@ -639,7 +698,7 @@ export function originRoutine(
     }
     const plus = touches(
       axis,
-      middle + half,
+      middle + halfPlus,
       subcode === 9 ? 1 : -1,
       distance,
       null
