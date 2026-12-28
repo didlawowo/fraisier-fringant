@@ -167,7 +167,7 @@ describe("planContour", () => {
     const result = plan()
     const cut = result.moves.filter((move) => move.kind !== "rapid")
     let distance = 0
-    let rollingZ = input.topZ
+    let rollingZ = input.topZ + 1
     for (const target of result.passDepths) {
       let ramp = 0
       while (distance < cut.length && ramp < result.perimeter - 1e-7) {
@@ -191,6 +191,16 @@ describe("planContour", () => {
       rollingZ = target
     }
     expect(distance).toBe(cut.length)
+  })
+
+  it("enters a hole barely wider than the cutter on a gentle slope, from above the stock", () => {
+    const shape: ContourShape = { kind: "circle", center: [0, 0], radius: 2.3 }
+    const { moves } = plan({ shape, keep: "outside" })
+    expect(moves[0].to[2]).toBe(input.topZ + 1)
+    for (const move of moves.slice(1, -1))
+      expect(move.from[2] - move.to[2]).toBeLessThanOrEqual(
+        Math.tan(Math.PI / 18) * xyLength(move) + 1e-9
+      )
   })
 
   it("only allows XY rapids at safe Z and finishes safely", () => {

@@ -76,6 +76,10 @@ export type ContourPlan = {
 
 const MAX_PASSES = 1000
 const MAX_MOVES = 100_000
+/** The rapid descent stops this far above the stock, whose measured top is never exact. */
+const APPROACH = 1
+/** The steepest descent into the stock: 10 degrees. */
+const MAX_SLOPE = Math.tan((10 * Math.PI) / 180)
 
 type Edge = {
   readonly from: Point
@@ -255,7 +259,8 @@ function tabLayout(
   spans: readonly Span[],
   perimeter: number,
   input: ContourInput,
-  tabTop: number
+  tabTop: number,
+  reachedZ: number
 ): Result<{ origin: number; zones: TabZone[] }, ContourError> {
   const { count, width } = input.tabs
   if (count === 0) return ok({ origin: 0, zones: [] })
@@ -285,6 +290,7 @@ function tabLayout(
     Math.min(wrapped, perimeter - wrapped) < Number.EPSILON * perimeter * 8
       ? 0
       : wrapped
+  const rampLength = (tabTop - reachedZ) / MAX_SLOPE
   const zones: TabZone[] = []
   for (let i = 0; i < gaps.length; i++) {
     const gap = gaps[i]
@@ -294,8 +300,10 @@ function tabLayout(
     if (free <= EPSILON) return fail("tabs-overlap")
     const start = (((gap.start - origin) % perimeter) + perimeter) % perimeter
     const end = start + (gap.end - gap.start)
-    // A quarter of the free gap is reserved for sloping back down, not a vertical plunge.
-    zones.push({ start, end, rampEnd: end + free / 4, topZ: tabTop })
+    // The slope back down leaves stock beside the tab: no longer than it needs, and at most
+    // half of the gap. Earlier passes have already cleared most of what it crosses.
+    const rampEnd = end + Math.min(rampLength, free / 2)
+    zones.push({ start, end, rampEnd, topZ: tabTop })
   }
   return ok({ origin, zones })
 }
@@ -442,15 +450,23 @@ export function planContour(
   const spans = spansOf(edges)
   const perimeter = spans[spans.length - 1].end
   if (!positive(perimeter)) return fail("invalid-dimension")
-  const layout = tabLayout(spans, perimeter, input, tabTop)
+  const layout = tabLayout(spans, perimeter, input, tabTop, reachedZ)
   if (!layout.ok) return layout
   const { origin, zones } = layout.value
+  // The ramp starts above the stock, so that a top higher than measured is met on the slope.
+  const approachZ = Math.min(safeZ, topZ + APPROACH)
+  // A short contour takes several laps to reach the pass depth without a steep descent.
+  const entryLaps = (drop: number) =>
+    Math.max(1, Math.ceil(drop / (perimeter * MAX_SLOPE) - EPSILON))
+  const laps =
+    passCount *
+    (entryLaps(approachZ - topZ + Math.min(depth, depthPerPass)) + 1)
   // Bound allocation and traversal even before splitting a contour with many tabs.
-  if (2 * passCount * (edges.length + zones.length * 3) > MAX_MOVES) {
+  if (laps * (edges.length + zones.length * 3) > MAX_MOVES) {
     return fail("limit-exceeded")
   }
   const slices = slicesOf(spans, perimeter, origin, zones, clockwise)
-  if (2 * passCount * (slices.length + zones.length) + 2 > MAX_MOVES) {
+  if (laps * (slices.length + zones.length) + 2 > MAX_MOVES) {
     return fail("limit-exceeded")
   }
   if (
@@ -465,12 +481,12 @@ export function planContour(
   let current = start
   const moves: ContourMove[] = []
   const passDepths: number[] = []
-  if (safeZ > topZ) {
-    const to = atZ(slices[0].from, topZ)
+  if (safeZ > approachZ) {
+    const to = atZ(slices[0].from, approachZ)
     moves.push({ kind: "rapid", from: current, to })
     current = to
   }
-  let previous = topZ
+  let previous = approachZ
   for (let pass = 1; pass <= passCount; pass++) {
     const target =
       pass === passCount
@@ -478,11 +494,13 @@ export function planContour(
         : Math.max(reachedZ, topZ - pass * depthPerPass)
     if (target >= previous) return fail("invalid-dimension")
     passDepths.push(target)
-    // First a complete ramp, then a complete finishing lap at the pass depth (except tabs).
-    for (const entry of [true, false]) {
+    // First a ramp of complete laps, then a complete finishing lap at the pass depth (except tabs).
+    const entry = entryLaps(previous - target)
+    for (let lap = 0; lap <= entry; lap++) {
       const base = (distance: number) => {
-        if (!entry || distance >= perimeter) return target
-        return previous + (target - previous) * (distance / perimeter)
+        const done = (lap + distance / perimeter) / entry
+        if (done >= 1) return target
+        return previous + (target - previous) * done
       }
       for (const slice of slices) {
         const { tab } = slice
@@ -490,6 +508,7 @@ export function planContour(
           const z = base(distance)
           if (!tab || target >= tab.topZ) return z
           if (slice.start < tab.end) return Math.max(z, tab.topZ)
+          if (tab.rampEnd - distance <= EPSILON) return z
           const t = (distance - tab.end) / (tab.rampEnd - tab.end)
           return Math.max(z, tab.topZ + (base(tab.rampEnd) - tab.topZ) * t)
         }
