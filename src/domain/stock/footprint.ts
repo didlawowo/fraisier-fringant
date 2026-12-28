@@ -1,3 +1,5 @@
+import { toMicrometre } from "../primitives"
+
 /** A rectangle in millimetres, relative to the minimum corner of a stock. */
 export type StockRectangle = {
   x: number
@@ -14,6 +16,8 @@ export type StockOutline = Pick<StockRectangle, "width" | "depth"> & {
  * The material left after subtracting the union of the through-cutouts.
  * The disjoint cell interiors tile the material exactly; their closed edges
  * count as material for contact checks. Both holes and notches are supported.
+ * Edges are taken to the micrometre: a cut-out that ends at the stock's edge
+ * leaves no sliver there.
  */
 export function stockFootprint({
   width,
@@ -21,16 +25,22 @@ export function stockFootprint({
   cutouts = [],
 }: StockOutline): StockRectangle[] {
   const coordinates = (values: number[]) =>
-    [...new Set(values)].sort((a, b) => a - b)
+    [...new Set(values.map(toMicrometre))].sort((a, b) => a - b)
+  const cuts = cutouts.map((cut) => ({
+    left: toMicrometre(cut.x),
+    right: toMicrometre(cut.x + cut.width),
+    front: toMicrometre(cut.y),
+    back: toMicrometre(cut.y + cut.depth),
+  }))
   const xs = coordinates([
     0,
     width,
-    ...cutouts.flatMap((cut) => [cut.x, cut.x + cut.width]),
+    ...cuts.flatMap((cut) => [cut.left, cut.right]),
   ])
   const ys = coordinates([
     0,
     depth,
-    ...cutouts.flatMap((cut) => [cut.y, cut.y + cut.depth]),
+    ...cuts.flatMap((cut) => [cut.front, cut.back]),
   ])
   const cells: StockRectangle[] = []
   for (const [i, x] of xs.slice(0, -1).entries()) {
@@ -38,12 +48,12 @@ export function stockFootprint({
       const right = xs[i + 1]
       const back = ys[j + 1]
       if (
-        cutouts.some(
+        cuts.some(
           (cut) =>
-            cut.x <= x &&
-            cut.y <= y &&
-            cut.x + cut.width >= right &&
-            cut.y + cut.depth >= back
+            cut.left <= x &&
+            cut.front <= y &&
+            cut.right >= right &&
+            cut.back >= back
         )
       )
         continue
