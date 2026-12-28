@@ -5,7 +5,7 @@ export const frShell: UiResources["shell"] = {
     workspace: "Espace de travail",
     prepare: "Préparer",
     job: "Travail",
-    device: "Périphérique",
+    device: "Machine",
     panel: "Panneau",
     running: "(en cours)",
   },
@@ -22,7 +22,7 @@ export const frShell: UiResources["shell"] = {
       "Ouvrez un seul projet STEP-NC à la fois, séparément des programmes NC.",
   },
   dialogs: {
-    connectDevice: "Connecter un périphérique",
+    connectDevice: "Connecter une machine",
   },
   questionnaire: {
     previous: "Précédent",
@@ -47,18 +47,18 @@ export const frShell: UiResources["shell"] = {
     issueInFile: "{{lines}} de {{file}}.",
     issueInMany_one: "Dans {{file}} et {{count}} autre programme.",
     issueInMany_other: "Dans {{file}} et {{count}} autres programmes.",
-    addedOperations_one: "Ajouté {{count}} opération.",
-    addedOperations_other: "Ajouté {{count}} opérations.",
-    importedPlates_one: "Importé {{count}} plaque.",
-    importedPlates_other: "Importé {{count}} plaques.",
+    addedOperations_one: "{{count}} opération ajoutée.",
+    addedOperations_other: "{{count}} opérations ajoutées.",
+    importedPlates_one: "{{count}} plaque importée.",
+    importedPlates_other: "{{count}} plaques importées.",
     combined_oneOperation_onePlate:
-      "Ajouté {{operations}} opération et importé {{plates}} plaque.",
+      "{{operations}} opération ajoutée et {{plates}} plaque importée.",
     combined_oneOperation_otherPlates:
-      "Ajouté {{operations}} opération et importé {{plates}} plaques.",
+      "{{operations}} opération ajoutée et {{plates}} plaques importées.",
     combined_manyOperations_onePlate:
-      "Ajouté {{operations}} opérations et importé {{plates}} plaque.",
+      "{{operations}} opérations ajoutées et {{plates}} plaque importée.",
     combined_manyOperations_otherPlates:
-      "Ajouté {{operations}} opérations et importé {{plates}} plaques.",
+      "{{operations}} opérations ajoutées et {{plates}} plaques importées.",
     updateGone: "L’opération à mettre à jour n’existe plus.",
     upToDate: "{{name}} est à jour.",
     updated: "Mise à jour de {{name}}.",
