@@ -45,12 +45,14 @@ const HEIGHT_MARGIN = 1
 export const STOCK = ""
 
 /**
- * An Outside corner's run, in bed coordinates. A Boss center's is two of them from the same start,
- * towards opposite corners, each without the side of an axis the routine leaves alone.
+ * An Outside corner's run, in bed coordinates. A Boss center's is one of them for each side it
+ * probes, without the other axis's.
  */
 export type CornerRun = {
   /** Where the routine starts, over the top it touches first: bed X and Y. */
   readonly start: Vec2
+  /** Where the routine first touched the top, when this run starts elsewhere over the piece. */
+  readonly touch?: Vec2
   /** Where it comes down beside the X side, then the Y side (`MachineProbing.cornerDescents`). */
   readonly descents: readonly [Vec2 | null, Vec2 | null]
   /** How far below the top it touched it comes down beside the sides, mm. */
@@ -59,8 +61,6 @@ export type CornerRun = {
   readonly ball: number
   /** The height on the bed it travels at between them; absent at the machine's clearance. */
   readonly travel?: number
-  /** Whether it is half of a boss's: that goes back over its middle, not to a corner. */
-  readonly boss?: boolean
 }
 
 /**
@@ -156,6 +156,19 @@ function obstacle(
   )
 }
 
+/** The middle in X of a solid at a bed Y; `fallback` where it does not reach that Y. */
+function middleAt(solid: Solid, y: number, fallback: number): number {
+  const outline = solidOutline(solid)
+  const crossings = outline.flatMap(([x0, y0], index): number[] => {
+    const [x1, y1] = outline[(index + 1) % outline.length]
+    if (Math.min(y0, y1) > y || Math.max(y0, y1) < y) return []
+    if (y0 === y1) return [x0, x1]
+    return [x0 + ((y - y0) / (y1 - y0)) * (x1 - x0)]
+  })
+  if (!crossings.length) return fallback
+  return (Math.min(...crossings) + Math.max(...crossings)) / 2
+}
+
 /** How far a point lies inside a box's side along an axis, from the side the descent faces. */
 function inset(start: Vec2, descent: Vec2, box: Solid, axis: 0 | 1): number {
   // Stryker disable next-line EqualityOperator -- the distance is positive: a descent is never at its start
@@ -178,13 +191,14 @@ export function cornerHazards(
   const radius = run.ball / 2
   const clear = radius + PLACEMENT_MARGIN
   const z = piece.max[2] - run.depth
-  const top: Point3 = [run.start[0], run.start[1], piece.max[2]]
+  const touch = run.touch ?? run.start
+  const top: Point3 = [touch[0], touch[1], piece.max[2]]
   const hazards: ReachHazard[] = []
   const insets = ([0, 1] as const).map((axis) => {
     const descent = run.descents[axis]
     return descent ? inset(run.start, descent, piece, axis) : Infinity
   })
-  if (!near([run.start], piece, 0))
+  if (!near([touch], piece, 0))
     hazards.push({ kind: "start-off", blocking: true, at: top })
   else if (insets.some((each) => each < PLACEMENT_MARGIN))
     hazards.push({ kind: "start-off", blocking: false, at: top })
@@ -192,7 +206,7 @@ export function cornerHazards(
     hazards.push({
       kind: "start-too-low",
       blocking: true,
-      at: [run.start[0], run.start[1], run.travel],
+      at: [touch[0], touch[1], run.travel],
       top: piece.max[2],
     })
   if (piece.fromPhoto)
@@ -215,7 +229,7 @@ export function cornerHazards(
   // The first touch meets what is as high as the piece; what it rests on is under any search.
   const touched = obstacle(
     "lands-on",
-    [run.start],
+    [touch],
     piece.max[2],
     piece.max[2] - EPSILON,
     radius,
@@ -273,7 +287,7 @@ export function cornerHazards(
   const paths = [outX, outY].flatMap((descent) =>
     descent ? [[run.start, descent]] : []
   )
-  if (outX && outY && !run.boss) {
+  if (outX && outY) {
     const sideX = sideOf(run.start, outX, piece, 0)
     const sideY = sideOf(run.start, outY, piece, 1)
     paths.push([sideY, [sideX[0], sideY[1]]])
@@ -317,7 +331,12 @@ export function cutoutHazards(
     return [{ kind, blocking, at: [point[0], point[1], height] }]
   }
   return [
-    ...meets("start-over-cutout", run.start, stock.max[2], cutouts),
+    ...meets(
+      "start-over-cutout",
+      run.touch ?? run.start,
+      stock.max[2],
+      cutouts
+    ),
     ...([0, 1] as const).flatMap((axis) => {
       const descent = run.descents[axis]
       if (!descent) return []
@@ -433,12 +452,6 @@ export function plateReach(
     )
       return []
     const { routine, corner, axes, distance } = source.params
-    const descentsFrom = (from: Vec2) => {
-      if (routine === "outside-corner")
-        return [cornerDescents(from, corner, distance)]
-      if (routine === "boss-center") return bossDescents?.(from, axes, distance)
-      return undefined
-    }
     const start = probingStart({ operation, plate, kit })
     const probeId = boundTools(plate, operation).get(source.probe)
     const ball = tools.find((tool) => tool.id === probeId)?.diameter
@@ -452,10 +465,18 @@ export function plateReach(
         .sort((a, b) => b.max[2] - a.max[2])
         .at(0) ?? pieces.at(0)
     if (!piece) return []
-    const runs = (descentsFrom([x, y]) ?? []).map((descents): CornerRun => ({
-      start: [x, y],
+    const legs = () => {
+      const from: Vec2 = [x, y]
+      if (routine === "outside-corner")
+        return [{ from, descents: cornerDescents(from, corner, distance) }]
+      if (routine === "boss-center")
+        return bossDescents?.(from, middleAt(piece, y, x), axes, distance)
+      return undefined
+    }
+    const runs = (legs() ?? []).map(({ from, descents }): CornerRun => ({
+      start: from,
+      touch: [x, y],
       descents,
-      boss: routine === "boss-center",
       depth: source.params.depth,
       ball,
       travel: placementHeight(source.params.placement),
@@ -463,11 +484,15 @@ export function plateReach(
     const rest = pieces.filter((solid) => solid !== piece)
     // On a fixture, heights are its own as placed; on the stock, the fixtures over it rest on it.
     const others = piece.name === STOCK ? restingOn(rest, stocks) : rest
-    const hazards = runs.flatMap((run) => [
+    const found = runs.flatMap((run) => [
       ...cornerHazards(run, piece, others, elsewhere),
       ...(piece.name === STOCK ? cutoutHazards(run, piece, cutouts) : []),
       ...outOfTravel(run, piece.max[2] - run.depth, travel),
     ])
+    // A boss's runs share its first touch: what is wrong there is said once.
+    const hazards = [
+      ...new Map(found.map((each) => [JSON.stringify(each), each])).values(),
+    ]
     if (!hazards.length) return []
     return [{ operationId: operation.id, piece: piece.name, hazards }]
   })
