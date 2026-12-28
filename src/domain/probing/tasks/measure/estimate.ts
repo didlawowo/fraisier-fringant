@@ -2,7 +2,7 @@
 import type { Vec2 } from "../../../geometry/frame"
 import { toMicrometre } from "../../../primitives"
 import type { StockRectangle } from "../../../stock/footprint"
-import { SIDES, lineAt, pieceWalls, settle, wallLine } from "./walls"
+import { SIDES, lineAt, settle, wallLine } from "./walls"
 import type { Burr, Piece, Side, Wall } from "./walls"
 
 /** A size between two walls, and whether both were touched. */
@@ -37,7 +37,7 @@ export type Estimate = {
 
 /** The piece's estimate from readings with a ball of this radius; what is not read stays as placed. */
 export function estimateOf(piece: Piece, radius: number): Estimate {
-  const { walls, burrs, turn } = settle(pieceWalls(piece))
+  const { walls, burrs, turn } = settle(piece)
   const sound = new Map(walls.map((wall) => [wall.id, wall]))
   const cosine = 1 / Math.hypot(1, turn.slope)
   const { left, right, front, back } = piece.outer
@@ -50,7 +50,9 @@ export function estimateOf(piece: Piece, radius: number): Estimate {
     const [a, b] = [at(low, across), at(high, across)]
     if (a !== null) return [a, b ?? a + size / cosine]
     if (b !== null) return [b - size / cosine, b]
-    return [low.placed, high.placed]
+    // Neither tells: the size stays the project's, seen square to the bed.
+    const middle = (low.placed + high.placed) / 2
+    return [middle - size / cosine / 2, middle + size / cosine / 2]
   }
   let centre: Vec2 = [
     (left.placed + right.placed) / 2,

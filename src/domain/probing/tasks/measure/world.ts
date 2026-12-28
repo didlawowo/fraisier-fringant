@@ -83,7 +83,7 @@ export type Missing =
     }
 
 export function pieceOf(plate: Plate, name: string): Piece | null {
-  const { stock, stockAnchor } = plate.setup
+  const { stock, stockAnchor, stockTurn = 0 } = plate.setup
   if (!stock) return null
   const [x, y, rest] = stockAnchor
   const edges = {
@@ -117,6 +117,7 @@ export function pieceOf(plate: Plate, name: string): Piece | null {
         )
       )
     }),
+    turned: Math.tan((stockTurn * Math.PI) / 180),
     rest,
     thickness: stock.height,
     tops: [],

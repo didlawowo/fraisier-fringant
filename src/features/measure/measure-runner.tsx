@@ -27,6 +27,8 @@ import { useMeasurePlanner } from "./use-measure-planner"
 
 /** How long the next program may wait for the Run checklist before the measure ends, ms. */
 const PATIENCE = 20_000
+/** How long a program that was sent may have no job this window sees before the measure ends, ms. */
+const UNSEEN_PATIENCE = 60_000
 
 /**
  * Plans the measure that was asked for, and follows the one the user started from the Job tab,
@@ -153,5 +155,15 @@ function Runner({ measure }: { measure: Measure }) {
     )
     return () => window.clearTimeout(timer)
   }, [waiting, reason, id])
+
+  const unseen = move.kind === "wait" && move.unseen === true
+  useEffect(() => {
+    if (!unseen) return
+    const timer = window.setTimeout(() => {
+      log.warn("bed measure lost sight of its job")
+      stopMeasure(id, { code: "job", message: null })
+    }, UNSEEN_PATIENCE)
+    return () => window.clearTimeout(timer)
+  }, [unseen, id])
   return null
 }

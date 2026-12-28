@@ -145,7 +145,7 @@ function reasonOf(
   const known = topOf(piece)
   const z = known.z - depthOf(piece)
   const away = PLACED_ERROR + world.ball + ROOMS[2]
-  const at = wall.placed + wall.sign * away
+  const own = placingOf(piece, world.ball)
   const others = world.pieces
     .filter((other) => other !== piece)
     .map((other) => ({ other, placing: placingOf(other, world.ball) }))
@@ -159,6 +159,7 @@ function reasonOf(
     votes.set(key, { reason, count: (votes.get(key)?.count ?? 0) + 1 })
   }
   for (let across = from; across <= to; across += 2) {
+    const at = own.placed(wall, across) + wall.sign * away
     const point: Vec2 = wall.axis === 0 ? [at, across] : [across, at]
     const { min, max } = world.area
     if (
@@ -240,7 +241,7 @@ export function reportOf(world: World, stopped: boolean): PieceReport[] {
             ? { code: "stopped" as const }
             : reasonOf(world, piece, wall, stretch),
         })),
-      touchedOnce: settle(pieceWalls(piece))
+      touchedOnce: settle(piece)
         .walls.filter(
           ({ cutout, readings }) => cutout !== null && readings.length === 1
         )

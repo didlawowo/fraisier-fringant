@@ -26,15 +26,15 @@ A program is fixed once it starts, while a piece's edges are only known to a few
 
 Each program is made of the firmware's own routines ([3d-probing.md](3d-probing.md)), which report their contacts. The planner keeps at least 1 mm of void, 3 mm where it can and always beside a cut-out's edge, beyond these errors:
 
-| What                              | How far off it may be                                      |
-| --------------------------------- | ---------------------------------------------------------- |
-| An edge never touched             | 4.5 mm                                                     |
-| A touched edge                    | 0.3 mm, more away from the touch                           |
-| A cut-out's inner corner          | Rounded, up to a 12 mm radius                              |
-| The turn of a piece               | 2° until two touches of an edge tell it and a third agrees |
-| A confirmed fixture               | 4 mm                                                       |
-| A clamp's screw                   | 15 mm above the clamp, along all of its slot               |
-| A fixture whose height is unknown | Never flown over low                                       |
+| What                              | How far off it may be                                                         |
+| --------------------------------- | ----------------------------------------------------------------------------- |
+| An edge never touched             | 4.5 mm                                                                        |
+| A touched edge                    | 0.3 mm, more away from the touch                                              |
+| A cut-out's inner corner          | Rounded, up to a 12 mm radius                                                 |
+| The turn of a piece               | 2° from the project's until two touches of an edge tell it and a third agrees |
+| A confirmed fixture               | 4 mm                                                                          |
+| A clamp's screw                   | 15 mm above the clamp, along all of its slot                                  |
+| A fixture whose height is unknown | Never flown over low                                                          |
 
 **Stop** works throughout, and **Stop measuring** between two programs. After each program its contacts are compared with what was planned. The chain ends, and nothing more is sent, at the first alarm, missing or unexpected contact, value out of tolerance, lost connection, refused check or change to the plates. What was found is kept and shown. Nothing starts again on its own: after an alarm, check the probe and understand the cause, then measure again.
 

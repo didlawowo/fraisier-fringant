@@ -5,7 +5,7 @@
  */
 import { shotsOf } from "./shots"
 import type { Shot } from "./shots"
-import { TURN_SPAN, pieceWalls, placingOf, settle, turnsTold } from "./walls"
+import { TURN_SPAN, placingOf, settle, turnsTold } from "./walls"
 import type { Piece, Wall } from "./walls"
 import type { World } from "./world"
 
@@ -83,7 +83,7 @@ const turnSpan = ([from, to]: readonly [number, number]) =>
 function needsOf(world: World): Map<string, Need> {
   return new Map(
     world.pieces.flatMap((piece) => {
-      const { walls, burrs } = settle(pieceWalls(piece))
+      const { walls, burrs } = settle(piece)
       return walls.flatMap((wall) => {
         const stretch = wallStretch(piece, wall)
         if (!stretch) return []

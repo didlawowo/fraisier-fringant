@@ -13,7 +13,7 @@ import { wallContact } from "../scan/geometry"
 export const PLACED_ERROR = 4.5
 /** How far a touched wall may be from its reading, there, mm. */
 export const TOUCHED_ERROR = 0.3
-/** How much a piece may be turned that nothing has measured yet, as a slope: 2°. */
+/** How far from the project's a piece's turn may be that nothing has measured yet, as a slope: 2°. */
 export const TURN_ERROR = Math.tan((2 * Math.PI) / 180)
 /**
  * How far a burr may stand out of an edge, mm: 2 mm were seen. Until readings confirm where a wall
@@ -61,6 +61,8 @@ export type Piece = {
   readonly name: string
   readonly outer: Readonly<Record<Side, Wall>>
   readonly cutouts: readonly Cutout[]
+  /** How the project turns it about its middle, as a slope, counterclockwise. */
+  readonly turned: number
   /** The bed Z the project rests it on, and its thickness as entered. */
   readonly rest: number
   readonly thickness: number
@@ -199,20 +201,39 @@ function agreeing(wall: Wall, slope: number) {
   }
 }
 
+/**
+ * Where the project has a wall: `placed` is where it is in the piece square to the bed, which is
+ * then turned about its middle.
+ */
+export function placedLine({ outer, turned }: Piece, wall: Wall): Line {
+  const middle: Vec2 = [
+    (outer.left.placed + outer.right.placed) / 2,
+    (outer.front.placed + outer.back.placed) / 2,
+  ]
+  const { axis, placed } = wall
+  return {
+    at: middle[axis] + (placed - middle[axis]) * Math.hypot(1, turned),
+    across: middle[axis === 0 ? 1 : 0],
+    slope: slopeOf(axis, turned),
+  }
+}
+
 /** The turn the most readings of a piece agree on, and which do not. */
-export function settle(walls: readonly Wall[]): Settled {
+export function settle(piece: Piece): Settled {
+  const walls = pieceWalls(piece)
+  const { turned } = piece
   const slopes = walls.flatMap(({ axis, readings }) =>
     readings.flatMap((a, index) =>
       readings.slice(index + 1).flatMap((b) => {
         const across = b.across - a.across
         if (Math.abs(across) < TURN_SPAN) return []
         const slope = slopeOf(axis, 1) * ((b.at - a.at) / across)
-        return Math.abs(slope) <= TURN_ERROR ? [slope] : []
+        return Math.abs(slope - turned) <= TURN_ERROR ? [slope] : []
       })
     )
   )
-  let best = { slope: 0, count: -1, squares: 0 }
-  for (const slope of [...slopes, 0]) {
+  let best = { slope: turned, count: -1, squares: 0 }
+  for (const slope of [...slopes, turned]) {
     const each = walls.map((wall) => agreeing(wall, slope))
     const count = each.reduce((sum, { kept }) => sum + kept.length, 0)
     const squares = each.reduce((sum, one) => sum + one.squares, 0)
@@ -223,7 +244,7 @@ export function settle(walls: readonly Wall[]): Settled {
     ...wall,
     readings: agreeing(wall, best.slope).kept,
   }))
-  const turn = turnOf(sound)
+  const turn = turnOf(sound, turned)
   const burrs = walls.flatMap((wall, index) => {
     const { readings } = sound[index]
     const line = mean(readings.map((one) => outward(wall, turn.slope, one)))
@@ -238,8 +259,8 @@ export function settle(walls: readonly Wall[]): Settled {
   return { walls: sound, burrs, turn }
 }
 
-/** One turn for the whole piece, from every wall touched more than once. */
-function turnOf(walls: readonly Wall[]): Turn {
+/** One turn for the whole piece, from every wall touched more than once, or the project's. */
+function turnOf(walls: readonly Wall[], turned: number): Turn {
   let moment = 0
   let spread = 0
   let span = 0
@@ -258,14 +279,19 @@ function turnOf(walls: readonly Wall[]): Turn {
     told += turnsTold(places)
   }
   if (span < TURN_SPAN)
-    return { slope: 0, error: TURN_ERROR, measured: false, confirmed: false }
+    return {
+      slope: turned,
+      error: TURN_ERROR,
+      measured: false,
+      confirmed: false,
+    }
   const slope = moment / spread
   const confirmed = told > 1
   return {
     slope,
     error: confirmed
       ? Math.min(TURN_ERROR, TOUCHED_ERROR / span)
-      : TURN_ERROR + Math.abs(slope),
+      : TURN_ERROR + Math.abs(slope - turned),
     measured: true,
     confirmed,
   }
@@ -303,6 +329,8 @@ export const lineAt = (line: Line, across: number) =>
 
 /** What is known of where a piece's walls stand, for a ball of a given radius. */
 export type Placing = {
+  /** Where the project has a wall across there. */
+  readonly placed: (wall: Wall, across: number) => number
   /** Where a wall stands across at `from` to `to`, at the least and at the most. */
   readonly span: (
     wall: Wall,
@@ -316,7 +344,9 @@ export type Placing = {
 }
 
 export function placingOf(piece: Piece, radius: number): Placing {
-  const { walls, burrs, turn } = settle(pieceWalls(piece))
+  const { walls, burrs, turn } = settle(piece)
+  const placed: Placing["placed"] = (wall, across) =>
+    lineAt(placedLine(piece, wall), across)
   const known = new Map(
     walls.map((wall) => {
       const line = wallLine(wall, turn, radius)
@@ -326,7 +356,13 @@ export function placingOf(piece: Piece, radius: number): Placing {
   )
   const span: Placing["span"] = (wall, from, to = from) => {
     const { line = null, places = [] } = known.get(wall.id) ?? {}
-    if (!line) return [wall.placed - PLACED_ERROR, wall.placed + PLACED_ERROR]
+    if (!line) {
+      const ends = [placed(wall, from), placed(wall, to)]
+      return [
+        Math.min(...ends) - PLACED_ERROR,
+        Math.max(...ends) + PLACED_ERROR,
+      ]
+    }
     const ends = [from, to].map((across) => {
       const away = Math.min(...places.map((place) => Math.abs(across - place)))
       return {
@@ -385,6 +421,7 @@ export function placingOf(piece: Piece, radius: number): Placing {
     SIDES.flatMap((side) => (cut[side] ? [cut[side]] : []))
   )
   return {
+    placed,
     span,
     inside: (box, room) =>
       outer.every((wall) => within(wall, box, room[wall.axis]) >= 0) &&

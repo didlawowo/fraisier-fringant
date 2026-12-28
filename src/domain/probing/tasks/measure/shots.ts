@@ -169,7 +169,7 @@ function leg(
   const { ball } = world
   for (const wall of walls) {
     if (wall.axis !== axis || wall.sign !== sign) continue
-    if ((wall.placed - start[axis]) * sign < 0) continue
+    if ((placing.placed(wall, across) - start[axis]) * sign < 0) continue
     const [low, high] = placing.span(wall, ...grown(across, ball + 1))
     const [inner, outer] = sign > 0 ? [low, high] : [high, low]
     if (
@@ -296,7 +296,7 @@ function gapShots(world: World, known: readonly Known[], each: Known): Shot[] {
     let nearest: Reached | null = null
     for (const { wall, one } of walls) {
       if (wall.axis !== axis || wall.sign === sign) continue
-      const away = (wall.placed - point[axis]) * sign
+      const away = (one.placing.placed(wall, across) - point[axis]) * sign
       if (away <= 0 || away > GAP_LIMIT) continue
       const [low, high] = one.placing.span(
         wall,

@@ -20,7 +20,12 @@ export type Situation = {
 }
 
 export type Move =
-  | { readonly kind: "wait"; readonly reason: string | null }
+  | {
+      readonly kind: "wait"
+      readonly reason: string | null
+      /** The program was sent and no job of this measure is seen running it. */
+      readonly unseen?: true
+    }
   /** The job ended: what it found is read, and the next program planned from it. */
   | { readonly kind: "read"; readonly job: JobState; readonly outcome: string }
   /** The running job met something unexpected: the machine is stopped at once. */
@@ -50,7 +55,7 @@ export function nextMove(measure: Measure, situation: Situation): Move {
       return unread
         ? { kind: "read", job: own.job, outcome: "lost" }
         : { kind: "end", stop: { code: "connection" } }
-    if (!unread) return wait()
+    if (!unread) return { kind: "wait", reason: null, unseen: true }
     const { anomaly } = progressOf(measure, own.job)
     return anomaly ? { kind: "halt", anomaly } : wait()
   }

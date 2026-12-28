@@ -10,6 +10,7 @@ import { toMicrometre } from "../../../primitives"
 import { stockFootprint } from "../../../stock/footprint"
 import type { StockRectangle } from "../../../stock/footprint"
 import type { Plate } from "../../../plate/plate"
+import { stockTurned } from "../../../plate/stock-turn"
 import { bindTools } from "../../../tools/tool-table"
 import type { Tool } from "../../../tools/tool"
 import { anchorPlacementAt } from "../../placement"
@@ -31,12 +32,21 @@ export type MeasureContext = {
   readonly probe: Tool
 }
 
-/** The largest rectangle of material around a start that ends at the walls its shot touches. */
-function landOf(shot: Shot, estimate: Estimate): StockRectangle {
-  const at = [
-    shot.start[0] - estimate.corner[0],
-    shot.start[1] - estimate.corner[1],
-  ]
+/** Takes a point of a piece as if it were square to the bed to where the project's turn puts it. */
+const turnedBy = ({ corner, width, depth }: Estimate, stockTurn: number) =>
+  stockTurned({
+    stock: { width: width.value, depth: depth.value },
+    stockAnchor: [corner[0], corner[1], 0],
+    stockTurn,
+  })
+
+/**
+ * The largest rectangle of material around a start that ends at the walls its shot touches, in
+ * the piece square to the bed.
+ */
+function landOf(shot: Shot, estimate: Estimate, turn: number): StockRectangle {
+  const [startX, startY] = turnedBy(estimate, -turn)(shot.start)
+  const at = [startX - estimate.corner[0], startY - estimate.corner[1]]
   const low = [0, 0]
   const high = [estimate.width.value, estimate.depth.value]
   const cuts = estimate.cutouts.map((cut) => ({
@@ -91,8 +101,10 @@ function landOf(shot: Shot, estimate: Estimate): StockRectangle {
 function restOf(
   estimate: Estimate,
   land: StockRectangle,
-  piece: Piece
+  piece: Piece,
+  turn: number
 ): FixtureInstance[] {
+  const turned = turnedBy(estimate, turn)
   return stockFootprint({
     width: estimate.width.value,
     depth: estimate.depth.value,
@@ -108,10 +120,13 @@ function restOf(
       defaultEnabled: true,
     } as unknown as Parameters<typeof fixtureInstance>[0]),
     position: [
-      toMicrometre(estimate.corner[0] + cell.x + cell.width / 2),
-      toMicrometre(estimate.corner[1] + cell.y + cell.depth / 2),
+      ...turned([
+        toMicrometre(estimate.corner[0] + cell.x + cell.width / 2),
+        toMicrometre(estimate.corner[1] + cell.y + cell.depth / 2),
+      ]),
       piece.rest,
     ],
+    rotation: [0, 0, turn],
     locked: true,
   }))
 }
@@ -126,13 +141,21 @@ function plateFor(
 ): Plate | null {
   const source = plates.find((plate) => plate.id === piece.plateId)
   if (!source?.setup.stock || !kit.probing) return null
-  const { stock, anchors } = source.setup
+  const { stock, anchors, stockTurn = 0 } = source.setup
   const estimate = estimateOf(piece, world.ball)
   const top = toMicrometre(piece.rest + piece.thickness)
   const width = land?.width ?? estimate.width.value
   const depth = land?.depth ?? estimate.depth.value
-  const x = toMicrometre(estimate.corner[0] + (land?.x ?? 0))
-  const y = toMicrometre(estimate.corner[1] + (land?.y ?? 0))
+  // A stock turns about its own middle: a land's is not the piece's.
+  const [middleX, middleY] = turnedBy(
+    estimate,
+    stockTurn
+  )([
+    estimate.corner[0] + (land?.x ?? 0) + width / 2,
+    estimate.corner[1] + (land?.y ?? 0) + depth / 2,
+  ])
+  const x = toMicrometre(middleX - width / 2)
+  const y = toMicrometre(middleY - depth / 2)
   const cutouts = land
     ? []
     : estimate.cutouts.map((cut) => ({
@@ -157,7 +180,7 @@ function plateFor(
       workOrigin: [x, y, top],
       fixtures: [
         ...source.setup.fixtures,
-        ...(land ? restOf(estimate, land, piece) : []),
+        ...(land ? restOf(estimate, land, piece, stockTurn) : []),
       ],
     },
   }
@@ -243,9 +266,11 @@ export function programFor(
   const whole = safe(null)
   if (whole || !piece.cutouts.length) return whole
   const estimate = estimateOf(piece, world.ball)
+  const turn = context.plates.find((plate) => plate.id === piece.plateId)?.setup
+    .stockTurn
   for (const shot of shots) {
     if (shot.routine === "pocket-center") continue
-    const land = landOf(shot, estimate)
+    const land = landOf(shot, estimate, turn ?? 0)
     if (land.width <= 0 || land.depth <= 0) continue
     const part = safe(land)
     if (part) return part

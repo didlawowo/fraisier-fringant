@@ -9,7 +9,7 @@ import { programFor } from "./program"
 import type { MeasureContext } from "./program"
 import { topOf } from "./shots"
 import type { Shot } from "./shots"
-import { lineAt, pieceWalls, settle, wallLine } from "./walls"
+import { lineAt, placedLine, settle, wallLine } from "./walls"
 import type { Piece, Wall } from "./walls"
 import type { World } from "./world"
 
@@ -39,10 +39,12 @@ function likelyAt(
   ball: number
 ) {
   if (!piece) return wall.placed + wall.sign * ball
-  const { walls, turn } = settle(pieceWalls(piece))
+  const { walls, turn } = settle(piece)
   const known = walls.find(({ id }) => id === wall.id)
   const line = known && wallLine(known, turn, 0)
-  return line ? lineAt(line, across) : wall.placed + wall.sign * ball
+  return line
+    ? lineAt(line, across)
+    : lineAt(placedLine(piece, wall), across) + wall.sign * ball
 }
 
 /** The contacts a shot reports from a piece exactly where it is thought to be. */
