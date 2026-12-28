@@ -58,6 +58,7 @@ import { toolKindKey } from "@/domain/tools/tool"
 import type { Tool } from "@/domain/tools/tool"
 import { formatShankDiameter, formatToolNumber } from "@/domain/tools/format"
 import { OptionSelect } from "@/components/option-select"
+import { shownText } from "@/i18n/renderer"
 import { THUMBNAIL, ToolPicture } from "./tool-picture"
 import type { TFunction } from "i18next"
 import { compareToolNames, toolKindLabel } from "./tool-format"
@@ -174,14 +175,14 @@ function ToolNameCell({ row, table }: CellContext<Features, ToolRow, string>) {
         )}
       </ItemMedia>
       <ItemContent className="min-w-0">
-        <ItemTitle className="max-w-full truncate" title={tool.name}>
+        <ItemTitle className="max-w-full truncate" title={shownText(tool.name)}>
           {tool.id === meta?.inUseId && (
             <Check aria-label={t("table.selectedAria")} />
           )}
-          {tool.name}
+          {shownText(tool.name)}
         </ItemTitle>
         <ItemDescription>
-          {toolKindLabel(tool.kind)}
+          {shownText(toolKindLabel(tool.kind))}
           {tool.vendor ? ` · ${tool.vendor}` : ""}
         </ItemDescription>
       </ItemContent>
@@ -242,7 +243,7 @@ const toolColumns = (t: TFunction<"tools">) =>
     column.accessor("recommended", { filterFn: filterFn_equals }),
     column.accessor(
       ({ tool }) =>
-        `${tool.name} ${tool.kind} ${tool.vendor ?? ""} ${tool.productId ?? ""} ${tool.diameter ?? ""}`,
+        `${shownText(tool.name)} ${tool.name} ${tool.kind} ${tool.vendor ?? ""} ${tool.productId ?? ""} ${tool.diameter ?? ""}`,
       { id: "search" }
     ),
   ])

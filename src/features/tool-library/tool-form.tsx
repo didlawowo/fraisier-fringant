@@ -15,6 +15,7 @@ import { toMicrometre } from "@/domain/primitives"
 import { ToolDraftSchema } from "@/domain/tools/tool"
 import type { Tool, ToolDraft } from "@/domain/tools/tool"
 import { OptionSelect } from "@/components/option-select"
+import { shownText } from "@/i18n/renderer"
 import { describeToolError } from "./tool-format"
 
 const { fieldContext, formContext, useFieldContext } = createFormHookContexts()
@@ -62,6 +63,8 @@ function FieldFrame({
 }
 
 interface TextFieldProps {
+  /** Shows the text the app wrote in the app's language, until it is edited. */
+  translated?: boolean
   label: string
   /** Required text is never stored as null; optional text is null when blank. */
   required?: boolean
@@ -76,16 +79,18 @@ function TextField({
   suggestions,
   wide,
   maxLength = 200,
+  translated = false,
 }: TextFieldProps) {
   const field = useFieldContext<string | null>()
   const id = useId()
   const listId = suggestions ? `${id}-options` : undefined
+  const text = field.state.value ?? ""
   return (
     <FieldFrame label={label} controlId={id} wide={wide}>
       <Input
         id={id}
         name={field.name}
-        value={field.state.value ?? ""}
+        value={translated && !field.state.meta.isDirty ? shownText(text) : text}
         maxLength={maxLength}
         required={required}
         list={listId}

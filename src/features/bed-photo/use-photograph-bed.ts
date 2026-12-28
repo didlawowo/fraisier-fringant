@@ -1,6 +1,6 @@
 import { discoverBed } from "@/domain/fixtures/bed-discovery"
 import { useTranslation } from "react-i18next"
-import { toast } from "sonner"
+import { toast } from "@/components/ui/toast"
 import { log } from "@/app/errors/log"
 import { firmwareSetup } from "@/app/workspace/firmware-setup"
 import { bedPositionOf } from "@/app/workspace/machine-program"

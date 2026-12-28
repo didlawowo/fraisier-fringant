@@ -1,5 +1,5 @@
 import { useMemo } from "react"
-import { toast } from "sonner"
+import { toast } from "@/components/ui/toast"
 import { useTranslation } from "react-i18next"
 import {
   ContextMenu,
@@ -27,6 +27,7 @@ import {
   alignment,
 } from "@/domain/plate/setup-items"
 import type { MoveAxes } from "@/domain/plate/setup-items"
+import { shownText } from "@/i18n/renderer"
 import { setMoveAxes, setMoving, setSnap, useArrange } from "./arrange-state"
 import type { ArrangeTarget } from "./arrange-state"
 import { toggleLock } from "./use-arrange-events"
@@ -121,7 +122,7 @@ export function ArrangeMenu({
         {target && (
           <>
             <ContextMenuGroup>
-              <ContextMenuLabel>{target.item.name}</ContextMenuLabel>
+              <ContextMenuLabel>{shownText(target.item.name)}</ContextMenuLabel>
               <ContextMenuCheckboxItem
                 checked={moving && !target.item.fixed}
                 disabled={!!target.item.fixed}

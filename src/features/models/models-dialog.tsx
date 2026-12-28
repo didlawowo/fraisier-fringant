@@ -38,6 +38,7 @@ import { MODEL_ACCEPT } from "@/domain/models/model"
 import type { ModelRecord } from "@/domain/models/model"
 import { TEXT_LIMIT, formatBytes } from "@/domain/primitives"
 import { AppDialog } from "@/features/shell/app-dialog"
+import { shownText } from "@/i18n/renderer"
 import type { ImportStep } from "./import-model"
 import {
   useImportModels,
@@ -138,7 +139,8 @@ function AddModels() {
             <ul className="list-inside list-disc">
               {failures.map((failure, index) => (
                 <li key={`${failure.file}:${index}`}>
-                  {failure.file}: {failure.message ?? t("add.couldNotRead")}
+                  {failure.file}:{" "}
+                  {shownText(failure.message ?? t("add.couldNotRead"))}
                 </li>
               ))}
             </ul>
