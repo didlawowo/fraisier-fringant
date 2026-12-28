@@ -32,7 +32,7 @@ describe("remainingOf", () => {
       remaining: 120,
       endsAt: 240_000,
     })
-    expect(reading({ now: 30_000, planTime: 60 }).remaining).toBe(20)
+    expect(reading({ now: 6_000, planTime: 60 }).remaining).toBe(20)
     expect(reading({ now: 600_000, planTime: 60 }).remaining).toBe(120)
   })
 
@@ -45,7 +45,14 @@ describe("remainingOf", () => {
       endsAt: 170_000,
     })
     expect(stillPaused.remaining).toBe(paused.remaining)
-    expect(stillPaused.endsAt).toBe(paused.endsAt! + 10_000)
+    expect(stillPaused.endsAt).toBe(180_000)
+
+    expect(
+      reading({ now: 150_000, pausedMs: 30_000, planTime: 60 })
+    ).toMatchObject({ remaining: 80, endsAt: 230_000 })
+    expect(
+      reading({ now: 160_000, pausedMs: 40_000, planTime: 60 })
+    ).toMatchObject({ remaining: 80, endsAt: 240_000 })
   })
 
   test("the end and an unknown plan duration have explicit results", () => {
