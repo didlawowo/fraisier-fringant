@@ -4,6 +4,12 @@ Every notable change to OpenSpindle, newest first. The project follows
 [semantic versioning](https://semver.org/) and
 [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [0.20.1] — 2026-12-28
+
+### Performance
+
+- *(probing)* La hauteur se relève en une vingtaine de secondes par point avec la sonde 3D (#122)
+
 ## [0.20.0] — 2026-12-28
 
 ### Features
