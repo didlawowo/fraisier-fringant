@@ -747,6 +747,11 @@ export class SetupArranger {
     const hasHoles = !!this.state.screwHoles?.some(
       ({ holes }) => holes.length > 0
     )
+    if (event.buttons && this.holeHover) {
+      // The press turns or pans the view from the hole: the pointer no longer offers it.
+      this.holeHover = false
+      this.host.canvas.style.cursor = ""
+    }
     if (event.buttons || (!hover && !hasHoles)) return false
     // Hovering looks for points, items and free holes once per frame. A hole-only hover
     // leaves the event to the view controls, so it cannot prevent orbiting or panning.
@@ -832,15 +837,9 @@ export class SetupArranger {
       this.openMenu(event)
       return
     }
-    // A path drawn over the stock is selected before what it cuts; the design's axes, over
-    // everything, before it.
-    const { paths } = this.state
-    const path =
-      paths && !this.designAt(event)
-        ? this.partAt(event, paths.plateId, paths.parts, false)
-        : null
-    if (paths && path) {
-      this.events.selectPart(paths.plateId, path.operationId, path.index)
+    const path = this.pathAt(event)
+    if (path) {
+      this.events.selectPart(path.plateId, path.operationId, path.index)
       return
     }
     // The bed is what everything stands on: a click there is on empty space, which deselects.
@@ -1395,9 +1394,21 @@ export class SetupArranger {
     return best
   }
 
+  /**
+   * The path a click selects: one drawn over the stock comes before what it cuts, and the
+   * design's axes, over everything, before it.
+   */
+  private pathAt(event: MouseEvent) {
+    const { paths } = this.state
+    if (!paths || this.designAt(event)) return null
+    const path = this.partAt(event, paths.plateId, paths.parts, false)
+    return path && { ...path, plateId: paths.plateId }
+  }
+
+  /** Offers the free hole under the pointer, unless a click there selects something else first. */
   private holeHoverAt(event: PointerEvent, moving: boolean): boolean {
     const hole = this.holeUnderPointer(event)
-    if (!hole) {
+    if (!hole || this.pathAt(event) || this.cutoutAt(event)) {
       this.holeHover = false
       return false
     }
