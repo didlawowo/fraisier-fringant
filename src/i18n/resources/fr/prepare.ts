@@ -153,8 +153,6 @@ export const frPrepare: UiResources["prepare"] = {
     searching: "Recherche en cours…",
   },
   sidebar: {
-    connectDevice: "Connecter la machine",
-    restarting: "Redémarrage…",
     bedSetup: "Configuration du plateau",
     bedSetupHint:
       "L'une des configurations du plateau de la machine de la plaque (Machine → Configuration du plateau) : son plateau, ses montages et ses repères, que la plaque suit. En choisir une configure la plaque dessus.",

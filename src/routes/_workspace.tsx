@@ -7,7 +7,8 @@ import { JobIndicator } from "@/features/job/job-indicator"
 import { ProbedStockPlacer } from "@/features/job/use-probed-stock"
 import { MeasureRunner } from "@/features/measure/measure-runner"
 import { FileDropZone } from "@/features/shell/file-drop-zone"
-import { WorkspaceTabs } from "@/features/shell/workspace-tabs"
+import { MachineMenu } from "@/features/shell/machine-menu"
+import { ProgramToggle, WorkspaceTabs } from "@/features/shell/workspace-tabs"
 import { useToolPictures } from "@/features/tool-library"
 
 export const Route = createFileRoute("/_workspace")({
@@ -27,7 +28,11 @@ function WorkspaceLayout() {
         {/* Doubles as the desktop title bar: it drags the window and clears the traffic lights. */}
         <header className="flex shrink-0 items-center justify-between gap-4 border-b ps-[env(titlebar-area-x,--spacing(3))] pe-3 [app-region:drag] *:[app-region:no-drag]">
           <WorkspaceTabs />
-          <JobIndicator />
+          <div className="flex shrink-0 items-center gap-2">
+            <JobIndicator />
+            <ProgramToggle />
+            <MachineMenu />
+          </div>
         </header>
         <div className="flex min-h-0 flex-1">
           <SectionErrorPlacement>

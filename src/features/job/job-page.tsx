@@ -48,7 +48,7 @@ import type { JobTimeline } from "./use-job-timeline"
 import { useCameraSurvey } from "./use-camera-survey"
 import { useProbeReview } from "./probe-review"
 import { useJobView } from "./use-job-view"
-import { useStoredFlag } from "./use-stored-flag"
+import { PROGRAM_OPEN, useStoredFlag } from "./use-stored-flag"
 import { MeasurePanel } from "@/features/measure/measure-panel"
 import {
   startMeasure,
@@ -331,9 +331,7 @@ export function JobPage({
   const check = useCompiledProgramCheck(subject?.compiled ?? null)
   const timeline = useJobTimeline(subject, followTarget(displayView))
   const prediction = useCutPrediction(subject)
-  const [programOpen, setProgramOpen] = useStoredFlag(
-    "openspindle:job-program-open"
-  )
+  const [programOpen, setProgramOpen] = useStoredFlag(PROGRAM_OPEN)
   const layout = useDefaultLayout({
     id: "openspindle-job",
     panelIds: [

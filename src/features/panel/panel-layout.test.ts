@@ -6,7 +6,6 @@ import {
   commandReason,
   machineControls,
   machineState,
-  machineStateForHeader,
   machineStateText,
 } from "@/features/device/machine-controls"
 import {
@@ -87,31 +86,6 @@ describe("the machine's state and command reasons", () => {
     ).toBe("Restarting")
     expect(machineState(connected(true), null)).toBe("Waiting for status")
     expect(machineState(connected(false), telemetry(null))).toBe("Run")
-  })
-
-  test("the header uses fresh telemetry only and preserves an unknown state", () => {
-    const connectedWithTelemetry = {
-      ...snapshot,
-      connection: { ...snapshot.connection, device },
-      telemetry: { ...telemetry(null), state: "Run", receivedAt: 100 },
-    } as MachineSnapshot
-    expect(machineStateForHeader(connectedWithTelemetry, 100)).toBe("Run")
-    expect(machineStateForHeader(connectedWithTelemetry, 6000)).toBe(
-      "Waiting for status"
-    )
-    expect(
-      machineStateForHeader({ ...connectedWithTelemetry, telemetry: null }, 100)
-    ).toBe("Waiting for status")
-    expect(
-      machineStateForHeader(
-        {
-          ...connectedWithTelemetry,
-          telemetry: { ...telemetry(null), state: "Future", receivedAt: 100 },
-        } as unknown as MachineSnapshot,
-        100
-      )
-    ).toBe("Future")
-    expect(machineStateForHeader(snapshot, 100)).toBe("Disconnected")
   })
 
   test("hides Stop without a machine, restarting included, and shows it with one", () => {

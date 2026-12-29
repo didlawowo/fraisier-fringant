@@ -8,8 +8,19 @@ export const enShell = {
     panel: "Panel",
     running: "(running)",
   },
-  machineMenu: "Machine menu",
-  advanced: "Advanced",
+  machine: {
+    states: {
+      disconnected: "No machine connected",
+      connecting: "Connecting",
+      ready: "Machine ready",
+      moving: "Machine moving",
+      paused: "Machine paused",
+      alarm: "Machine in alarm",
+      unknown: "Unknown state",
+    },
+    choose: "Choose the machine…",
+    simulation: "Simulation",
+  },
   program: "G-code and console",
   panel: {
     region: "Machine panel, 480 × 320",

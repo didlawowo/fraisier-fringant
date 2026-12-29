@@ -147,8 +147,6 @@ export const enPrepare = {
     searching: "Searching…",
   },
   sidebar: {
-    connectDevice: "Connect device",
-    restarting: "Restarting…",
     bedSetup: "Bed setup",
     bedSetupHint:
       "One of the plate's device's bed setups (Device → Bed setup): its bed, fixtures and anchors, which the plate follows. Choosing one sets the plate up on it.",
