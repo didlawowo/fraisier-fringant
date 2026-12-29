@@ -4,6 +4,15 @@ Every notable change to OpenSpindle, newest first. The project follows
 [semantic versioning](https://semver.org/) and
 [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [0.28.0] — 2026-12-29
+
+### Features
+
+- *(stock)* Calculer une découpe tirée par ses poignées, et accepter celle qui touche le bord (#171)
+- *(prepare)* Placer une plaque à la souris contre une vis, puis la verrouiller (#170)
+- *(measure)* La mesure du plateau affiche son étape, ses points et son heure de fin (#172)
+- *(job)* La caméra passe en grand pendant la mesure du plateau (#173)
+
 ## [0.27.0] — 2026-12-29
 
 ### Features
