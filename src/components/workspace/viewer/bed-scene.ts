@@ -26,6 +26,7 @@ import {
   plateKit,
   problemAnchor,
   problemMarkerId,
+  spreadLabels,
 } from "../bed-viewer-layout"
 import type { LineRange, PlatePlacement } from "../bed-viewer-layout"
 import { viewerPalette } from "./palette"
@@ -733,13 +734,26 @@ export class BedScene {
   }
 
   private positionLabels() {
-    const { clientWidth: width } = this.container
+    const { clientWidth: width, clientHeight: height } = this.container
+    const shown: { label: HTMLElement; at: readonly [number, number] }[] = []
     for (const placement of this.layout.placements) {
       const label = this.labels.get(placement.id)
       if (!label) continue
-      this.pin(label, placement.label)
+      const at = this.pin(label, placement.label)
       label.style.maxWidth = `${Math.max(34, width / Math.max(1, this.views.size) - 12)}px`
+      if (at) shown.push({ label, at })
     }
+    const heights = spreadLabels(
+      shown.map(({ label, at: [x, y] }) => ({
+        x,
+        y,
+        width: label.offsetWidth,
+        height: label.offsetHeight,
+      })),
+      height
+    )
+    for (const [index, { label }] of shown.entries())
+      label.style.top = `${heights[index]}px`
     for (const problem of this.presentation.problems ?? NO_PROBLEMS) {
       const marker = this.problemMarkers.get(problemMarkerId(problem))
       const offset = this.offsetOf(problem.plateId)
@@ -775,18 +789,28 @@ export class BedScene {
     this.pin(element, [x + offset, y, z])
   }
 
-  /** Puts an overlay element where a point shows, hidden when the point is out of view. */
-  private pin(element: HTMLElement, point: Point3) {
+  /**
+   * Puts an overlay element where a point shows, and gives that place, px; hidden, with no place,
+   * when the point is out of view.
+   */
+  private pin(
+    element: HTMLElement,
+    point: Point3
+  ): readonly [number, number] | null {
     const { clientWidth: width, clientHeight: height } = this.container
     const projected = this.projected.set(...point).project(this.eye)
-    element.style.left = `${((projected.x + 1) * width) / 2}px`
-    element.style.top = `${((1 - projected.y) * height) / 2}px`
-    element.style.visibility =
+    const at = [
+      ((projected.x + 1) * width) / 2,
+      ((1 - projected.y) * height) / 2,
+    ] as const
+    element.style.left = `${at[0]}px`
+    element.style.top = `${at[1]}px`
+    const visible =
       Math.abs(projected.x) <= 1 &&
       Math.abs(projected.y) <= 1 &&
       Math.abs(projected.z) <= 1
-        ? "visible"
-        : "hidden"
+    element.style.visibility = visible ? "visible" : "hidden"
+    return visible ? at : null
   }
 
   private fit() {

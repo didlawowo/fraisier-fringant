@@ -7,6 +7,7 @@ import {
   bedArea,
   bedPictureShift,
   layoutPlates,
+  spreadLabels,
 } from "./bed-viewer-layout"
 import type { ViewerPlate } from "./viewer/viewer-input"
 
@@ -136,4 +137,11 @@ describe("bedPictureShift", () => {
   test("unshifted without plates", () => {
     expect(bedPictureShift([], null)).toBe(0)
   })
+})
+
+test("labels that would cover each other move to a free row in the view", () => {
+  const label = (x: number, y: number) => ({ x, y, width: 60, height: 20 })
+  expect(spreadLabels([label(50, 90), label(200, 90)], 100)).toEqual([90, 90])
+  expect(spreadLabels([label(50, 50), label(60, 50)], 100)).toEqual([50, 74])
+  expect(spreadLabels([label(50, 90), label(60, 90)], 100)).toEqual([90, 66])
 })

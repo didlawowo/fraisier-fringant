@@ -33,6 +33,7 @@ import {
   newData,
   operationName,
 } from "@/domain/pcb/operation-data"
+import { stockLabel } from "@/features/prepare/stock/stock-label"
 import { shownText } from "@/i18n/renderer"
 
 /** Import at most 50 PCB files in one selection. */
@@ -52,6 +53,7 @@ export function ImporterView({
   onClose?: () => void
 }) {
   const { t } = useTranslation("pcb")
+  const { t: tPrepare } = useTranslation("prepare")
   const workspace = useWorkspaceStore()
   const host = useHost()
   const queryClient = useQueryClient()
@@ -178,7 +180,9 @@ export function ImporterView({
   if (plate)
     target = t("importer.existingPlate", {
       plate: plateLabel(plate, plates.indexOf(plate)),
-      stock: plate.setup.stock?.name ?? t("importer.noStock"),
+      stock: plate.setup.stock
+        ? stockLabel(tPrepare, plate.setup.stock)
+        : t("importer.noStock"),
     })
 
   return (

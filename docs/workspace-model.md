@@ -8,7 +8,7 @@ Fixture definitions live once in the shared fixture library (`FixtureLibrary.def
 
 ## Prepare toolbar
 
-The toolbar above the 3D view shows each tool's icon and name, in the chosen interface language. Hover over a tool to see what it does or why it is unavailable. The toolbar scrolls sideways when there is not enough room for every tool.
+The toolbar above the 3D view shows each tool's icon and name, in the chosen interface language. Hover over a tool to see what it does or why it is unavailable. When there is not enough room for every tool, the toolbar continues on the next row.
 
 ## Plates
 

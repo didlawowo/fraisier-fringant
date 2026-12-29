@@ -1,11 +1,11 @@
 import { useState } from "react"
-import i18next from "i18next"
 import type { ComponentProps, ReactNode } from "react"
 import { evaluate, useForm } from "@tanstack/react-form"
 import type { z } from "zod"
 import type { FieldError } from "@/components/ui/field"
 import { roundMillimetres } from "@/domain/geometry/millimetres"
 import type { BedAnchor } from "@/domain/anchors/stored-anchors"
+import { i18n } from "@/i18n/renderer"
 import type { BedXY, WorkAreaResult } from "@/domain/compile/toolpath-bounds"
 
 /** A stored anchor a probing operation's placement can be relative to. */
@@ -24,9 +24,7 @@ export type WorkAreaFit = {
  * as the interface language writes numbers: "12,5" in French. */
 export const fromWorkOrigin = (point: BedXY, origin: BedXY) =>
   [0, 1].map((axis) =>
-    roundMillimetres(point[axis] - origin[axis]).toLocaleString(
-      i18next.language
-    )
+    roundMillimetres(point[axis] - origin[axis]).toLocaleString(i18n.language)
   )
 
 export type FieldErrors = ComponentProps<typeof FieldError>["errors"]

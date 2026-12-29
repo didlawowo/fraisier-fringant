@@ -69,10 +69,11 @@ import type { WorkspaceCommand } from "@/domain/workspace/workspace"
 import { useFusionUpdate } from "@/features/fusion360/use-fusion-update"
 import { useOperationIcon } from "@/features/prepare/operation-icon"
 import { openDialog } from "@/features/shell/dialogs"
-import { shownText } from "@/i18n/renderer"
+import { shownNumber, shownText } from "@/i18n/renderer"
 import { lockToggleCopy, toggleLock } from "../arrange/use-arrange-events"
 import { FIXTURE_ICONS } from "../fixtures/fixture-icon"
 import { selectSections } from "../selection"
+import { stockLabel } from "../stock/stock-label"
 import { useSuppressParts } from "../suppress-parts"
 import {
   fixtureKey,
@@ -375,6 +376,7 @@ function StockRow(
   const { t } = useTranslation("prepare")
   const { node, row } = props
   const { plate } = node
+  const { stock } = plate.setup
   const active = props.selectedStockPlateId === plate.id
   return (
     <RowFrame row={row} selected={active}>
@@ -389,7 +391,7 @@ function StockRow(
         <Cylinder />
         <span className="truncate">{node.label}</span>
         <span className="truncate text-muted-foreground">
-          {shownText(plate.setup.stock?.name ?? t("tree.none"))}
+          {stock ? stockLabel(t, stock) : t("tree.none")}
         </span>
       </RowButton>
     </RowFrame>
@@ -473,7 +475,8 @@ function FixtureRow(
   const { t } = useTranslation("prepare")
   const workspace = useWorkspaceStore()
   const { node, row } = props
-  const { plate, instance } = node
+  const { plate, instance, owner } = node
+  const name = owner ? `${node.label} · ${owner}` : node.label
   const hidden = useHiddenFixtures().has(fixtureKey(plate.id, instance.id))
   const active =
     props.selectedPlateId === plate.id &&
@@ -497,12 +500,7 @@ function FixtureRow(
       fixtureId: instance.id,
     })
     if (removed.ok)
-      toastUndoable(
-        t,
-        workspace,
-        previous,
-        t("tree.removed", { label: node.label })
-      )
+      toastUndoable(t, workspace, previous, t("tree.removed", { label: name }))
     else toast.error(removed.error)
   }
   return (
@@ -517,8 +515,8 @@ function FixtureRow(
           <IconAction
             label={
               hidden
-                ? t("tree.showIn3d", { label: node.label })
-                : t("tree.hideIn3d", { label: node.label })
+                ? t("tree.showIn3d", { label: name })
+                : t("tree.hideIn3d", { label: name })
             }
             onClick={toggleHidden}
           >
@@ -529,17 +527,20 @@ function FixtureRow(
         )}
         <RowButton
           active={active}
-          title={node.label}
+          title={name}
           onClick={() => props.onSelectFixture(plate.id, instance.id)}
         >
           <Icon />
           <span className="truncate">{node.label}</span>
+          {owner && (
+            <span className="truncate text-muted-foreground">{owner}</span>
+          )}
         </RowButton>
         {!bed && (
           <IconAction
             label={t("tree.lockItem", {
               action: lock.label,
-              label: node.label,
+              label: name,
             })}
             title={shownText(lock.description)}
             pressed={locked}
@@ -549,11 +550,9 @@ function FixtureRow(
           </IconAction>
         )}
         <IconAction
-          label={t("tree.remove", { label: node.label })}
+          label={t("tree.remove", { label: name })}
           title={
-            locked
-              ? t("tree.lockedCantRemove", { label: node.label })
-              : undefined
+            locked ? t("tree.lockedCantRemove", { label: name }) : undefined
           }
           onClick={remove}
         >
@@ -1172,8 +1171,8 @@ function PathRow(
           active={selected}
           title={t("tree.pathCenter", {
             label: node.label,
-            x: x.toFixed(2),
-            y: y.toFixed(2),
+            x: shownNumber(x, 2),
+            y: shownNumber(y, 2),
             suppressed: suppressed ? t("tree.suppressedSuffix") : "",
           })}
           onClick={props.onSelectSection}

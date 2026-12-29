@@ -505,6 +505,7 @@ export const enPrepare = {
     materialField: "Stock material",
     colour: "Colour",
     none: "No stock",
+    toSpecify: "Material to specify",
     choose: "Choose stock",
     remove: "Remove stock",
     cutouts: "Through-cutouts",

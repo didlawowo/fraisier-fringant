@@ -24,10 +24,11 @@ import { Slider } from "@/components/ui/slider"
 import { Toggle } from "@/components/ui/toggle"
 import { dimensions } from "@/domain/probing/survey"
 import type { Survey } from "@/domain/probing/survey"
-import { formatMillimetres as mm } from "@/domain/geometry/millimetres"
-import { shownText } from "@/i18n/renderer"
+import { i18n, shownNumber, shownText } from "@/i18n/renderer"
 
 type Point = [number, number, number]
+
+const mm = (value: number) => shownNumber(value, 6)
 
 /** Orthographic projection with one scale for the entire replay, including the hidden future. */
 function Cloud({ points, step }: { points: Point[]; step: number }) {
@@ -195,7 +196,7 @@ function Replay({ survey }: { survey: Survey }) {
           {g.routine
             ? t(`survey.${g.routine.params.routine}`)
             : t("survey.unmatched")}{" "}
-          · Ø {g.routine?.diameter ?? "–"} mm
+          · Ø {g.routine?.diameter ? mm(g.routine.diameter) : "–"} mm
         </p>
         {!raw && calculated && (
           <div>
@@ -277,7 +278,7 @@ export function SurveyView({
   return (
     <Card
       size="sm"
-      className="absolute top-20 right-4 z-10 max-h-[calc(100%-6rem)] w-88 max-w-full overflow-y-auto"
+      className="absolute right-4 bottom-4 z-10 max-h-[calc(100%-10rem)] w-88 max-w-full overflow-y-auto"
     >
       <CardHeader>
         <CardTitle>
@@ -286,7 +287,7 @@ export function SurveyView({
         <CardDescription>
           {survey ? (
             <>
-              {new Date(survey.started).toLocaleString()} ·{" "}
+              {new Date(survey.started).toLocaleString(i18n.language)} ·{" "}
               {t(`survey.${survey.outcome}`)}
             </>
           ) : (

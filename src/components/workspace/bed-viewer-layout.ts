@@ -414,3 +414,44 @@ export function probeTouchPoint(
     stock ? stockAnchor[2] + stock.height : workOrigin[2],
   ]
 }
+
+/** A label's box on screen, px: its middle and its size. */
+export type LabelBox = {
+  readonly x: number
+  readonly y: number
+  readonly width: number
+  readonly height: number
+}
+
+/** The space left between two labels, px. */
+const LABEL_SPACE = 4
+
+const overlapping = (a: LabelBox, b: LabelBox) =>
+  Math.abs(a.x - b.x) < (a.width + b.width) / 2 + LABEL_SPACE &&
+  Math.abs(a.y - b.y) < (a.height + b.height) / 2 + LABEL_SPACE
+
+/**
+ * The height each label shows at so that none covers another: its own where it is free, else the
+ * nearest free row below or above it within the view, which is `viewHeight` tall. The first
+ * labels keep their place; one with no free row left keeps its own.
+ */
+export function spreadLabels(
+  labels: readonly LabelBox[],
+  viewHeight: number
+): number[] {
+  const placed: LabelBox[] = []
+  for (const label of labels) {
+    const row = label.height + LABEL_SPACE
+    const free = [0, ...labels.flatMap((_, index) => [index + 1, -index - 1])]
+      .map((rows) => ({ ...label, y: label.y + rows * row }))
+      .find(
+        (box) =>
+          (box.y === label.y ||
+            (box.y >= box.height / 2 &&
+              box.y <= viewHeight - box.height / 2)) &&
+          !placed.some((other) => overlapping(box, other))
+      )
+    placed.push(free ?? label)
+  }
+  return placed.map(({ y }) => y)
+}

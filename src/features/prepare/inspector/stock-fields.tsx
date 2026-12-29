@@ -23,7 +23,7 @@ import { STOCK_TURN_LIMIT } from "@/domain/plate/stock-turn"
 import { STOCK_MATERIALS, UNSPECIFIED_STOCK_NAME } from "@/domain/stock/stock"
 import type { Stock } from "@/domain/stock/stock"
 import { openDialog } from "@/features/shell/dialogs"
-import { shownText } from "@/i18n/renderer"
+import { stockLabel } from "../stock/stock-label"
 import { StockSwatch } from "../stock/stock-swatch"
 import { CutoutFields } from "../stock/cutout-fields"
 import {
@@ -152,7 +152,7 @@ export function StockFields({
             <StockSwatch />
           )}
           <span className="min-w-0 flex-1 truncate">
-            {shownText(stock?.name ?? t("stock.none"))}
+            {stock ? stockLabel(t, stock) : t("stock.none")}
           </span>
           <Button
             variant="ghost"

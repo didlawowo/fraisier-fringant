@@ -27,7 +27,7 @@ import type {
   ViewerPlate,
   ViewerProblem,
 } from "@/components/workspace/viewer/viewer-input"
-import { shownText } from "@/i18n/renderer"
+import { shownNumber, shownText } from "@/i18n/renderer"
 import {
   ANCHOR_DISPLAY_LIFT,
   STORED_ANCHOR_RADIUS,
@@ -456,7 +456,7 @@ function anchorMarkers(plate: ViewerPlate) {
       anchor.point[2] + ANCHOR_DISPLAY_LIFT
     )
     marker.renderOrder = 10
-    marker.userData.anchorTitle = `${shownText(anchor.name)} · X ${Number(anchor.position[0].toFixed(3))}, Y ${Number(anchor.position[1].toFixed(3))} mm`
+    marker.userData.anchorTitle = `${shownText(anchor.name)} · X ${shownNumber(anchor.position[0])}, Y ${shownNumber(anchor.position[1])} mm`
     const dot = new THREE.Mesh(center, fill)
     dot.position.copy(marker.position)
     dot.renderOrder = 11

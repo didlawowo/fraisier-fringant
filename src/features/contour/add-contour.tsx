@@ -8,6 +8,7 @@ import { initialContour } from "@/domain/cutting/contour-setup"
 import { SourceItem } from "@/features/prepare/add-operation/source-item"
 import { useAddOperation } from "@/features/prepare/add-operation/use-add-operation"
 import { ToolSettings } from "./tool-settings"
+import { usePlacedByPhoto } from "./use-placed-by-photo"
 
 export function AddContour({
   back,
@@ -20,8 +21,9 @@ export function AddContour({
   const plate = useSelectedPlate()
   const stock = plate?.setup.stock
   const add = useAddOperation()
+  const accuracy = usePlacedByPhoto(plate) ? t("cut.photo") : undefined
   const [kind, pick] = useState<"circle" | "rectangle" | null>(null)
-  if (!plate || !stock || plate.example) return <p>{t("cut.stock")}</p>
+  if (!plate || !stock) return <p>{t("cut.stock")}</p>
   return (
     <div className="flex flex-col gap-3">
       <Button variant="ghost" onClick={() => (kind ? pick(null) : back())}>
@@ -47,13 +49,13 @@ export function AddContour({
           <SourceItem
             icon={<Circle />}
             title={t("cut.circle")}
-            description={t("cut.photo")}
+            description={accuracy}
             onSelect={() => pick("circle")}
           />
           <SourceItem
             icon={<RectangleHorizontal />}
             title={t("cut.rectangle")}
-            description={t("cut.photo")}
+            description={accuracy}
             onSelect={() => pick("rectangle")}
           />
         </>

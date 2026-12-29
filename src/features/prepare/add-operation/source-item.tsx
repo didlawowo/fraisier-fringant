@@ -70,7 +70,7 @@ export function SourceItem({
 }: {
   icon: ReactNode
   title: string
-  description: string
+  description?: string
   /** What choosing it changes besides adding, such as a tool it replaces, under the description. */
   note?: string | null
   /** Why it is unavailable; null (the default) when it is available. */
@@ -97,7 +97,7 @@ export function SourceItem({
         <ItemMedia variant="icon">{icon}</ItemMedia>
         <ItemContent>
           <ItemTitle>{title}</ItemTitle>
-          <ItemDescription>{description}</ItemDescription>
+          {description && <ItemDescription>{description}</ItemDescription>}
           {note !== null && <ItemDescription>{note}</ItemDescription>}
         </ItemContent>
       </Item>

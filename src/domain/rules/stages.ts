@@ -62,6 +62,8 @@ export type MoveSubject = {
   readonly depth: number
   /** How far below the stock bottom it reaches; null without stock. */
   readonly under: number | null
+  /** How far below the stock bottom its operation's contour is set to go; 0 for any other operation. */
+  readonly overcut: number
 }
 
 /** One entry of a plate's tool table, with the library tool it names; null where the library has none. */

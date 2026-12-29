@@ -31,7 +31,7 @@ import type { WorkspaceCommand } from "@/domain/workspace/workspace"
 import { AppDialog } from "@/features/shell/app-dialog"
 import { STOCK_MATERIALS, StockSchema } from "@/domain/stock/stock"
 import type { Stock } from "@/domain/stock/stock"
-import { shownText } from "@/i18n/renderer"
+import { i18n, shownText } from "@/i18n/renderer"
 import { StockSwatch } from "./stock-swatch"
 import { CutoutFields } from "./cutout-fields"
 
@@ -49,7 +49,7 @@ const customStockSchema = (t: TFunction<"prepare">) =>
 const dimensions = (stock: Stock) =>
   [stock.width, stock.depth, stock.height]
     .map((value) =>
-      value.toLocaleString("en-US", {
+      value.toLocaleString(i18n.language, {
         useGrouping: false,
         minimumFractionDigits: 3,
         maximumFractionDigits: 3,

@@ -33,6 +33,17 @@ export const i18n = createI18n(rendererLanguage(), [initReactI18next])
 export const shownText = createShownText(i18n)
 
 /**
+ * A number as the page's language writes it ("12,5" in French), to at most `digits` decimals. Use
+ * it only where the number is shown: fields, NC and saved data keep the decimal point.
+ */
+export const shownNumber = (value: number, digits = 3) =>
+  // Adding 0 to the rounded value writes a tiny negative as "0", not "-0".
+  (Number(value.toFixed(digits)) + 0).toLocaleString(i18n.language, {
+    useGrouping: false,
+    maximumFractionDigits: digits,
+  })
+
+/**
  * `shownText` for what the machine itself may have written: a line the app does not know is
  * said to be the machine's own, with its exact words after.
  */

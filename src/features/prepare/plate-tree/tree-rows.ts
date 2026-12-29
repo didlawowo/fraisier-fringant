@@ -5,7 +5,7 @@ import { compilePlate } from "@/domain/compile/compile"
 import type { CompiledPlate, CompiledSection } from "@/domain/compile/compile"
 import { diagnosticOperation } from "@/domain/diagnostics"
 import type { Diagnostic } from "@/domain/diagnostics"
-import { namedFixtures } from "@/domain/fixtures/definitions"
+import { isBedKind, namedFixtures } from "@/domain/fixtures/definitions"
 import type { FixtureInstance } from "@/domain/fixtures/definitions"
 import { operationPhase } from "@/domain/operations/kinds"
 import type { Operation, Phase } from "@/domain/operations/operation"
@@ -16,6 +16,7 @@ import type { Group, Plate } from "@/domain/plate/plate"
 import type { Tool } from "@/domain/tools/tool"
 import { shownText } from "@/i18n/renderer"
 import { pathRowId, sectionRowId } from "../selection"
+import { stockLabel } from "../stock/stock-label"
 
 type RowBase = {
   readonly id: string
@@ -46,6 +47,8 @@ export type TreeRow =
   | (RowBase & {
       readonly kind: "fixture"
       readonly instance: FixtureInstance
+      /** The plate's label, where another plate has a fixture of the same name; else null. */
+      readonly owner: string | null
     })
   /** The plate's operations, in the order they run; `owner` is the plate's label. */
   | (RowBase & {
@@ -206,18 +209,43 @@ function pathRows(
   ]
 }
 
-/** The plate's fixtures on its bed, named as the Fixtures panel lists them. */
+/** The plate's fixtures on its bed, each with its name. */
+const placedFixtures = (plate: Plate) =>
+  namedFixtures(plate.setup.fixtures.filter((instance) => instance.enabled))
+
+/**
+ * The names the fixtures of more than one plate have. Beds are left out: every plate lies on its
+ * machine's.
+ */
+function sharedFixtureNames(plates: readonly Plate[]): ReadonlySet<string> {
+  const seen = new Set<string>()
+  const shared = new Set<string>()
+  for (const plate of plates) {
+    const names = placedFixtures(plate)
+      .filter(({ instance }) => !isBedKind(instance.definition.kind))
+      .map(({ name }) => name)
+    for (const name of names) {
+      if (seen.has(name)) shared.add(name)
+      seen.add(name)
+    }
+  }
+  return shared
+}
+
+/**
+ * The plate's fixtures on its bed, named as the Fixtures panel lists them, with their plate where
+ * the name alone does not tell which one it is (`sharedNames`).
+ */
 function fixturesRow(
   t: TFunction<"prepare">,
   plate: Plate,
   owner: string,
-  plateSearch: string
+  plateSearch: string,
+  sharedNames: ReadonlySet<string>
 ): TreeRow {
   const label = t("tree.fixtures")
   const search = `${plateSearch} ${label}`
-  const placed = namedFixtures(
-    plate.setup.fixtures.filter((instance) => instance.enabled)
-  )
+  const placed = placedFixtures(plate)
   return {
     kind: "fixtures",
     id: `fixtures:${plate.id}`,
@@ -231,6 +259,7 @@ function fixturesRow(
       id: `fixture:${plate.id}:${instance.id}`,
       plate,
       instance,
+      owner: sharedNames.has(name) ? owner : null,
       label: shownText(name),
       search: `${search} ${shownText(name)} ${name}`,
       subRows: [],
@@ -249,6 +278,7 @@ export function buildTreeRows(
   tools: readonly Tool[],
   diagnosticsOf: (plate: Plate) => readonly Diagnostic[]
 ): TreeRow[] {
+  const sharedNames = sharedFixtureNames(plates)
   return plates.map((plate, index) => {
     const compiled = compilePlate(plate, tools)
     const diagnostics = diagnosticsOf(plate)
@@ -306,10 +336,10 @@ export function buildTreeRows(
           plate,
           owner: label,
           label: t("tree.stock"),
-          search: `${plateSearch} ${t("tree.stock")} ${shownText(plate.setup.stock?.name ?? "")} ${plate.setup.stock?.name ?? ""}`,
+          search: `${plateSearch} ${t("tree.stock")} ${plate.setup.stock ? stockLabel(t, plate.setup.stock) : ""} ${plate.setup.stock?.name ?? ""}`,
           subRows: [],
         },
-        fixturesRow(t, plate, label, plateSearch),
+        fixturesRow(t, plate, label, plateSearch, sharedNames),
         {
           kind: "operations",
           id: `operations:${plate.id}`,

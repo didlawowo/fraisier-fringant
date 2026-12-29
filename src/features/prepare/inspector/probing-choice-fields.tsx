@@ -32,7 +32,6 @@ import type {
   ProbingStrategy,
   StrategyId,
 } from "@/domain/probing/strategy"
-import { formatToolNumber } from "@/domain/tools/format"
 import { probeProfile } from "@/domain/tools/tool"
 import type { Tool } from "@/domain/tools/tool"
 import { boundTools } from "@/domain/tools/tool-table"
@@ -49,7 +48,7 @@ import {
   strategyDescriptionFor,
   strategyLabelFor,
 } from "@/features/probing/strategy-copy"
-import { shownText } from "@/i18n/renderer"
+import { shownNumber, shownText } from "@/i18n/renderer"
 
 const ROW = "grid grid-cols-2 items-center gap-3"
 
@@ -61,7 +60,7 @@ const ballText = (t: TFunction<"prepare">, { diameter }: Tool) =>
   diameter === null
     ? t("probing.noBallDiameter")
     : t("probing.ball", {
-        diameter: formatToolNumber(diameter, "millimeters"),
+        diameter: shownNumber(diameter),
       })
 
 /**

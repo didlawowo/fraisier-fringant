@@ -1,5 +1,5 @@
 import { toMicrometre } from "../primitives"
-import type { StageRule } from "../rules/stages"
+import type { MoveSubject, StageRule } from "../rules/stages"
 
 /** Less than this is float noise, or a cut that only grazes. */
 export const EPSILON = 0.001
@@ -50,15 +50,23 @@ const maxPlungeRate: StageRule<"move"> = {
   }),
 }
 
+/**
+ * How far below the stock top a move cuts, less what its contour is set to go under the stock to
+ * cut through it: never more than that setting, nor than how far the move does go under.
+ */
+const depthInStock = ({ depth, under, overcut }: MoveSubject) =>
+  depth - Math.min(Math.max(under ?? 0, 0), overcut)
+
 const maxCutDepth: StageRule<"move"> = {
   id: "max-cut-depth",
   stage: "move",
   label: "Max cut depth",
-  description: "How far below the stock top a cut may reach, in total.",
+  description:
+    "How far below the stock top a cut may reach, in total, without a cutout's planned overcut.",
   severity: "warning",
   configurable: true,
   limit: { unit: "mm", min: 0, max: 1_000, default: 3 },
-  test: ({ cutting, depth }, limit) => !cutting || depth <= limit + EPSILON,
+  test: (move, limit) => !move.cutting || depthInStock(move) <= limit + EPSILON,
   locate: ({ segment }) => [segment.line],
   measure: ({ depth }) => depth,
   explain: ({ worst, limit }) => ({
