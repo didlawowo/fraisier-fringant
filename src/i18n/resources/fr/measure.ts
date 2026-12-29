@@ -79,8 +79,35 @@ export const frMeasure: UiResources["measure"] = {
     notTold: "pas connue",
     slopeNotTold: "pas connue : il faut trois touches écartées",
     flatnessNotTold: "pas connue : il faut quatre touches écartées",
-    uneven:
-      "Plaque bancale : son dessus varie de {{range}} mm. Il y a peut-être un copeau dessous.",
+    reliefView: "Relief du dessus, vu de biais",
+    reliefSlider: "Grossissement du relief",
+    reliefMagnified: "Relief grossi ×{{magnification}}.",
+    extremes: "+ plus haut · − plus bas",
+    point: "X {{x}}, Y {{y}} : {{height}} mm",
+    insufficient:
+      "Points trop peu nombreux ou trop alignés pour juger le dessus : il faut au moins quatre hauteurs, avec une pente et une planéité connues.",
+    flat: "Le dessus est à plat : ses hauteurs varient de {{range}} mm ou moins.",
+    tiltedTitle: "La plaque semble bancale",
+    tilted:
+      "Côté le plus haut : {{side}}, avec {{range}} mm d'un bout à l'autre des points touchés.",
+    tiltedCause:
+      "Il y a peut-être un copeau dessous. Une plaque plus épaisse d'un côté donnerait les mêmes chiffres : la sonde ne voit pas le dessous.",
+    irregularTitle: "Le dessus est irrégulier",
+    irregular:
+      "Ses hauteurs varient de {{range}} mm. Une gravure ou une bavure sous la sonde peut l'expliquer.",
+    clean:
+      "Nettoyage : desserrer ses brides, souffler les copeaux dessous et sur le plateau, reposer la plaque, resserrer, puis remesurer.",
+    sideUnknown: "côté inconnu",
+    sides: {
+      left: "gauche",
+      right: "droite",
+      front: "avant",
+      back: "arrière",
+      "left-front": "coin avant gauche",
+      "left-back": "coin arrière gauche",
+      "right-front": "coin avant droit",
+      "right-back": "coin arrière droit",
+    },
     burr: "Bavure probable : à X {{x}}, Y {{y}}, la sonde a touché {{off}} mm avant le bord. Ce contact n'est pas compté.",
     nick: "Entaille probable : à X {{x}}, Y {{y}}, la sonde a touché {{off}} mm après le bord. Ce contact n'est pas compté.",
     turnKept:
