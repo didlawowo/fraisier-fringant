@@ -1,3 +1,4 @@
+import { contourKind } from "../cutting/contour-operation"
 import type { NcPolicy } from "../compile/nc-unit"
 import { plateMachining } from "../compile/toolpath-bounds"
 import { error, operationSubject } from "../diagnostics"
@@ -30,6 +31,11 @@ export type ResolvedNc = {
   readonly policy: NcPolicy
   /** 1-based lines of `nc` where the program pauses for a review. */
   readonly reviewLines: readonly number[]
+}
+
+/** Supplemental diagnostics survive both successful and refused resolutions. */
+export type OperationResolution = Result<ResolvedNc, Diagnostic> & {
+  readonly diagnostics?: readonly Diagnostic[]
 }
 
 export type OperationOf<TKind extends SourceKind> = Operation & {
@@ -79,7 +85,7 @@ export interface OperationKind<TKind extends SourceKind> {
     operation: OperationOf<TKind>,
     plate: Plate,
     context: ResolveContext
-  ) => Result<ResolvedNc, Diagnostic>
+  ) => OperationResolution
 }
 
 /**
@@ -200,6 +206,7 @@ export const OPERATION_KINDS: {
   pcb: pcbKind,
   unsupported: unsupportedKind,
   probing: probingKind,
+  contour: contourKind,
 }
 
 /**

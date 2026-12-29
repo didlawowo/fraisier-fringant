@@ -350,6 +350,73 @@ export const enMessages = {
   connectionLostTheJobMayStillBeRunningOn:
     "Connection lost. The job may still be running on the machine; check it before reconnecting.",
   consoleCommand: "Console command",
+  contour: "Contour",
+  contourFixtureName: "Fixture or contour: {{p0}}.",
+  contourFixtureFromPhotoForOperation:
+    "{{p0}}: Some fixtures are only where the photo shows them. Check their places, then lock them.",
+  contourHitsClamp: "The tool is too close to a clamp.",
+  contourHitsClampForOperation: "{{p0}}: The tool is too close to a clamp.",
+  contourHitsClampNamed:
+    "{{p0}}: The tool is too close to a clamp. Fixture or contour: {{p1}}.",
+  contourHitsObstacle: "The tool is too close to an obstacle.",
+  contourHitsObstacleForOperation:
+    "{{p0}}: The tool is too close to an obstacle.",
+  contourHitsObstacleNamed:
+    "{{p0}}: The tool is too close to an obstacle. Fixture or contour: {{p1}}.",
+  contourHitsScrew: "The tool is too close to a screw.",
+  contourHitsScrewForOperation: "{{p0}}: The tool is too close to a screw.",
+  contourHitsScrewNamed:
+    "{{p0}}: The tool is too close to a screw. Fixture or contour: {{p1}}.",
+  contourHolderHits: "The holder does not clear the stock or fixture.",
+  contourHolderHitsForOperation:
+    "{{p0}}: The holder does not clear the stock or fixture.",
+  contourHolderHitsNamed:
+    "{{p0}}: The holder does not clear the stock or fixture. Fixture or contour: {{p1}}.",
+  contourHolderUnknown: "The holder clearance could not be verified.",
+  contourHolderUnknownForOperation:
+    "{{p0}}: The holder clearance could not be verified.",
+  contourInnerCornerTooSmall: "The inner corner is too small for the tool.",
+  contourInnerCornerTooSmallForOperation:
+    "{{p0}}: The inner corner is too small for the tool.",
+  contourInvalidDimensions: "Invalid contour dimensions.",
+  contourInvalidDimensionsForOperation: "{{p0}}: Invalid contour dimensions.",
+  contourInvalidInput: "The contour clearance data is invalid.",
+  contourInvalidInputForOperation:
+    "{{p0}}: The contour clearance data is invalid.",
+  contourLimitExceeded: "The contour exceeds the planning limits.",
+  contourLimitExceededForOperation:
+    "{{p0}}: The contour exceeds the planning limits.",
+  contourLoosePart: "The cut part may come loose.",
+  contourLoosePartForOperation: "{{p0}}: The cut part may come loose.",
+  contourNoDiameter: "The contour tool has no cutting diameter.",
+  contourNoDiameterForOperation:
+    "{{p0}}: The contour tool has no cutting diameter.",
+  contourNoStock: "The contour needs stock on the plate.",
+  contourNoStockForOperation: "{{p0}}: The contour needs stock on the plate.",
+  contourNoTool: "Assign a cutting tool to the contour.",
+  contourNoToolForOperation: "{{p0}}: Assign a cutting tool to the contour.",
+  contourOutsideStock: "The contour leaves the stock.",
+  contourOutsideStockForOperation: "{{p0}}: The contour leaves the stock.",
+  contourOverCutout: "The contour crosses a through-cutout.",
+  contourOverCutoutForOperation:
+    "{{p0}}: The contour crosses a through-cutout.",
+  contourStockNotHeld: "No clamp holds the outside of the stock.",
+  contourStockNotHeldForOperation:
+    "{{p0}}: No clamp holds the outside of the stock.",
+  contourTabTooHigh: "A tab is higher than the stock.",
+  contourTabTooHighForOperation: "{{p0}}: A tab is higher than the stock.",
+  contourTabsOverlap: "The tabs and their ramps overlap.",
+  contourTabsOverlapForOperation: "{{p0}}: The tabs and their ramps overlap.",
+  contourToolTooLarge: "The tool is too large for the contour.",
+  contourToolTooLargeForOperation:
+    "{{p0}}: The tool is too large for the contour.",
+  contourTouchesOtherCut: "The contour touches another contour.",
+  contourTouchesOtherCutForOperation:
+    "{{p0}}: The contour touches another contour.",
+  contourTouchesOtherCutNamed:
+    "{{p0}}: The contour touches another contour. Fixture or contour: {{p1}}.",
+  contourUnsafeZ: "The contour clearance height is unsafe.",
+  contourUnsafeZForOperation: "{{p0}}: The contour clearance height is unsafe.",
   convertTheArcCentres: "Convert the arc centres",
   convertingThisStepFileTookTooLong: "Converting this STEP file took too long.",
   coordinatesAndOffsets: "Coordinates and offsets",

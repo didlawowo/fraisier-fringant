@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { ContourSourceSchema } from "../cutting/source"
 import { utf8ByteLength } from "@/machine/contract"
 import { GridParamsSchema } from "../probing/tasks/grid/params"
 import { OutlineParamsSchema } from "../probing/tasks/outline/params"
@@ -15,6 +16,9 @@ import {
   newId,
   normalizeText,
 } from "../primitives"
+
+export { ContourSourceSchema } from "../cutting/source"
+export type { ContourSource } from "../cutting/source"
 
 const MiB = 1024 * 1024
 export const OPERATION_LIMITS = {
@@ -175,6 +179,7 @@ export const OperationSourceSchema = z.discriminatedUnion("kind", [
   PcbSourceSchema,
   UnsupportedSourceSchema,
   ProbingSourceSchema,
+  ContourSourceSchema,
 ])
 export type OperationSource = z.infer<typeof OperationSourceSchema>
 export type SourceKind = OperationSource["kind"]
