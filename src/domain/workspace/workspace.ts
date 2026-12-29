@@ -202,6 +202,13 @@ export type WorkspaceCommand =
       readonly type: "plate.moveItem"
       readonly item: SetupItemRef
       readonly delta: Point3
+      /** A measurement may place a locked stock; a manual move may not. */
+      readonly measured?: boolean
+    } & PlateTarget)
+  /** Locks the stock against manual moves, or releases it; a plate without stock cannot lock. */
+  | ({
+      readonly type: "stock.lock"
+      readonly locked: boolean
     } & PlateTarget)
   /**
    * Places the stock where a 3D probing routine found its corner, at bed X and Y `at`, with the
@@ -650,8 +657,18 @@ function commandResult(
       )
     case "plate.moveItem":
       return updateSetup(state, command.plateId, (setup) =>
-        moveSetupItem(setup, command.item, command.delta)
+        moveSetupItem(
+          setup,
+          command.item,
+          command.delta,
+          command.measured === true
+        )
       )
+    case "stock.lock":
+      return updateSetup(state, command.plateId, (setup) => {
+        if (!setup.stock) return fail("The plate has no stock to lock.")
+        return ok({ ...setup, stockLocked: command.locked })
+      })
     case "plate.survey":
       return updatePlate(state, command.plateId, (plate) => {
         const parsed = SurveySchema.safeParse(command.survey)

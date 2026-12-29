@@ -26,13 +26,14 @@ export function withProbedStock(
     inX === 1 ? stockAnchor[0] : stockAnchor[0] + stock.width,
     inY === 1 ? stockAnchor[1] : stockAnchor[1] + stock.depth,
   ])
-  const moved = moveSetupItem(setup, { kind: "stock" }, [
-    toMicrometre(at[0] - x),
-    toMicrometre(at[1] - y),
-    0,
-  ])
+  const moved = moveSetupItem(
+    setup,
+    { kind: "stock" },
+    [toMicrometre(at[0] - x), toMicrometre(at[1] - y), 0],
+    true
+  )
   // A thickness at or under what the stock rests on is no measurement of it: the place stays.
-  // Stryker disable next-line ConditionalExpression -- a stock is never fixed, so it always moves
+  // Stryker disable next-line ConditionalExpression -- a measured stock always moves
   if (!moved.ok) return moved
   const thickness = height ?? 0
   if (!(thickness > 0)) return moved

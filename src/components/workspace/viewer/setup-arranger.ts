@@ -11,6 +11,8 @@ import type {
   SetupPoint,
 } from "@/domain/plate/setup-items"
 import { isBedKind } from "@/domain/fixtures/definitions"
+import { snapStockToStops, stockStops } from "@/domain/plate/stock-stops"
+import { stockCorners } from "@/domain/plate/stock-turn"
 import type { Point3 } from "@/domain/nc/gcode"
 import { sameEdge } from "@/domain/plate/item-edges"
 import type { ItemEdge, ItemEdgeRef } from "@/domain/plate/item-edges"
@@ -126,6 +128,10 @@ export type ArrangeView = {
   readonly moving: boolean
   readonly axes: MoveAxes
   readonly snap: boolean
+  /** Plates whose stock is locked against manual moves. */
+  readonly lockedStocks?: readonly string[]
+  /** Fixtures hidden in the viewer, by plate, which cannot serve as screw stops. */
+  readonly hiddenFixtures?: Readonly<Record<string, readonly string[]>>
   readonly picking: ArrangePicking | null
   /** The paths of a plate's toolpaths a click selects, outside picking; null for none. */
   readonly paths: {
@@ -215,6 +221,8 @@ type Drag = {
   readonly item: SetupItemRef
   readonly grab: THREE.Vector3
   readonly axes: MoveAxes
+  /** A direct stock drag, which always stays in X and Y. */
+  readonly direct: boolean
   readonly own: readonly SetupPoint[]
   readonly targets: readonly SetupPoint[]
   readonly x: number
@@ -340,6 +348,8 @@ export class SetupArranger {
     moving: false,
     axes: "xy",
     snap: true,
+    lockedStocks: [],
+    hiddenFixtures: {},
     picking: null,
     paths: null,
   }
@@ -381,7 +391,13 @@ export class SetupArranger {
       this.state.picking?.kind !== state.picking?.kind ||
       this.state.picking?.plateId !== state.picking?.plateId
     this.state = state
-    if (selectionChanged || !state.moving) {
+    const lockedDrag =
+      this.drag?.direct && state.lockedStocks?.includes(this.drag.plateId)
+    if (
+      state.picking ||
+      lockedDrag ||
+      (!this.drag?.direct && (selectionChanged || !state.moving))
+    ) {
       this.cancelDrag()
       this.cancelPress()
       this.from = null
@@ -425,28 +441,43 @@ export class SetupArranger {
     const { selection, moving, picking } = this.state
     if (
       picking ||
-      !moving ||
-      !selection ||
       event.button !== 0 ||
       event.ctrlKey ||
       event.metaKey ||
       event.shiftKey
     )
       return
-    const point = this.pointAt(event)
-    if (point) {
-      this.press = {
-        pointerId: event.pointerId,
-        point,
-        grab: this.isOwn(point) ? null : this.grabAt(event),
-        x: event.clientX,
-        y: event.clientY,
+    if (moving && selection) {
+      const point = this.pointAt(event)
+      if (point) {
+        this.press = {
+          pointerId: event.pointerId,
+          point,
+          grab: this.isOwn(point) ? null : this.grabAt(event),
+          x: event.clientX,
+          y: event.clientY,
+        }
+        this.hold(event.pointerId)
+        return
       }
-      this.hold(event.pointerId)
-      return
+      const grab = this.grabAt(event)
+      if (grab) {
+        this.startDrag(selection, event.pointerId, event, grab)
+        return
+      }
     }
-    const grab = this.grabAt(event)
-    if (grab) this.startDrag(selection, event.pointerId, event, grab)
+    // A free stock can be grabbed directly, without first selecting it or entering move mode.
+    const hit = this.itemAt(event)
+    if (
+      !hit ||
+      hit.item.kind !== "stock" ||
+      this.state.lockedStocks?.includes(hit.plateId) ||
+      !this.host.view(hit.plateId)?.plate.stock
+    )
+      return
+    const direct = { plateId: hit.plateId, item: hit.item }
+    this.events.select(hit.plateId, hit.item)
+    this.startDrag(direct, event.pointerId, event, hit.grab, true)
   }
 
   /** Grabs the selected item at a world point; the pointer's travel from `start` moves it. */
@@ -454,7 +485,8 @@ export class SetupArranger {
     selection: ArrangeSelection,
     pointerId: number,
     start: { clientX: number; clientY: number },
-    grab: THREE.Vector3
+    grab: THREE.Vector3,
+    direct = false
   ) {
     const view = this.host.view(selection.plateId)
     if (!view) return
@@ -464,9 +496,10 @@ export class SetupArranger {
       plateId: selection.plateId,
       item: selection.item,
       grab: grab.clone(),
-      axes: this.state.axes,
-      own: points.filter((candidate) => this.isOwn(candidate)),
-      targets: points.filter((candidate) => !this.isOwn(candidate)),
+      axes: direct ? "xy" : this.state.axes,
+      direct,
+      own: points.filter((candidate) => this.isOwn(candidate, selection)),
+      targets: points.filter((candidate) => !this.isOwn(candidate, selection)),
       x: start.clientX,
       y: start.clientY,
       delta: ZERO,
@@ -639,8 +672,7 @@ export class SetupArranger {
     this.hoverEvent = null
   }
 
-  private isOwn(point: SetupPoint) {
-    const selection = this.state.selection
+  private isOwn(point: SetupPoint, selection = this.state.selection) {
     if (!selection || !point.item) return false
     return (
       sameSetupItem(point.item, selection.item) ||
@@ -1147,6 +1179,49 @@ export class SetupArranger {
     return best
   }
 
+  /** The screw snap, in millimetres, before the ordinary point snap. */
+  private screwSnapFor(drag: Drag, raw: Point3): Point3 | null {
+    if (
+      !this.state.snap ||
+      !drag.direct ||
+      drag.item.kind !== "stock" ||
+      drag.axes === "z"
+    )
+      return null
+    const view = this.host.view(drag.plateId)
+    const plate = view?.plate
+    if (!view || !plate?.stock) return null
+    const rect = this.host.canvas.getBoundingClientRect()
+    const grab: Point3 = [
+      drag.grab.x - this.host.offset(drag.plateId),
+      drag.grab.y,
+      drag.grab.z,
+    ]
+    const pixels = this.pixelsPerMillimetre(drag.plateId, grab, rect)
+    if (!Number.isFinite(pixels) || pixels <= 0) return null
+    const corrected = snapStockToStops(
+      stockCorners({
+        stock: plate.stock,
+        stockAnchor: plate.stockAnchor,
+        stockTurn: plate.stockTurn,
+      }),
+      [raw[0], raw[1]],
+      stockStops(
+        (plate.fixtures ?? []).filter(
+          ({ id }) => !this.state.hiddenFixtures?.[drag.plateId]?.includes(id)
+        )
+      ),
+      SNAP_RADIUS / pixels
+    )
+    const mask = moveAxesMask(drag.axes)
+    const delta: Point3 = [
+      mask[0] ? corrected[0] : raw[0],
+      mask[1] ? corrected[1] : raw[1],
+      raw[2],
+    ]
+    return delta[0] === raw[0] && delta[1] === raw[1] ? null : delta
+  }
+
   private dragTo(event: PointerEvent, drag: Drag) {
     drag.moved ||=
       Math.hypot(event.clientX - drag.x, event.clientY - drag.y) >
@@ -1161,19 +1236,24 @@ export class SetupArranger {
       target.z - drag.grab.z,
     ]
     if (!raw.every(Number.isFinite)) return
+    const screw = event.altKey ? null : this.screwSnapFor(drag, raw)
     const snapped =
-      this.state.snap && !event.altKey ? this.snapFor(drag, raw) : null
+      !screw && this.state.snap && !event.altKey
+        ? this.snapFor(drag, raw)
+        : null
     drag.snapped = snapped
-    drag.delta = snapped
-      ? plus(
-          raw,
-          alignment(
-            plus(snapped.own.position, raw),
-            snapped.target.position,
-            drag.axes
+    drag.delta =
+      screw ??
+      (snapped
+        ? plus(
+            raw,
+            alignment(
+              plus(snapped.own.position, raw),
+              snapped.target.position,
+              drag.axes
+            )
           )
-        )
-      : (raw.map(toStep) as Point3)
+        : (raw.map(toStep) as Point3))
     this.host.view(drag.plateId)?.setPreview(drag.item, drag.delta)
     this.events.drag({
       delta: drag.delta,

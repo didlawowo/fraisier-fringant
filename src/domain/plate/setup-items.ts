@@ -36,6 +36,7 @@ export const sameSetupItem = (a: SetupItemRef | null, b: SetupItemRef | null) =>
 /** What setup items are read from: a plate's setup, or the viewer's copy of it. */
 export type SetupSubject = {
   readonly stock: Stock | null
+  readonly stockLocked?: boolean
   readonly stockAnchor: Point3
   readonly stockTurn?: number
   readonly workOrigin: Point3
@@ -56,7 +57,7 @@ export type SetupItem = {
   readonly name: string
   /** Why the item stays where it is; null when it can be moved. */
   readonly fixed: string | null
-  /** Whether a fixture is locked; null for what is never locked (beds and the rest). */
+  /** Whether the item can be locked; null for what is never locked (beds and the rest). */
   readonly locked: boolean | null
 }
 
@@ -87,8 +88,9 @@ function fixtureItem(instance: FixtureInstance, name: string): SetupItem {
 const plainItem = (
   kind: "bed" | "stock" | "design",
   name: string,
-  fixed: string | null
-): SetupItem => ({ ref: { kind }, key: kind, name, fixed, locked: null })
+  fixed: string | null,
+  locked: boolean | null = null
+): SetupItem => ({ ref: { kind }, key: kind, name, fixed, locked })
 
 /** The plate's drawn setup items, from the bed up. */
 export function setupItems(subject: SetupSubject): SetupItem[] {
@@ -98,7 +100,17 @@ export function setupItems(subject: SetupSubject): SetupItem[] {
   const placed = fixtures.filter((instance) => instance.enabled)
   for (const { instance, name } of namedFixtures(placed))
     if (instance.definition.model) items.push(fixtureItem(instance, name))
-  if (subject.stock) items.push(plainItem("stock", "Stock", null))
+  if (subject.stock) {
+    const locked = subject.stockLocked === true
+    items.push(
+      plainItem(
+        "stock",
+        "Stock",
+        locked ? "Stock is locked. Unlock it to move it." : null,
+        locked
+      )
+    )
+  }
   items.push(plainItem("design", "Design", null))
   return items
 }
@@ -125,12 +137,13 @@ const shifted = (point: Point3, delta: Point3): Point3 =>
 export function moveSetupItem(
   setup: PlateSetup,
   ref: SetupItemRef,
-  delta: Point3
+  delta: Point3,
+  measured = false
 ): Result<PlateSetup> {
   if (!delta.every(Number.isFinite)) return fail("The move is not a distance.")
   const item = setupItem(setup, ref)
   if (!item) return fail("It is no longer on the plate.")
-  if (item.fixed) return fail(item.fixed)
+  if (item.fixed && !(measured && ref.kind === "stock")) return fail(item.fixed)
   switch (ref.kind) {
     case "fixture":
       return ok({

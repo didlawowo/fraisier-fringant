@@ -271,8 +271,8 @@ export const frPrepare: UiResources["prepare"] = {
     lockLabel: "{{label}} (L)",
     selectToMove:
       "Sélectionnez un montage, la matière ou le dessin pour le déplacer.",
-    selectToLock: "Sélectionnez un montage pour le verrouiller.",
-    onlyFixturesLock: "Seuls les montages se verrouillent.",
+    selectToLock: "Sélectionnez la matière ou un montage pour le verrouiller.",
+    onlyFixturesLock: "Seuls la matière et les montages se verrouillent.",
     noAnchors:
       "La plaque n'a pas de repères de départ : lisez les repères de la machine.",
     traceEdges: "Le tracé suit autant de bords que possible.",
