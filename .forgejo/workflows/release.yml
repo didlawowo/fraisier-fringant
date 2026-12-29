@@ -40,8 +40,8 @@ jobs:
       # than tag a version that goes backwards.
       - name: A starting tag must exist
         run: |
-          if [ -z "$(git tag -l)" ]; then
-            echo "::error::No git tag: no next version to compute. Import the repository's tags first."
+          if [ -z "$(git tag -l 'v[0-9]*')" ]; then
+            echo "::error::No version tag: no next version to compute. Import the repository's tags first."
             exit 1
           fi
 
