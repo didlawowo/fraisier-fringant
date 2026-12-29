@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest"
 import type { BedObject, BedView } from "../fixtures/bed-objects"
 import type { BedFindings, BedPiece } from "../fixtures/bed-pieces"
+import { photoScrew, screwFixture } from "../fixtures/bed-screws"
 import type { MachineCamera } from "../fixtures/fixture-kit"
 import type { Stock } from "../stock/stock"
 import { PHOTO_MATERIALS, photoCommands, photoPlace } from "./photo-plates"
@@ -199,6 +200,19 @@ describe("stock from the photo", () => {
         { type: "plate.select", plateId: plate.id },
       ],
     })
+  })
+
+  test("puts a screw on the plate moved there once, unless its hole has one", () => {
+    const plate = plateWithStock(stock60x40, [1, 2, 3])
+    const screws = [photoScrew([5, 5], "Screw"), photoScrew([50, 5], "Screw")]
+    plate.setup.fixtures.push(screwFixture([5, 5], "Known"))
+    const moved = [{ plate, place: [1, 2] as const, piece: photoPiece }]
+    const taken = { added: [], moved, clamps: [], screws, found: new Set("") }
+    const result = photoCommands(plate.setup, taken, "From the photo")
+    const added = result.ok
+      ? result.value.flatMap((c) => (c.type === "fixture.add" ? c.fixture : []))
+      : null
+    expect(added).toEqual([screws[1]])
   })
 
   test("clips a cut-out to the confirmed stock", () => {

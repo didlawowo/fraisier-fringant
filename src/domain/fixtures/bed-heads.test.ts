@@ -1,0 +1,312 @@
+import { describe, expect, test } from "vitest"
+import { DEFAULT_KIT } from "@/domain/fixtures/catalog"
+import { bedHoles, photographedHoles } from "@/domain/fixtures/bed-heads"
+import type { HeadView } from "@/domain/fixtures/bed-heads"
+import {
+  hasScrewAt,
+  holesToSearch,
+  photoScrew,
+  screwsToCheck,
+  screwFixture,
+  screwObstacles,
+} from "@/domain/fixtures/bed-screws"
+import { clampSlot } from "@/domain/fixtures/clamp-slide"
+import { fixtureInstance } from "@/domain/fixtures/definitions"
+import type { FixtureInstance } from "@/domain/fixtures/definitions"
+import { Z1TopClamp } from "@/domain/fixtures/makera-z1/top-clamp"
+import { bedMosaic } from "@/domain/fixtures/bed-photo"
+import type { PhotoPixels } from "@/domain/fixtures/bed-photo"
+import type { BedObject, BedView } from "@/domain/fixtures/bed-objects"
+import type { BedObstacle } from "@/domain/fixtures/bed-obstacles"
+import type { Vec2 } from "@/domain/geometry/frame"
+import type { Plate } from "@/domain/plate/plate"
+import type { StockCutout } from "@/domain/stock/stock"
+
+const sensor = {
+  min: [100, 100, 0] as [number, number, number],
+  max: [120, 120, 10] as [number, number, number],
+}
+
+function kitWithHoles(holes: readonly Vec2[]) {
+  return {
+    ...DEFAULT_KIT,
+    screwHoles: () => holes,
+    toolSensor: sensor,
+  }
+}
+
+function clampAt(x: number, y: number): FixtureInstance {
+  return {
+    ...fixtureInstance(new Z1TopClamp().definition()),
+    position: [x, y, 0],
+  }
+}
+
+function plateWith(
+  fixtures: FixtureInstance[] = [],
+  cutouts: StockCutout[] = []
+): Plate {
+  return {
+    id: "plate",
+    name: "Plate",
+    setup: {
+      stock: { width: 100, depth: 80, height: 10, cutouts },
+      stockAnchor: [200, 200, 0],
+      stockTurn: 0,
+      fixtures,
+    },
+  } as Plate
+}
+
+type Disc = (x: number, y: number, radius: number, grey: number) => void
+
+// Drawn at four pixels per millimetre; `headView` moves a point 0.5 mm per mm of its height.
+function makePhoto(
+  draw: (disc: Disc, photo: PhotoPixels) => void = () => {}
+): PhotoPixels {
+  const data = new Uint8ClampedArray(400 * 400 * 4)
+  for (let at = 0; at < data.length; at += 4) {
+    data[at] = data[at + 1] = data[at + 2] = 60
+    data[at + 3] = 255
+  }
+  const photo = { width: 400, height: 400, data }
+  const disc: Disc = (x, y, radius, grey) => {
+    const centreX = x * 4
+    const centreY = y * 4
+    const reach = radius * 4
+    for (let row = 0; row < 400; row++)
+      for (let column = 0; column < 400; column++) {
+        if (Math.hypot(column + 0.5 - centreX, row + 0.5 - centreY) > reach)
+          continue
+        const at = (row * 400 + column) * 4
+        data[at] = data[at + 1] = data[at + 2] = grey
+      }
+  }
+  draw(disc, photo)
+  return photo
+}
+
+function headView(photo: PhotoPixels): HeadView {
+  return {
+    photo,
+    pixelOf: ([x, y], z) => [x * 4 + z * 2, y * 4],
+  }
+}
+
+const headPhoto = makePhoto((disc) => disc(58, 50, 4.5, 170))
+const emptyPhoto = makePhoto((disc) => {
+  disc(50, 50, 2.8, 15)
+  disc(50, 50, 1, 200)
+})
+const widePhoto = makePhoto((disc) => disc(50, 50, 20, 170))
+const besidePhoto = makePhoto((disc, photo) => {
+  disc(58, 50, 4.5, 170)
+  for (let row = 0; row < 400; row++)
+    for (let column = 61 * 4; column < 400; column++) {
+      const at = (row * 400 + column) * 4
+      photo.data[at] = photo.data[at + 1] = photo.data[at + 2] = 170
+    }
+})
+
+describe("bedHoles", () => {
+  test("tells a head from an empty hole", () => {
+    const [head] = bedHoles([headView(headPhoto)], [[50, 50]])
+    const [empty] = bedHoles([headView(emptyPhoto)], [[50, 50]])
+
+    expect(head).toEqual({ at: [50, 50], head: true, hidden: false })
+    expect(empty).toEqual({ at: [50, 50], head: false, hidden: false })
+  })
+
+  test("a surface wider than a head is none", () => {
+    const [hole] = bedHoles([headView(widePhoto)], [[50, 50]])
+
+    expect(hole.head).toBe(false)
+  })
+
+  test("a head a bright piece touches on one side is still one", () => {
+    const [hole] = bedHoles([headView(besidePhoto)], [[50, 50]])
+
+    expect(hole.head).toBe(true)
+  })
+
+  test("one photo showing the head is enough", () => {
+    const [hole] = bedHoles(
+      [headView(emptyPhoto), headView(headPhoto)],
+      [[50, 50]]
+    )
+
+    expect(hole.head).toBe(true)
+  })
+
+  test("an empty hole with something in front of it is hidden, a head is not", () => {
+    const [empty] = bedHoles([headView(emptyPhoto)], [[50, 50]], () => true)
+    const [head] = bedHoles([headView(headPhoto)], [[50, 50]], () => true)
+
+    expect(empty.hidden).toBe(true)
+    expect(head.hidden).toBe(false)
+  })
+})
+
+describe("photographedHoles", () => {
+  test("a hole under something seen, or out of the photos, is hidden", () => {
+    const { camera } = DEFAULT_KIT
+    if (!camera) throw new Error("The kit must have a camera")
+    const photo = { width: 640, height: 480, spindleY: 100 }
+    const picture: PhotoPixels = {
+      width: 640,
+      height: 480,
+      data: new Uint8ClampedArray(640 * 480 * 4).fill(60),
+    }
+    const area = { min: [0, 50], max: [140, 150] } as const
+    const mosaic = bedMosaic(camera, [photo], area, 1)
+    const view: BedView = { mosaic, area, cell: 1 }
+    const cell = mosaic.photo.findIndex((shown) => shown >= 0)
+    if (cell < 0) throw new Error("The photo must show a bed cell")
+    const column = cell % mosaic.columns
+    const row = Math.floor(cell / mosaic.columns)
+    const hole: Vec2 = [area.min[0] + (column + 0.5), area.max[1] - (row + 0.5)]
+    const objects = [
+      { kind: "stock", cells: Uint32Array.of(cell) },
+    ] as BedObject[]
+
+    const covered = photographedHoles(
+      camera,
+      [photo],
+      [picture],
+      view,
+      objects,
+      [hole, [-20, 100]]
+    )
+    const uncovered = photographedHoles(
+      camera,
+      [photo],
+      [picture],
+      view,
+      [],
+      [hole]
+    )
+
+    expect(covered.map(({ hidden }) => hidden)).toEqual([true, true])
+    expect(uncovered[0].hidden).toBe(false)
+  })
+})
+
+describe("screwsToCheck", () => {
+  test("keeps heads beside a piece or in its cut-out, and hidden holes, not those under it", () => {
+    const holes = [
+      { at: [103, 40], head: true, hidden: false },
+      { at: [98, 40], head: true, hidden: false },
+      { at: [50, 35], head: true, hidden: false },
+      { at: [120, 40], head: false, hidden: true },
+      { at: [15, 60], head: true, hidden: false },
+      { at: [130, 40], head: false, hidden: false },
+    ] as const
+    const pieces = [
+      {
+        corner: [0, 0] as const,
+        width: 100,
+        depth: 80,
+        cutouts: [{ cutout: { x: 30, y: 20, width: 40, depth: 30 } }],
+      },
+    ]
+
+    const kept = screwsToCheck(holes, pieces, [])
+
+    expect(kept.map(({ at }) => at)).toEqual([
+      [103, 40],
+      [98, 40],
+      [50, 35],
+      [120, 40],
+    ])
+  })
+
+  test("leaves out the clamp's own screw only", () => {
+    const clamp = clampAt(0, 0)
+    const slot = clampSlot(clamp)
+    if (!slot) throw new Error("The clamp must have a slot")
+    const middle: Vec2 = [
+      (slot[0][0] + slot[1][0]) / 2,
+      (slot[0][1] + slot[1][1]) / 2,
+    ]
+    const holes = [
+      { at: middle, head: true, hidden: false },
+      { at: [60, 60] as Vec2, head: true, hidden: false },
+    ]
+
+    expect(screwsToCheck(holes, [], [clamp]).map(({ at }) => at)).toEqual([
+      [60, 60],
+    ])
+    expect(screwsToCheck(holes, [], []).map(({ at }) => at)).toEqual([
+      middle,
+      [60, 60],
+    ])
+  })
+})
+
+describe("holesToSearch", () => {
+  test("keeps the holes against the stock, not those under it, by the tool sensor or taken", () => {
+    const outside: Vec2 = [198, 240]
+    const inside: Vec2 = [201, 240]
+    const underStock: Vec2 = [250, 240]
+    const bySensor: Vec2 = [110, 110]
+    const taken: Vec2 = [150, 50]
+    const kit = kitWithHoles([outside, inside, underStock, bySensor, taken])
+    const screw = screwFixture(taken, "Screw")
+
+    const free = holesToSearch(kit, [plateWith()])
+    const occupied = holesToSearch(kit, [plateWith([screw])])
+
+    expect(free).toEqual(expect.arrayContaining([outside, inside, taken]))
+    expect(free).not.toContainEqual(underStock)
+    expect(free).not.toContainEqual(bySensor)
+    expect(occupied).not.toContainEqual(taken)
+  })
+})
+
+describe("photoScrew and hasScrewAt", () => {
+  test("a screw is exactly on its hole, unchecked, and found again there", () => {
+    const screw = photoScrew([10, 10], "Screw")
+
+    expect(screw.position).toEqual([10, 10, 0])
+    expect(screw.fromPhoto).toBe(true)
+    expect(screw.heightUnknown).toBe(true)
+    expect(hasScrewAt([screw], [12, 10])).toBe(true)
+    expect(hasScrewAt([screw], [20, 10])).toBe(false)
+    expect(hasScrewAt([clampAt(10, 10)], [10, 10])).toBe(false)
+  })
+})
+
+describe("screwObstacles", () => {
+  test("replaces only the unidentified obstacle that is the head", () => {
+    const head: BedObstacle = {
+      area: { centre: [52, 50], length: 9, width: 9, angle: 0 },
+      stand: { centre: [50, 50], length: 14, width: 10, angle: 0 },
+      surface: 81,
+      confidence: 0.8,
+    }
+    const large: BedObstacle = {
+      ...head,
+      area: { centre: [50, 50], length: 40, width: 20, angle: 0 },
+      stand: { centre: [50, 50], length: 40, width: 20, angle: 0 },
+    }
+    const far: BedObstacle = {
+      ...head,
+      area: { centre: [90, 90], length: 9, width: 9, angle: 0 },
+      stand: { centre: [90, 90], length: 9, width: 9, angle: 0 },
+    }
+    const holes = [
+      { at: [50, 50] as Vec2, head: true, hidden: false },
+      { at: [90, 90] as Vec2, head: false, hidden: false },
+    ]
+
+    const replaced = screwObstacles(holes, [head, large, far])
+    const withoutHead = screwObstacles([holes[1]], [far])
+
+    expect(replaced).toHaveLength(3)
+    expect(replaced).not.toContain(head)
+    expect(replaced).toContain(large)
+    expect(replaced).toContain(far)
+    expect(replaced.find((obstacle) => obstacle.hole)?.hole).toEqual([50, 50])
+    expect(withoutHead).toEqual([far])
+  })
+})
