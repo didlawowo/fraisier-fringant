@@ -25,6 +25,8 @@ import { fromBase64 } from "../base64-json"
 import { upgradeTool } from "../tool-library/upgrade"
 import { ProjectBedPhotoSchema } from "./bed-photo"
 import type { ProjectBedPhoto } from "./bed-photo"
+import { keepRecord, recordOf, MeasureRecordSchema } from "./measure-record"
+import type { MeasureRecord } from "./measure-record"
 import { PROJECT_LIMITS } from "./step-nc"
 
 /**
@@ -37,8 +39,9 @@ import { PROJECT_LIMITS } from "./step-nc"
  * Version 13: the bed's photo is saved with the project.
  * Version 14: saved project versions and the current version are kept with the plates.
  * Version 15: a contour operation stores its machining parameters, not its NC.
+ * Version 16: optional bed readings and interruption point.
  */
-export const PROJECT_SCHEMA_VERSION = 15
+export const PROJECT_SCHEMA_VERSION = 16
 
 /** The workspace fields a project stores exactly as the workspace holds them. */
 type WorkspaceData = Pick<
@@ -77,6 +80,7 @@ export type ProjectDocument = WorkspaceData & {
   readonly models: readonly ProjectModel[]
   /** Absent in earlier projects, whose first plate identifies their device. */
   readonly profile?: ProjectProfile
+  readonly measure?: MeasureRecord
   /** The bed's photo; absent when none was taken. */
   readonly bedPhoto?: ProjectBedPhoto
 }
@@ -279,6 +283,7 @@ export const ProjectDocumentSchema = z
   .strictObject({
     schemaVersion: z.literal(PROJECT_SCHEMA_VERSION),
     name: TextSchema,
+    measure: MeasureRecordSchema.optional(),
     profile: ProjectProfileSchema.optional(),
     plates: z.array(PlateSchema).max(PROJECT_LIMITS.plates),
     selectedPlateId: EntityIdSchema.nullable(),
@@ -333,6 +338,9 @@ export function projectDocument(
   return {
     schemaVersion: PROJECT_SCHEMA_VERSION,
     name: state.project.name,
+    ...(recordOf(state.project.profile) && {
+      measure: recordOf(state.project.profile),
+    }),
     profile: state.project.profile,
     plates,
     selectedPlateId,
@@ -359,9 +367,12 @@ export function projectWorkspace(
     name,
     models: _models,
     bedPhoto: _bedPhoto,
+    measure,
     profile,
     ...data
   } = document
+  const opened = { ...(profile ?? projectProfileOf(data.plates)) }
+  if (measure) keepRecord(opened, measure)
   return {
     ...data,
     versions: data.versions ?? [],
@@ -369,7 +380,7 @@ export function projectWorkspace(
     project: {
       name,
       fileName,
-      profile: profile ?? projectProfileOf(data.plates),
+      profile: opened,
     },
   }
 }

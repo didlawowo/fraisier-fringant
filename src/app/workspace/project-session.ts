@@ -1,3 +1,4 @@
+import { recordOf } from "@/formats/project/measure-record"
 import { createAtom } from "@tanstack/react-store"
 import { libraryOf } from "@/domain/workspace/library"
 import type { WorkspaceState } from "@/domain/workspace/workspace"
@@ -23,6 +24,7 @@ type Baseline = Pick<
   readonly versions: NonNullable<WorkspaceState["versions"]>
   readonly currentVersionId: string | null
   readonly name: string
+  readonly measure: ReturnType<typeof recordOf>
   readonly profile: WorkspaceState["project"]["profile"]
 }
 
@@ -41,6 +43,7 @@ const baselineOf = (state: WorkspaceState): Baseline => ({
   versions: state.versions ?? NO_VERSIONS,
   currentVersionId: state.currentVersionId ?? null,
   name: state.project.name,
+  measure: recordOf(state.project.profile),
   profile: state.project.profile,
 })
 
@@ -92,6 +95,7 @@ export function hasUnsavedChanges(state: WorkspaceState): boolean {
     current.ruleSettings !== baseline.ruleSettings ||
     current.versions !== baseline.versions ||
     current.currentVersionId !== baseline.currentVersionId ||
+    current.measure !== baseline.measure ||
     current.profile !== baseline.profile ||
     current.name !== baseline.name
   )

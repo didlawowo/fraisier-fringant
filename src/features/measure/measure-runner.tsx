@@ -1,3 +1,4 @@
+import { useMeasureRecord } from "./use-measure-record"
 import { useEffect, useMemo } from "react"
 import { log } from "@/app/errors/log"
 import {
@@ -37,7 +38,10 @@ const UNSEEN_PATIENCE = 60_000
 export function MeasureRunner() {
   const measure = useMeasure()
   const status = measure?.status
-  useMeasurePlanner(status === "opening" || status === "planned")
+  useMeasureRecord(measure)
+  useMeasurePlanner(
+    status === "opening" || (measure?.status === "planned" && !measure.followUp)
+  )
   if (measure?.status === "stopped") return <Halted measure={measure} />
   if (measure?.status !== "running") return null
   return <Runner key={measure.id} measure={measure} />

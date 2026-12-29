@@ -1,5 +1,21 @@
 /** Strings of the bed measure: its toolbar button and its panel on the Measure tab. */
 export const enMeasure = {
+  reopen: {
+    changed: "Size, position, fixtures or probe changed. Start over.",
+    delta: "Maximum difference {{delta}} mm",
+    missing: "Check the probe, anchors and fixtures before measuring.",
+    moved: "Moved",
+    prepare: "Prepare quick check",
+    remeasure: "Measure {{name}} again",
+    resume: "Resume",
+    same: "Unchanged",
+    skip: "Continue without checking",
+    summary: "One corner per accessible piece ({{count}} total), {{duration}}.",
+    title: "Quick check",
+    unchecked: "Missing reference readings",
+    unreachable: "No outside corner has enough safe clearance for the probe.",
+    unverified: "Previous measurements, unverified",
+  },
   title: "Measure the bed",
   description:
     "Probe every piece on the bed: its position, turn, sizes, cut-outs and height.",
