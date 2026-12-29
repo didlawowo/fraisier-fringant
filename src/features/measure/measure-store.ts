@@ -1,9 +1,11 @@
 import { Store, useSelector } from "@tanstack/react-store"
-import type { Plate } from "@/domain/plate/plate"
+import type { FollowUp } from "./reopen"
 import type { Anomaly } from "@/domain/probing/tasks/measure/ingest"
 import type { MeasureContext } from "@/domain/probing/tasks/measure/program"
 import type { MeasureProgram } from "@/domain/probing/tasks/measure/sequence"
 import type { Missing, World } from "@/domain/probing/tasks/measure/world"
+
+export { placementKey } from "./reopen"
 
 /** Why a measure ended before its end; nothing runs after it until the user starts another. */
 export type MeasureStop =
@@ -23,6 +25,7 @@ export type Forecast = {
 /** A measure ready to run, running or ended. */
 export type Measure = {
   readonly status: "planned" | "running" | "finished" | "stopped"
+  readonly followUp?: FollowUp
   readonly id: string
   /** The plates as they were when it was planned (`placementKey`). */
   readonly key: string
@@ -115,27 +118,4 @@ export const stopMeasure = (id: string, stop: MeasureStop) =>
           sent: false,
         }
       : measure
-  )
-
-/** What of the plates a measure relies on: a change to any of it ends the measure. */
-export const placementKey = (plates: readonly Plate[]) =>
-  JSON.stringify(
-    plates.map(({ id, setup }) => [
-      id,
-      setup.stock,
-      setup.stockAnchor,
-      setup.stockTurn,
-      setup.deviceId,
-      setup.anchors?.anchors.map((anchor) => anchor.machinePosition),
-      setup.fixtures.map((fixture) => [
-        fixture.id,
-        fixture.definition.id,
-        fixture.definition.kind,
-        fixture.definition.model,
-        fixture.enabled,
-        fixture.position,
-        fixture.rotation,
-        fixture.fromPhoto === true,
-      ]),
-    ])
   )

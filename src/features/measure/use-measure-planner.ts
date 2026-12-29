@@ -1,3 +1,6 @@
+import type { World } from "@/domain/probing/tasks/measure/world"
+import type { MeasureContext } from "@/domain/probing/tasks/measure/program"
+import type { FollowUp } from "./reopen"
 import { useEffect, useMemo } from "react"
 import { useWorkspace } from "@/app/workspace/workspace-context"
 import { DEFAULT_KIT, kitForPlate } from "@/domain/fixtures/catalog"
@@ -11,7 +14,7 @@ import { defaultProbe } from "@/features/probing/probe-tools"
 import { measureStore, placementKey } from "./measure-store"
 
 /** The library's probe a measure uses: the one the Probing picker takes for a Boss center. */
-function probeFor(plates: readonly Plate[], tools: readonly Tool[]) {
+export function probeFor(plates: readonly Plate[], tools: readonly Tool[]) {
   const plate = plates.find((each) => each.setup.stock)
   const machine = plate && kitForPlate(plate).probing
   const strategy = PROBING_STRATEGIES.find(({ id }) => id === "boss-center")
@@ -53,29 +56,40 @@ export function useMeasurePlanner(open: boolean): void {
         timer = window.setTimeout(advance)
         return
       }
-      measureStore.setState(() => ({
-        status: "planned",
-        id: crypto.randomUUID(),
-        key,
-        context,
-        start: found.world,
-        world: found.world,
-        forecast: { programs: planned, world },
-        next: planned.at(0) ?? null,
-        sent: false,
-        done: [],
-        read: [],
-        atSensor: null,
-        connection: null,
-        stop: null,
-        interrupted: null,
-        startedAt: null,
-        endedAt: null,
-        applied: false,
-      }))
+      prepareMeasure(context, found.world, planned, world)
     }
     timer = window.setTimeout(advance)
     return () => window.clearTimeout(timer)
     // The plates change with every edit; only what the measure relies on plans it again.
   }, [open, key, tools])
+}
+
+export function prepareMeasure(
+  context: MeasureContext,
+  start: World,
+  programs: readonly MeasureProgram[],
+  world: World,
+  followUp?: FollowUp
+) {
+  measureStore.setState(() => ({
+    status: "planned",
+    id: crypto.randomUUID(),
+    key: placementKey(context.plates),
+    followUp,
+    context,
+    start,
+    world: start,
+    forecast: { programs, world },
+    next: programs.at(0) ?? null,
+    sent: false,
+    done: [],
+    read: [],
+    atSensor: null,
+    connection: null,
+    stop: null,
+    interrupted: null,
+    startedAt: null,
+    endedAt: null,
+    applied: false,
+  }))
 }

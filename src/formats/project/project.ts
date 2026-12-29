@@ -10,7 +10,11 @@ import { describePath, readOptimistically } from "../optimistic-read"
 import { isJsonObject } from "../upgrade/json"
 import { upgradePlate, withNotices } from "../upgrade/plate"
 import type { PlateUpgrade } from "../upgrade/plate"
-import { PROJECT_SCHEMA_VERSION, ProjectDocumentSchema } from "./document"
+import {
+  MEASURED_PROJECT_SCHEMA_VERSION,
+  PROJECT_SCHEMA_VERSION,
+  ProjectDocumentSchema,
+} from "./document"
 import type { ProjectDocument } from "./document"
 import { retainedSourceField, upgradeWorkspaceSources } from "./upgrade"
 import { ruleSettingsFromDesignRules } from "./rule-settings"
@@ -179,7 +183,7 @@ function readPayload(
   if (!version.success)
     throw new Error("The project data has no valid format version.")
   const { schemaVersion } = version.data
-  if (schemaVersion > PROJECT_SCHEMA_VERSION)
+  if (schemaVersion > MEASURED_PROJECT_SCHEMA_VERSION)
     throw new Error(
       `This project was saved by a newer version of OpenSpindle (project format ${schemaVersion}). Update OpenSpindle to open it.`
     )
@@ -204,7 +208,7 @@ function readPayload(
   } else {
     current = {
       ...withFullSources(payload as Record<string, unknown>),
-      schemaVersion: PROJECT_SCHEMA_VERSION,
+      schemaVersion: Math.max(schemaVersion, PROJECT_SCHEMA_VERSION),
     }
   }
   const schema = needsPlateUpgrade

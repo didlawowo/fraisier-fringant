@@ -70,3 +70,11 @@ For each piece the panel shows its sizes, how far it was from where the project 
   }
 ]
 ```
+
+## Reopening and resuming
+
+Save the project to keep its readings, including after a stop. Format 16 stores the points and the interrupted plate, never the tool sensor height. Older projects without readings open with the usual Measure panel.
+
+On Measure, **Prepare quick check** plans one safe outside corner per accessible piece using the placed stock. Review the duration and use **Start measuring** as usual. Pause and Stop work throughout. No result is confirmed until every scheduled corner succeeds. The largest absolute difference is shown in millimetres. A difference above 0.2 mm, missing references or insufficient clearance calls for measuring that piece again. Its neighbours remain obstacles. **Continue without checking** leaves the previous readings marked unverified.
+
+After a stop, check the probe and resolve any fault first. **Resume** prepares the interrupted piece first where possible and retains completed readings. The probe must touch the sensor again. Changes to stock size, placement, fixtures or probe radius require a fresh measure.

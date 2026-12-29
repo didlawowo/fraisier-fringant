@@ -47,6 +47,10 @@ export function nextMove(measure: Measure, situation: Situation): Move {
   const own =
     view.kind !== "idle" && view.session?.measure === measure.id ? view : null
   const unread = own && !measure.read.includes(own.job.id)
+  if (measure.followUp?.kind === "check" && !connected)
+    return { kind: "end", stop: { code: "connection" } }
+  if (measure.followUp?.kind === "check" && !same)
+    return { kind: "end", stop: { code: "changed" } }
   if (measure.sent) {
     if (unread && own.kind === "ended")
       return { kind: "read", job: own.job, outcome: own.outcome }
