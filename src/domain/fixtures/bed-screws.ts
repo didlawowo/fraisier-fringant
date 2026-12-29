@@ -50,8 +50,8 @@ export function bedScrewHoles(
 }
 
 /**
- * The holes that can still take a screw: no stock or fixture over them, and no
- * clamp's slot, which its own screw is in. `moving` is a clamp being moved, which takes no hole itself.
+ * The holes that can still take a screw: no stock or fixture over them, and no clamp's slot, which
+ * its own screw is in. `moving` is a clamp being moved, which takes no hole itself.
  */
 export function freeScrewHoles(
   kit: ScrewKit,
