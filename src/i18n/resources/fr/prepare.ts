@@ -149,7 +149,7 @@ export const frPrepare: UiResources["prepare"] = {
     doubtful:
       "Étroite et sans épaisseur visible : c’est peut-être un reflet. Regardez la machine avant de la prendre.",
     doubtfulCutout:
-      "À vérifier : un reflet ou un objet devant cache une partie de ses bords.",
+      "À vérifier : les photos ne suffisent pas pour être sûr de ses bords.",
     screws: "Vis",
     screw: "{{letter}} · Vis",
     screwName: "Vis",
@@ -204,6 +204,7 @@ export const frPrepare: UiResources["prepare"] = {
     screwName: "Vis",
     screwSeen:
       "Quelque chose de clair se voit dans ce trou du plateau : à vérifier.",
+    screwHidden: "La photo ne montre pas ce trou : à vérifier sur la machine.",
     onStock:
       "Dans un trou sous un objet large comme une pièce : ajoutez d’abord cette matière au projet, puis relancez la recherche.",
     none: "Rien trouvé sur la partie nue du plateau.",

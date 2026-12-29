@@ -1,6 +1,11 @@
 import { describe, expect, test } from "vitest"
 
-import { bedPieces, flatStrips, pieceOpenings } from "./bed-pieces"
+import {
+  bedPieces,
+  doubtfulPieceCutouts,
+  flatStrips,
+  pieceOpenings,
+} from "./bed-pieces"
 import type { BedFindings } from "./bed-pieces"
 import type { BedObject, BedView } from "./bed-objects"
 import { bedMosaic, mapPoint, mosaicPixels, photoToBed } from "./bed-photo"
@@ -141,6 +146,90 @@ function findings(
 }
 
 describe("pieceOpenings", () => {
+  test("an opening stops at material as wide as a cut-out", () => {
+    const main = lit((column, row) => glarePaint(column, row, 58, 69))
+    const clean = lit((column, row) => {
+      if (inside(column, row, { left: 58, right: 69, top: 40, bottom: 46 }))
+        return 1.5
+      return openingPaint(column, row)
+    })
+    const openings = pieceOpenings([stockObject()], [], main, [main, clean])[0]
+    expect(openings).toHaveLength(1)
+    expect(boundsOf(openings[0].cells).right).toBe(57)
+  })
+
+  test("a photo the piece looks dark in is not believed", () => {
+    const main = lit((column, row) => glarePaint(column, row, 58, 69))
+    const dark = lit(() => 0)
+    const openings = pieceOpenings([stockObject()], [], main, [main, dark])[0]
+    expect(openings).toHaveLength(1)
+    expect(boundsOf(openings[0].cells).right).toBe(57)
+  })
+
+  test("glare beside an opening leaves it to be checked", () => {
+    const photo = lit((column, row) => {
+      if (inside(column, row, { left: 70, right: 75, top: 30, bottom: 59 }))
+        return 1
+      return openingPaint(column, row)
+    })
+    const openings = pieceOpenings([stockObject()], [], photo, [
+      photo,
+      photo,
+    ])[0]
+    expect(openings).toHaveLength(1)
+    expect(openings[0].doubtful).toBe(true)
+  })
+
+  test("an opening with something over its side is to be checked", () => {
+    const otherCells = rect(70, 73, 30, 59)
+    const other = new Set(otherCells)
+    const pieceCells = rect(10, 89, 10, 89).filter((cell) => !other.has(cell))
+    const objects: BedObject[] = [
+      stockObject(Uint32Array.from(pieceCells)),
+      { kind: "stock", cells: otherCells },
+    ]
+    const main = cleanOpening()
+    const openings = pieceOpenings(objects, [], main, [main, main])[0]
+    expect(openings).toHaveLength(1)
+    expect(openings[0].doubtful).toBe(true)
+  })
+
+  test("what hides an opening is not taken for material", () => {
+    const main = lit((column, row) => {
+      if (inside(column, row, { left: 62, right: 65, top: 30, bottom: 51 }))
+        return 1.5
+      return glarePaint(column, row, 58, 69)
+    })
+    const clean = cleanOpening()
+    const otherCells = rect(62, 65, 30, 51)
+    const other = new Set(otherCells)
+    const pieceCells = rect(10, 89, 10, 89).filter((cell) => !other.has(cell))
+    const objects: BedObject[] = [
+      stockObject(Uint32Array.from(pieceCells)),
+      { kind: "stock", cells: otherCells },
+    ]
+    const openings = pieceOpenings(objects, [], main, [clean])[0]
+    expect(openings).toHaveLength(1)
+    expect(boundsOf(openings[0].cells).right).toBe(69)
+  })
+
+  test("a piece found on a few lines only takes no place in another one", () => {
+    const other = new Set([...rect(50, 89, 10, 14), ...rect(50, 54, 10, 39)])
+    const otherCells = Uint32Array.from(other)
+    const pieceCells = rect(10, 89, 10, 89).filter((cell) => !other.has(cell))
+    const objects: BedObject[] = [
+      stockObject(Uint32Array.from(pieceCells)),
+      { kind: "stock", cells: otherCells },
+    ]
+    const main = lit((column, row) => {
+      if (inside(column, row, { left: 60, right: 80, top: 20, bottom: 34 }))
+        return 0
+      return stockPaint(column, row)
+    })
+    const openings = pieceOpenings(objects, [], main, [main])[0]
+    expect(openings).toHaveLength(1)
+    expect(openings[0].beside).toBeUndefined()
+  })
   test("glare across an opening does not split it when another photo shows the bed there", () => {
     const main = lit((column, row) => glarePaint(column, row, 48, 53))
     const clean = lit(openingPaint)
@@ -185,20 +274,29 @@ describe("pieceOpenings", () => {
   })
 
   test("a photo showing little of the piece is not believed", () => {
-    const main = cleanOpening()
-    const clean = cleanOpening()
-    // Bright enough to be the piece, but dark over a corner of it.
+    const main = lit((column, row) => glarePaint(column, row, 58, 69))
+    // Bright enough to be the piece, but showing one end of it.
     const sparse = lit((column) => ({
-      level: column <= 20 ? 1.5 : 0,
-      photo: column >= 10 && column <= 29 ? 0 : -1,
+      level: column >= 70 ? 1.5 : 0,
+      photo: column >= 55 ? 0 : -1,
     }))
-    const openings = pieceOpenings([stockObject()], [], main, [
-      clean,
-      clean,
-      sparse,
-    ])[0]
+    const openings = pieceOpenings([stockObject()], [], main, [sparse])[0]
     expect(openings).toHaveLength(1)
+    expect(boundsOf(openings[0].cells).right).toBe(57)
+  })
+
+  test("an opening stops at the top seen, and is to be checked where others see the bed", () => {
+    const wide = lit((column, row) =>
+      inside(column, row, { ...OPENING, right: 80 })
+        ? 0
+        : stockPaint(column, row)
+    )
+    const openings = pieceOpenings([stockObject()], [], cleanOpening(), [
+      wide,
+      wide,
+    ])[0]
     expect(boundsOf(openings[0].cells)).toEqual(OPENING)
+    expect(openings[0].doubtful).toBe(true)
   })
 
   test("the bed seen beside another piece widens the place it takes", () => {
@@ -224,6 +322,38 @@ describe("pieceOpenings", () => {
 })
 
 describe("bedPieces", () => {
+  test("of two pieces in one place, the one that shows least there has the cut-out", () => {
+    const otherCells = rect(50, 99, 5, 39)
+    const other = new Set(otherCells)
+    const pieceCells = rect(10, 89, 10, 89).filter((cell) => !other.has(cell))
+    const objects: BedObject[] = [
+      { kind: "stock", cells: Uint32Array.from(pieceCells) },
+      { kind: "stock", cells: otherCells },
+    ]
+    const pieces = bedPieces(findings(objects, [[], []]), [0, 0])
+    expect(pieces[0].cutouts).toHaveLength(1)
+    expect(pieces[1].cutouts).toHaveLength(0)
+  })
+
+  test("the cut-out of what may be a reflection is told apart", () => {
+    const otherCells = rect(50, 99, 5, 39)
+    const other = new Set(otherCells)
+    const pieceCells = rect(10, 89, 10, 89).filter((cell) => !other.has(cell))
+    const objects: BedObject[] = [
+      { kind: "stock", cells: Uint32Array.from(pieceCells) },
+      { kind: "stock", cells: otherCells },
+    ]
+    const withStrips = bedPieces(
+      findings(objects, [[], []], [false, true]),
+      [0, 0]
+    )
+    expect(doubtfulPieceCutouts(withStrips)).toEqual(["piece-1"])
+    expect(withStrips[0].cutouts).toHaveLength(1)
+    expect(withStrips[0].cutouts[0].key).toBe("piece-1")
+
+    const withoutStrips = bedPieces(findings(objects, [[], []]), [0, 0])
+    expect(doubtfulPieceCutouts(withoutStrips)).toEqual([])
+  })
   const piece = stockObject()
   const opening = (doubtful: boolean) => ({
     kind: "stock" as const,
@@ -266,7 +396,8 @@ describe("bedPieces", () => {
       { kind: "stock", cells: rect(92, 99, 0, 8) },
     ]
     const far = bedPieces(findings(farObjects, [[beside], []]), [0, 0])[0]
-    expect(far.cutouts[0].key.startsWith("opening-")).toBe(true)
+    // The same cut-out, whether their thickness has the two rectangles meet or not.
+    expect(far.cutouts[0].key).toBe("piece-1")
   })
 
   test("strips makes the piece doubtful", () => {

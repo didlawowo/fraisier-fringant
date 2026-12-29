@@ -6,7 +6,7 @@ import { plateStockShape } from "@/domain/plate/bed-conflicts"
 import type { Plate } from "@/domain/plate/plate"
 import type { StockCutout } from "@/domain/stock/stock"
 import type { BedHole } from "./bed-heads"
-import { OBSTACLE_HEIGHT, turnedCorners } from "./bed-obstacles"
+import { OBSTACLE_HEIGHT } from "./bed-obstacles"
 import type { BedObstacle, TurnedArea } from "./bed-obstacles"
 import { clampSlot } from "./clamp-slide"
 import { boxModel, fixtureInstance, isMatteKind } from "./definitions"
@@ -25,6 +25,9 @@ const SCREW_HEAD = 10
 
 /** The widest a photo from above shows a screw's head, in mm: with its washer, or its side. */
 const SEEN_HEAD = 14
+
+const between = ([x, y]: readonly number[], to: readonly number[]) =>
+  Math.hypot(x - to[0], y - to[1])
 
 type ScrewPlate = Pick<Plate, "id" | "name"> & {
   readonly setup: Pick<
@@ -181,15 +184,16 @@ export function holesToSearch(
   )
 }
 
-/** Whether a plate has a screw, or something nobody identified, on a hole already. */
+/** Whether a screw, or something nobody identified, is in use on a hole already. */
 export const hasScrewAt = (
   fixtures: readonly FixtureInstance[],
   hole: readonly number[]
 ) =>
   fixtures.some(
-    ({ definition, position }) =>
+    ({ enabled, definition, position }) =>
+      enabled &&
       definition.kind === "other" &&
-      Math.hypot(position[0] - hole[0], position[1] - hole[1]) < SCREW_HEAD / 2
+      between(position, hole) < SCREW_HEAD / 2
   )
 
 /** A screw the photo shows in a hole: exactly on it, but nobody has checked it is there. */
@@ -198,28 +202,34 @@ export const photoScrew = (hole: Vec2, name: string): FixtureInstance => ({
   fromPhoto: true,
 })
 
-/** The heads a photo taken by hand shows, as obstacles of the screws' own holes. */
+/**
+ * The heads a photo taken by hand shows and the holes it does not show whole, as obstacles of the
+ * screws' own holes. A head is also found as something unidentified: the nearest one centred on
+ * it and no wider than it is left out. Anything else by a screw stays, even found twice.
+ */
 export function screwObstacles(
   holes: readonly BedHole[],
   obstacles: readonly BedObstacle[]
 ): BedObstacle[] {
-  const heads = holes
-    .filter(({ head }) => head)
-    .map(({ at }): BedObstacle => {
+  const others = new Set(obstacles)
+  const screws = holes
+    .filter(({ head, hidden }) => head || hidden)
+    .map(({ at, head }): BedObstacle => {
       const area = headArea(at)
       const surface = SCREW_HEAD * SCREW_HEAD
-      return { area, stand: area, surface, confidence: 1, hole: at }
+      const screw = { area, stand: area, surface, hole: at }
+      if (!head) return { ...screw, confidence: 0, hidden: true }
+      const [same] = [...others]
+        .filter(
+          ({ area: { centre, length, width } }) =>
+            Math.max(length, width) <= SEEN_HEAD &&
+            between(centre, at) <= SCREW_HEAD / 2
+        )
+        .sort((a, b) => between(a.area.centre, at) - between(b.area.centre, at))
+      others.delete(same)
+      return { ...screw, confidence: 1 }
     })
-  // The head itself, found again as something unidentified: no wider than one, and by its hole.
-  const isHead = ({ area, stand }: BedObstacle) =>
-    Math.max(area.length, area.width) <= SEEN_HEAD &&
-    heads.some(
-      ({ area: { centre } }) =>
-        Math.hypot(area.centre[0] - centre[0], area.centre[1] - centre[1]) <
-          SEEN_HEAD &&
-        gapBetween([centre], turnedCorners(stand)) <= SCREW_SHANK_RADIUS
-    )
-  return [...obstacles.filter((obstacle) => !isHead(obstacle)), ...heads]
+  return [...others, ...screws]
 }
 
 /**

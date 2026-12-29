@@ -86,12 +86,19 @@ function showsHead(view: HeadView, [x, y]: Vec2) {
   return false
 }
 
+/** Whether a head standing in a hole would be wholly in one of the photos, however high it is. */
+function wouldShow(views: readonly HeadView[], hole: Vec2) {
+  for (let z = 0; z <= HIGHEST; z++)
+    if (!views.some((view) => headAt(view, hole, z) !== null)) return false
+  return true
+}
+
 /** One of the bed's holes, and what the photos show there. */
 export type BedHole = {
   readonly at: Vec2
   /** Whether a photo shows what looks like a screw's head over it. */
   readonly head: boolean
-  /** Whether nothing is told of it: no photo shows it, or something is seen in front of it. */
+  /** Whether nothing is told of it: no photo shows it whole, or something is seen in front of it. */
   readonly hidden: boolean
 }
 
@@ -107,7 +114,7 @@ export const bedHoles = (
 ): BedHole[] =>
   holes.map((at) => {
     const head = views.some((view) => showsHead(view, at))
-    return { at, head, hidden: !head && covered(at) }
+    return { at, head, hidden: !head && (covered(at) || !wouldShow(views, at)) }
   })
 
 /** The machine's camera's photos, to look for heads in. */

@@ -77,6 +77,9 @@ const LEAST_NOTCH = 5
 /** How much wider, in mm, that cut-out is than the other piece: the two do not touch. */
 const NOTCH_GAP = 1
 
+/** The share of an opening each photo of it must show the bed in, for the opening to be sure. */
+const AGREED = 0.9
+
 const isStock = ({ kind }: BedObject) => kind === "stock"
 
 /** Whether a group of cells fills enough of its rectangle (`OPENING_FILL`) to be cut out as one. */
@@ -213,8 +216,9 @@ export function photosApart(
  * mark on a piece looks the same, and a pocket whose floor is as bright as its top is not seen.
  *
  * `apart` is each photo on its own. Glare is where the camera sees a lamp mirrored, so it is
- * elsewhere on the bed in the next photo, while a cut-out stays: an opening goes on as far as
- * any photo showing most of the piece shows the bed. So does the place another piece takes.
+ * elsewhere on the bed in the next photo, while a cut-out stays: an opening goes on over it as
+ * far as a photo showing most of the piece is dark there and none shows the top. So does the
+ * place another piece takes. Glare as bright as the top stops it: too small is the safe side.
  */
 export function pieceOpenings(
   objects: readonly BedObject[],
@@ -255,21 +259,43 @@ export function pieceOpenings(
         Math.min(row, grid.rows - 1 - row) < margin
       )
     }
-    const telling = apart.filter((view) => {
+    const mosaicTop = (index: number) =>
+      mosaic.photo[index] >= 0 && !darker[index] && levels[index] >= LIT_BED
+    const telling = apart.flatMap((view) => {
       const seen = cells.filter((index) => view.mosaic.photo[index] >= 0)
       const bright = seen.filter((index) => view.levels[index] >= LIT_BED)
-      return (
+      const tells =
         seen.length >= cells.length * MOST &&
         bright.length >= seen.length * MOST
-      )
+      if (!tells) return []
+      const below = darkerRegions(cells, view)
+      return [
+        {
+          shows: (index: number) => view.mosaic.photo[index] >= 0,
+          dark: (index: number) =>
+            view.mosaic.photo[index] >= 0 && view.levels[index] < LIT_BED,
+          bed: (index: number) => below[index] && view.levels[index] < LIT_BED,
+          top: (index: number) =>
+            !below[index] && view.levels[index] >= LIT_BED,
+        },
+      ]
     })
+    /** Where the mosaic or a photo shows the top, but for lines too thin to be a part of it. */
+    const clearTop = new Uint8Array(indexes.length)
+    for (const isTop of [mosaicTop, ...telling.map((view) => view.top)]) {
+      const shown = Uint8Array.from(indexes, (index) => (isTop(index) ? 1 : 0))
+      opened(shown, grid, OPENING_SPECK / cell).forEach((on, at) => {
+        if (on) clearTop[at] = 1
+      })
+    }
     const kinds = Uint8Array.from(indexes, (index, at) => {
       const others = owner[index] >= 0 && owner[index] !== piece
       if (others || clamped[index] || mosaic.photo[index] < 0) return HIDDEN
-      const seen = telling.some(
-        (view) => view.mosaic.photo[index] >= 0 && view.levels[index] < LIT_BED
-      )
-      return mask[at] || seen ? BARE : 0
+      if (mask[at]) return BARE
+      // Only glare is cleared, never what looks like the top: from another place, a photo sees
+      // the bed where this one sees a raised edge.
+      const cleared = telling.some(({ dark }) => dark(index)) && !clearTop[at]
+      return cleared ? BARE : 0
     })
     const grown = (box: CellBox) =>
       grownOver(kinds, grid, box, LEAST_NOTCH / cell)
@@ -295,9 +321,13 @@ export function pieceOpenings(
     const isSure = (box: CellBox) => {
       const inBox = cellsIn(box, grid.columns)
       const showing = telling.filter((view) =>
-        inBox.every((at) => view.mosaic.photo[indexes[at]] >= 0)
+        inBox.every((at) => view.shows(indexes[at]))
       )
-      if (showing.length < 2) return false
+      const agree = showing.every((view) => {
+        const bed = inBox.filter((at) => view.bed(indexes[at]))
+        return bed.length >= inBox.length * AGREED
+      })
+      if (showing.length < 2 || !agree) return false
       const around: CellBox = {
         left: Math.max(0, box.left - margin),
         right: Math.min(grid.columns - 1, box.right + margin),
@@ -306,7 +336,14 @@ export function pieceOpenings(
       }
       const near = cellsIn(around, grid.columns)
       const hidden = near.filter((at) => kinds[at] === HIDDEN).length
-      return !near.some((at) => glare[at]) && hidden * cell < LEAST_NOTCH
+      const disputed = near.filter(
+        (at) => kinds[at] === 0 && telling.some(({ bed }) => bed(indexes[at]))
+      ).length
+      return (
+        !near.some((at) => glare[at]) &&
+        hidden * cell < LEAST_NOTCH &&
+        disputed * cell < LEAST_NOTCH
+      )
     }
     // Regions stop where two photos meet: an opening both show is one.
     const joined = closed(mask, grid, SEAM / cell)
@@ -411,7 +448,7 @@ export function flatStrips(
 export type BedCutout = {
   readonly key: string
   readonly cutout: StockCutout
-  /** Whether a side of it is to be checked: glare, or something hiding it. */
+  /** Whether the photos are not enough to be sure of its sides. */
   readonly doubtful?: boolean
 }
 
@@ -430,6 +467,13 @@ export type BedPiece = {
   /** Its openings, then where another piece takes its place: through-cutouts of its stock. */
   readonly cutouts: readonly BedCutout[]
 }
+
+/** The key of the cut-out a piece makes in the ones it lies in the place of. */
+const pieceKey = (index: number) => `piece-${index}`
+
+/** The cut-outs only a doubtful piece is the reason for: taken alone, they would remove material. */
+export const doubtfulPieceCutouts = (pieces: readonly BedPiece[]): string[] =>
+  pieces.flatMap(({ doubtful }, index) => (doubtful ? [pieceKey(index)] : []))
 
 type Box = { readonly min: PlanePoint; readonly max: PlanePoint }
 
@@ -551,14 +595,17 @@ export function bedPieces(
       // The bed seen beside that piece is missing from this one too.
       const beside = own.find((opening) => opening.beside === at)
       const wide = beside ? around(cut, seenBox(beside)) : cut
-      return [{ key: `piece-${at}`, cut: overlap(box, wide), doubtful: true }]
+      return [{ key: pieceKey(at), cut: overlap(box, wide), doubtful: true }]
     })
     const taking = new Set(taken.map(({ key }) => key))
     const cutouts = [
       ...own.flatMap((opening, at) => {
-        if (taking.has(`piece-${opening.beside}`)) return []
+        const { beside } = opening
+        // Whether the two pieces' rectangles meet depends on their thickness: the key does not.
+        const key = beside === undefined ? `opening-${at}` : pieceKey(beside)
+        if (taking.has(key)) return []
         const cut = overlap(box, seenBox(opening))
-        return [{ key: `opening-${at}`, cut, doubtful: !!opening.doubtful }]
+        return [{ key, cut, doubtful: !!opening.doubtful }]
       }),
       ...taken,
     ].flatMap(({ key, cut, doubtful }): BedCutout[] => {

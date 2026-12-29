@@ -28,7 +28,12 @@ import {
   useWorkspaceStore,
 } from "@/app/workspace/workspace-context"
 import type { BedHole } from "@/domain/fixtures/bed-heads"
-import { bedClamps, bedPieces, endForEnd } from "@/domain/fixtures/bed-pieces"
+import {
+  bedClamps,
+  bedPieces,
+  doubtfulPieceCutouts,
+  endForEnd,
+} from "@/domain/fixtures/bed-pieces"
 import type { BedPiece } from "@/domain/fixtures/bed-pieces"
 import type { PlanePoint } from "@/domain/fixtures/bed-photo"
 import {
@@ -185,7 +190,7 @@ function PieceChoices({
           width: null,
           depth: null,
           thickness: NaN,
-          filled: [],
+          filled: doubtfulPieceCutouts(seen),
         })),
         clamps: clamps.map((): ClampChoice => ({ taken: true, turned: false })),
         // One the photo does not show may well be empty: the user has to look.
@@ -235,6 +240,9 @@ function PieceChoices({
             value.screws[index]
               ? [photoScrew(hole.at, t("bedPieces.screwName"))]
               : []
+          ),
+          onBed: plates.flatMap(({ example, setup }) =>
+            !example && setup.deviceId === found.deviceId ? setup.fixtures : []
           ),
           found: new Set(clamps.map(({ fixture }) => fixture.definition.id)),
         },

@@ -145,6 +145,34 @@ describe("bedHoles", () => {
     expect(empty.hidden).toBe(true)
     expect(head.hidden).toBe(false)
   })
+
+  test("a hole whose head would be partly out of the photo is hidden, unless another photo shows it whole", () => {
+    const [left] = bedHoles([headView(emptyPhoto)], [[2, 50]])
+    const [right] = bedHoles([headView(emptyPhoto)], [[92, 50]])
+    const shifted: HeadView = {
+      photo: emptyPhoto,
+      pixelOf: ([x, y]) => [(x - 40) * 4, y * 4],
+    }
+    const [shown] = bedHoles([headView(emptyPhoto), shifted], [[92, 50]])
+
+    expect(left).toMatchObject({ head: false, hidden: true })
+    expect(right.hidden).toBe(true)
+    expect(shown.hidden).toBe(false)
+  })
+
+  test("finds a head standing a little off its hole", () => {
+    const photo = makePhoto((disc) => disc(54, 54, 4.25, 170))
+    const view: HeadView = {
+      photo,
+      pixelOf: ([x, y]) => [x * 4, y * 4],
+    }
+    const [near] = bedHoles([view], [[50, 50]])
+    const farPhoto = makePhoto((disc) => disc(58, 58, 4.25, 170))
+    const [far] = bedHoles([{ ...view, photo: farPhoto }], [[50, 50]])
+
+    expect(near.head).toBe(true)
+    expect(far.head).toBe(false)
+  })
 })
 
 describe("photographedHoles", () => {
@@ -160,8 +188,8 @@ describe("photographedHoles", () => {
     const area = { min: [0, 50], max: [140, 150] } as const
     const mosaic = bedMosaic(camera, [photo], area, 1)
     const view: BedView = { mosaic, area, cell: 1 }
-    const cell = mosaic.photo.findIndex((shown) => shown >= 0)
-    if (cell < 0) throw new Error("The photo must show a bed cell")
+    const cell = 50 * mosaic.columns + 60
+    expect(mosaic.photo[cell]).toBe(0)
     const column = cell % mosaic.columns
     const row = Math.floor(cell / mosaic.columns)
     const hole: Vec2 = [area.min[0] + (column + 0.5), area.max[1] - (row + 0.5)]
@@ -274,6 +302,12 @@ describe("photoScrew and hasScrewAt", () => {
     expect(hasScrewAt([screw], [20, 10])).toBe(false)
     expect(hasScrewAt([clampAt(10, 10)], [10, 10])).toBe(false)
   })
+
+  test("a screw turned off leaves its hole free", () => {
+    const screw = { ...photoScrew([10, 10], "Screw"), enabled: false }
+
+    expect(hasScrewAt([screw], [10, 10])).toBe(false)
+  })
 })
 
 describe("screwObstacles", () => {
@@ -308,5 +342,57 @@ describe("screwObstacles", () => {
     expect(replaced).toContain(far)
     expect(replaced.find((obstacle) => obstacle.hole)?.hole).toEqual([50, 50])
     expect(withoutHead).toEqual([far])
+  })
+
+  test("keeps something else beside a screw", () => {
+    const beside: BedObstacle = {
+      area: { centre: [62.5, 50], length: 9, width: 9, angle: 0 },
+      stand: { centre: [57, 50], length: 21, width: 21, angle: 0 },
+      surface: 81,
+      confidence: 0.8,
+    }
+    const holes = [{ at: [50, 50] as Vec2, head: true, hidden: false }]
+
+    const result = screwObstacles(holes, [beside])
+
+    expect(result).toContain(beside)
+    expect(result.find((obstacle) => obstacle.hole)?.hole).toEqual([50, 50])
+  })
+
+  test("takes one thing at most for a head", () => {
+    const first: BedObstacle = {
+      area: { centre: [51, 50], length: 9, width: 9, angle: 0 },
+      stand: { centre: [51, 50], length: 9, width: 9, angle: 0 },
+      surface: 81,
+      confidence: 0.8,
+    }
+    const second: BedObstacle = {
+      ...first,
+      area: { ...first.area, centre: [53, 50] },
+      stand: { ...first.stand, centre: [53, 50] },
+    }
+    const holes = [{ at: [50, 50] as Vec2, head: true, hidden: false }]
+
+    const result = screwObstacles(holes, [first, second])
+
+    expect(result).toHaveLength(2)
+    expect(result).toContain(second)
+    expect(result).not.toContain(first)
+  })
+
+  test("a hole the photo does not show whole is listed as such", () => {
+    const hidden = screwObstacles(
+      [{ at: [50, 50] as Vec2, head: false, hidden: true }],
+      []
+    )
+    const seen = screwObstacles(
+      [{ at: [50, 50] as Vec2, head: true, hidden: false }],
+      []
+    )
+
+    expect(hidden).toHaveLength(1)
+    expect(hidden[0]).toMatchObject({ hole: [50, 50], hidden: true })
+    expect(seen).toHaveLength(1)
+    expect(seen[0].hidden).toBeUndefined()
   })
 })

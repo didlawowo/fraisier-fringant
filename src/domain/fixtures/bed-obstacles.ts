@@ -37,6 +37,8 @@ export type BedObstacle = {
   readonly confidence: number
   /** The bed's hole it is the head of a screw in, when it is one (`screwObstacles`). */
   readonly hole?: Vec2
+  /** Whether the photo does not show that hole whole: there may be a screw in it, or none. */
+  readonly hidden?: boolean
 }
 
 /** What the project has on the bed: its outline seen from above, between two heights. */

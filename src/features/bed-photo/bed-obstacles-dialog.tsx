@@ -58,7 +58,8 @@ export function BedObstaclesDialog({
   const [choices, setChoices] = useState<readonly Choice[]>(() =>
     obstacles.map((obstacle) => ({
       obstacle,
-      taken: !isStockSized(obstacle) && !onStock(obstacle),
+      // As on the machine's photo, a hole not seen may well be empty: the user has to look.
+      taken: !obstacle.hidden && !isStockSized(obstacle) && !onStock(obstacle),
       byHand: false,
     }))
   )
@@ -96,6 +97,7 @@ export function BedObstaclesDialog({
   const remark = ({ obstacle, byHand }: Choice) => {
     if (byHand) return t("bedObstacles.added")
     if (isStockSized(obstacle)) return t("bedObstacles.stock")
+    if (obstacle.hidden) return t("bedObstacles.screwHidden")
     if (onStock(obstacle)) return t("bedObstacles.onStock")
     if (obstacle.hole) return t("bedObstacles.screwSeen")
     return obstacle.confidence < DOUBTFUL

@@ -303,4 +303,71 @@ describe("stock from the photo", () => {
       error: "The cut-outs must leave some material.",
     })
   })
+
+  test("a new plate gets a screw once, whichever plate of the bed has it", () => {
+    const result = photoCommands(
+      createPlateSetup({
+        stock: null,
+        stockSource: "unspecified",
+        fixtures: [screwFixture([5, 5], "Known")],
+      }),
+      {
+        added: [takenPiece()],
+        moved: [],
+        clamps: [],
+        found: new Set<string>(),
+        onBed: [screwFixture([15, 5], "On another plate")],
+        screws: [
+          photoScrew([5, 5], "Screw"),
+          photoScrew([15, 5], "Screw"),
+          photoScrew([50, 5], "Screw"),
+        ],
+      },
+      "From the photo"
+    )
+    if (!result.ok) throw new Error(result.error)
+    const command = result.value.find(({ type }) => type === "plates.add")
+    if (command?.type !== "plates.add") throw new Error("No plate was added")
+    const fixtures = command.plates[0].setup.fixtures.filter(
+      ({ definition }) => definition.kind === "other"
+    )
+
+    expect(fixtures.map(({ position }) => position)).toEqual([
+      [5, 5, 0],
+      [50, 5, 0],
+    ])
+  })
+
+  test("a screw turned off does not keep the photo's out", () => {
+    const result = photoCommands(
+      createPlateSetup({
+        stock: null,
+        stockSource: "unspecified",
+        fixtures: [{ ...screwFixture([5, 5], "Off"), enabled: false }],
+      }),
+      {
+        added: [takenPiece()],
+        moved: [],
+        clamps: [],
+        found: new Set<string>(),
+        screws: [photoScrew([5, 5], "Screw")],
+      },
+      "From the photo"
+    )
+    if (!result.ok) throw new Error(result.error)
+    const command = result.value.find(({ type }) => type === "plates.add")
+    if (command?.type !== "plates.add") throw new Error("No plate was added")
+    const fixtures = command.plates[0].setup.fixtures
+
+    expect(
+      fixtures.some(
+        (fixture) =>
+          fixture.definition.kind === "other" &&
+          fixture.enabled &&
+          fixture.position[0] === 5 &&
+          fixture.position[1] === 5 &&
+          fixture.position[2] === 0
+      )
+    ).toBe(true)
+  })
 })

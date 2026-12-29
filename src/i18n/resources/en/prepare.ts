@@ -144,7 +144,7 @@ export const enPrepare = {
     doubtful:
       "Narrow and without visible thickness: it may be a reflection. Check the machine before taking it.",
     doubtfulCutout:
-      "To check: a reflection or something in front hides part of its edges.",
+      "To check: the photos are not enough to be sure of its edges.",
     screws: "Screws",
     screw: "{{letter}} · Screw",
     screwName: "Screw",
@@ -192,6 +192,7 @@ export const enPrepare = {
     screw: "Screw {{letter}}",
     screwName: "Screw",
     screwSeen: "Something light shows in this hole of the bed: check it.",
+    screwHidden: "The photo does not show this hole: check it on the machine.",
     onStock:
       "In a hole under something as wide as a piece: add that stock to the project first, then search again.",
     none: "Nothing found on the bare part of the bed.",
