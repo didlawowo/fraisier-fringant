@@ -8,6 +8,9 @@ export const enShell = {
     panel: "Panel",
     running: "(running)",
   },
+  machineMenu: "Machine menu",
+  advanced: "Advanced",
+  program: "G-code and console",
   panel: {
     region: "Machine panel, 480 × 320",
     follow: "Follow",

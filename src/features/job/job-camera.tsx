@@ -1,4 +1,3 @@
-import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Camera, Minus, ZoomIn, ZoomOut } from "lucide-react"
 import { cn } from "cn"
@@ -12,16 +11,7 @@ import {
 import { SimulatedCamera } from "@/features/viewer/simulated-camera"
 import { useMachineSnapshot } from "@/platform/machine"
 import type { JobSubject } from "./job-view"
-
-/** A choice kept across launches, like the panel layouts. */
-function useStoredFlag(key: string) {
-  const [value, setValue] = useState(() => localStorage.getItem(key) === "true")
-  const setStored = (next: boolean) => {
-    localStorage.setItem(key, String(next))
-    setValue(next)
-  }
-  return [value, setStored] as const
-}
+import { useStoredFlag } from "./use-stored-flag"
 
 /**
  * The machine camera at the top right of the Job tab's 3D view, while a machine with a camera is

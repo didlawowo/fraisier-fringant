@@ -35,6 +35,18 @@ export function machineStateText(shown: string, t: DeviceT): string {
 }
 
 /**
+ * The state for the workspace header, without trusting telemetry that is missing or too old.
+ * Unknown firmware states stay visible rather than being replaced by a guessed state.
+ */
+export function machineStateForHeader(
+  snapshot: Pick<MachineSnapshot, "connection" | "telemetry">,
+  now: number
+): string {
+  const telemetry = isFresh(snapshot.telemetry, now) ? snapshot.telemetry : null
+  return machineState(snapshot, telemetry)
+}
+
+/**
  * Why a command is unavailable: availability decides; the schema catches out-of-range input
  * before it is sent, and the machine's limits what it would refuse. Null when it may run.
  */

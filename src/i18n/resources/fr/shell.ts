@@ -10,6 +10,9 @@ export const frShell: UiResources["shell"] = {
     panel: "Panneau",
     running: "(en cours)",
   },
+  machineMenu: "Menu Machine",
+  advanced: "Avancé",
+  program: "G-code et console",
   panel: {
     region: "Panneau machine, 480 × 320",
     follow: "Suivi",
