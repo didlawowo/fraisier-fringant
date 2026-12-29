@@ -360,6 +360,79 @@ export const frMessages: UiResources["messages"] = {
   connectionLostTheJobMayStillBeRunningOn:
     "Connexion perdue. Le travail est peut-être encore en cours sur la machine ; vérifiez-la avant de vous reconnecter.",
   consoleCommand: "Commande de console",
+  contour: "Contour",
+  contourFixtureName: "Fixation ou contour : {{p0}}.",
+  contourHitsClamp: "L’outil passe trop près d’une bride.",
+  contourHitsClampForOperation: "{{p0}}: L’outil passe trop près d’une bride.",
+  contourHitsClampNamed:
+    "{{p0}}: L’outil passe trop près d’une bride. Fixation ou contour : {{p1}}.",
+  contourHitsObstacle: "L’outil passe trop près d’un obstacle.",
+  contourHitsObstacleForOperation:
+    "{{p0}}: L’outil passe trop près d’un obstacle.",
+  contourHitsObstacleNamed:
+    "{{p0}}: L’outil passe trop près d’un obstacle. Fixation ou contour : {{p1}}.",
+  contourHitsScrew: "L’outil passe trop près d’une vis.",
+  contourHitsScrewForOperation: "{{p0}}: L’outil passe trop près d’une vis.",
+  contourHitsScrewNamed:
+    "{{p0}}: L’outil passe trop près d’une vis. Fixation ou contour : {{p1}}.",
+  contourHolderHits: "Le porte-outil ne dégage pas la matière ou la fixation.",
+  contourHolderHitsForOperation:
+    "{{p0}}: Le porte-outil ne dégage pas la matière ou la fixation.",
+  contourHolderHitsNamed:
+    "{{p0}}: Le porte-outil ne dégage pas la matière ou la fixation. Fixation ou contour : {{p1}}.",
+  contourHolderUnknown: "Le dégagement du porte-outil n’a pas pu être vérifié.",
+  contourHolderUnknownForOperation:
+    "{{p0}}: Le dégagement du porte-outil n’a pas pu être vérifié.",
+  contourInnerCornerTooSmall:
+    "Le rayon du coin intérieur est trop petit pour l’outil.",
+  contourInnerCornerTooSmallForOperation:
+    "{{p0}}: Le rayon du coin intérieur est trop petit pour l’outil.",
+  contourInvalidDimensions: "Dimensions du contour invalides.",
+  contourInvalidDimensionsForOperation:
+    "{{p0}}: Dimensions du contour invalides.",
+  contourInvalidInput: "Les données de sécurité du contour sont invalides.",
+  contourInvalidInputForOperation:
+    "{{p0}}: Les données de sécurité du contour sont invalides.",
+  contourLimitExceeded: "Le contour dépasse les limites de planification.",
+  contourLimitExceededForOperation:
+    "{{p0}}: Le contour dépasse les limites de planification.",
+  contourLoosePart: "La pièce découpée risque de se détacher.",
+  contourLoosePartForOperation:
+    "{{p0}}: La pièce découpée risque de se détacher.",
+  contourNoDiameter: "Le diamètre de coupe de l’outil du contour est inconnu.",
+  contourNoDiameterForOperation:
+    "{{p0}}: Le diamètre de coupe de l’outil du contour est inconnu.",
+  contourNoStock:
+    "La découpe de contour nécessite de la matière sur la plaque.",
+  contourNoStockForOperation:
+    "{{p0}}: La découpe de contour nécessite de la matière sur la plaque.",
+  contourNoTool: "Affectez un outil de coupe au contour.",
+  contourNoToolForOperation: "{{p0}}: Affectez un outil de coupe au contour.",
+  contourOutsideStock: "Le contour sort de la matière.",
+  contourOutsideStockForOperation: "{{p0}}: Le contour sort de la matière.",
+  contourOverCutout: "Le contour traverse une découpe débouchante.",
+  contourOverCutoutForOperation:
+    "{{p0}}: Le contour traverse une découpe débouchante.",
+  contourStockNotHeld: "Aucune bride ne maintient l’extérieur de la matière.",
+  contourStockNotHeldForOperation:
+    "{{p0}}: Aucune bride ne maintient l’extérieur de la matière.",
+  contourTabTooHigh: "Une attache dépasse l’épaisseur de la matière.",
+  contourTabTooHighForOperation:
+    "{{p0}}: Une attache dépasse l’épaisseur de la matière.",
+  contourTabsOverlap: "Les attaches et leurs rampes se chevauchent.",
+  contourTabsOverlapForOperation:
+    "{{p0}}: Les attaches et leurs rampes se chevauchent.",
+  contourToolTooLarge: "L’outil est trop grand pour le contour.",
+  contourToolTooLargeForOperation:
+    "{{p0}}: L’outil est trop grand pour le contour.",
+  contourTouchesOtherCut: "Le contour touche un autre contour.",
+  contourTouchesOtherCutForOperation:
+    "{{p0}}: Le contour touche un autre contour.",
+  contourTouchesOtherCutNamed:
+    "{{p0}}: Le contour touche un autre contour. Fixation ou contour : {{p1}}.",
+  contourUnsafeZ: "La hauteur de sécurité du contour est insuffisante.",
+  contourUnsafeZForOperation:
+    "{{p0}}: La hauteur de sécurité du contour est insuffisante.",
   convertTheArcCentres: "Convertir les centres d’arc",
   convertingThisStepFileTookTooLong:
     "La conversion de ce fichier STEP a pris trop de temps.",
