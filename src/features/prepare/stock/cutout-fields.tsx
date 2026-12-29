@@ -11,6 +11,7 @@ import {
   FieldSet,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { defaultCutout } from "@/domain/stock/cutout-handles"
 import { STOCK_CUTOUT_LIMIT, StockSchema } from "@/domain/stock/stock"
 import type { Stock, StockCutout } from "@/domain/stock/stock"
 
@@ -21,17 +22,26 @@ const FIELDS = [
   { key: "depth", label: "stock.depth" },
 ] as const
 
+const fieldValue = (value: number) => (Number.isNaN(value) ? "" : value)
+
 /** One draft cut, committed only when the entire stock remains valid. */
 function CutoutForm({
   cut,
   disabled,
+  selected,
+  dragged,
+  onSelect,
   onSave,
   onRemove,
 }: {
   cut: StockCutout
   disabled?: boolean
+  selected?: boolean
+  /** The cut as it is being dragged in the 3D view, shown until it is released. */
+  dragged?: StockCutout
+  onSelect?: () => void
   onSave: (cut: StockCutout) => string | null
-  onRemove?: () => void
+  onRemove: () => void
 }) {
   const { t } = useTranslation("prepare")
   const id = useId()
@@ -42,7 +52,14 @@ function CutoutForm({
   })
   return (
     <form
-      className="flex flex-col gap-2"
+      className={
+        selected
+          ? "flex flex-col gap-2 rounded-md bg-muted/40 p-2"
+          : "flex flex-col gap-2"
+      }
+      data-selected={selected || undefined}
+      onFocusCapture={onSelect}
+      onPointerDown={onSelect}
       onSubmit={(event) => {
         event.preventDefault()
         void form.handleSubmit()
@@ -64,9 +81,7 @@ function CutoutForm({
                   className="font-numeric"
                   disabled={disabled}
                   aria-invalid={!!error}
-                  value={
-                    Number.isNaN(field.state.value) ? "" : field.state.value
-                  }
+                  value={fieldValue(dragged?.[key] ?? field.state.value)}
                   onBlur={field.handleBlur}
                   onChange={(event) =>
                     field.handleChange(event.currentTarget.valueAsNumber)
@@ -80,18 +95,16 @@ function CutoutForm({
       {error && <FieldError>{error}</FieldError>}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" variant="outline" disabled={disabled}>
-          {t(onRemove ? "stock.saveCutout" : "stock.addCutout")}
+          {t("stock.saveCutout")}
         </Button>
-        {onRemove && (
-          <Button
-            type="button"
-            variant="ghost"
-            disabled={disabled}
-            onClick={onRemove}
-          >
-            {t("stock.removeCutout")}
-          </Button>
-        )}
+        <Button
+          type="button"
+          variant="ghost"
+          disabled={disabled}
+          onClick={onRemove}
+        >
+          {t("stock.removeCutout")}
+        </Button>
       </div>
     </form>
   )
@@ -102,15 +115,23 @@ export function CutoutFields({
   stock,
   disabled,
   onChange,
+  selectedIndex = null,
+  dragged = null,
+  onSelect,
 }: {
   stock: Stock
   disabled?: boolean
   onChange: (stock: Stock) => void
+  selectedIndex?: number | null
+  /** The selected cut while it is dragged in the 3D view. */
+  dragged?: StockCutout | null
+  onSelect?: (index: number | null) => void
 }) {
   const { t } = useTranslation("prepare")
   const cuts = stock.cutouts ?? []
-  const [adding, setAdding] = useState(false)
-  const cannotAdd = disabled || cuts.length >= STOCK_CUTOUT_LIMIT
+  const initialCutout = defaultCutout(stock)
+  const cannotAdd =
+    disabled || cuts.length >= STOCK_CUTOUT_LIMIT || !initialCutout
   const save = (cutouts: StockCutout[]) => {
     const next = { ...stock, cutouts: cutouts.length ? cutouts : undefined }
     const result = StockSchema.safeParse(next)
@@ -126,32 +147,32 @@ export function CutoutFields({
           key={`${index}:${JSON.stringify(cut)}`}
           cut={cut}
           disabled={disabled}
+          selected={selectedIndex === index}
+          dragged={(selectedIndex === index && dragged) || undefined}
+          onSelect={() => onSelect?.(index)}
           onSave={(value) =>
             save(cuts.map((item, i) => (i === index ? value : item)))
           }
-          onRemove={() => save(cuts.filter((_, i) => i !== index))}
-        />
-      ))}
-      {adding ? (
-        <CutoutForm
-          cut={{ x: 0, y: 0, width: stock.width / 2, depth: stock.depth / 2 }}
-          disabled={cannotAdd}
-          onSave={(value) => {
-            const error = save([...cuts, value])
-            if (!error) setAdding(false)
-            return error
+          onRemove={() => {
+            const error = save(cuts.filter((_, i) => i !== index))
+            if (error) return
+            if (selectedIndex === index) onSelect?.(null)
+            else if (selectedIndex !== null && selectedIndex > index)
+              onSelect?.(selectedIndex - 1)
           }}
         />
-      ) : (
-        <Button
-          type="button"
-          variant="outline"
-          disabled={cannotAdd}
-          onClick={() => setAdding(true)}
-        >
-          {t("stock.addCutout")}
-        </Button>
-      )}
+      ))}
+      <Button
+        type="button"
+        variant="outline"
+        disabled={cannotAdd}
+        onClick={() => {
+          if (initialCutout && !save([...cuts, initialCutout]))
+            onSelect?.(cuts.length)
+        }}
+      >
+        {t("stock.addCutout")}
+      </Button>
     </FieldSet>
   )
 }

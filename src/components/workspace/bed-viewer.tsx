@@ -148,6 +148,10 @@ export function BedViewer({
     // The scene calls through the ref, so it always reaches the latest handlers.
     const arrangeEvents: ArrangeEvents | undefined = arrange.current && {
       select: (plateId, item) => arrange.current?.select(plateId, item),
+      selectCutout: (selection) => arrange.current?.selectCutout(selection),
+      cutoutDrag: (drag) => arrange.current?.cutoutDrag(drag),
+      changeCutout: (plateId, index, cut) =>
+        arrange.current?.changeCutout(plateId, index, cut) ?? false,
       move: (plateId, item, delta) =>
         arrange.current?.move(plateId, item, delta) ?? false,
       menu: (request) => arrange.current?.menu(request),

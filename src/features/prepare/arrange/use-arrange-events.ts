@@ -9,6 +9,7 @@ import type {
   ArrangePick,
 } from "@/components/workspace/bed-viewer"
 import type { Plate } from "@/domain/plate/plate"
+import { StockSchema } from "@/domain/stock/stock"
 import { setupItem } from "@/domain/plate/setup-items"
 import type { SetupItem, SetupItemRef } from "@/domain/plate/setup-items"
 import type { PrepareSearch } from "@/routes/_workspace/prepare"
@@ -23,8 +24,10 @@ import {
 import { useSuppressParts } from "../suppress-parts"
 import {
   currentPicking,
+  cutoutDragAtom,
   dragAtom,
   isArrangeSelection,
+  selectCutout as selectCutoutState,
   selectSetupItem,
   setMoving,
   setPicking,
@@ -128,6 +131,34 @@ export function useArrangeEvents(handlers: {
   const selection = usePrepareSelection()
   return {
     select,
+    selectCutout: (next) => {
+      clearSectionSelection()
+      selection.showPlateSetup(next.plateId, "stock")
+      selectCutoutState(next)
+    },
+    cutoutDrag: (drag) => cutoutDragAtom.set(() => drag),
+    changeCutout: (plateId, index, cut) => {
+      const plate = workspace.state.plates.find(({ id }) => id === plateId)
+      const stock = plate?.setup.stock
+      const cuts = stock?.cutouts
+      if (!stock || !cuts?.[index]) return false
+      const cutouts = cuts.map((item, i) => (i === index ? cut : item))
+      const parsed = StockSchema.safeParse({ ...stock, cutouts })
+      if (!parsed.success) {
+        toast.error(parsed.error.issues[0].message)
+        return false
+      }
+      const result = workspace.dispatch({
+        type: "plate.setup",
+        plateId,
+        patch: {
+          stock: parsed.data,
+          stockSource: "assigned",
+        },
+      })
+      if (!result.ok) toast.error(result.error)
+      return result.ok
+    },
     move: (plateId, item, delta) => {
       const result = workspace.dispatch({
         type: "plate.moveItem",

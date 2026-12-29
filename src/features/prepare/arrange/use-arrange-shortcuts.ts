@@ -2,6 +2,7 @@ import { useEffect } from "react"
 import { useWorkspaceStore } from "@/app/workspace/workspace-context"
 import { keyForViewer } from "@/components/workspace/viewer/setup-arranger"
 import {
+  selectCutout,
   selectSetupItem,
   setMoveAxes,
   setMoving,
@@ -26,6 +27,7 @@ export function useArrangeShortcuts(target: ArrangeTarget | null) {
       switch (key) {
         case "escape":
           if (state.picking) setPicking(null)
+          else if (state.cutout) selectCutout(null)
           else if (moving) setMoving(false)
           else if (state.selection) selectSetupItem(null)
           else return false

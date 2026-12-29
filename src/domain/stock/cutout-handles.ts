@@ -1,4 +1,5 @@
 import { toMicrometre } from "../primitives"
+import { stockFootprint } from "./footprint"
 import type { StockOutline, StockRectangle } from "./footprint"
 import type { StockCutout } from "./stock"
 
@@ -167,5 +168,23 @@ export function moveCutout(
     ...moved,
     width: toMicrometre(cut.width),
     depth: toMicrometre(cut.depth),
+  }
+}
+
+/** A small rectangle centred in the largest visible rectangle of solid material. */
+export function defaultCutout(stock: StockOutline): StockCutout | null {
+  let largest: StockRectangle | null = null
+  for (const cell of stockFootprint(stock)) {
+    if (!largest || cell.width * cell.depth > largest.width * largest.depth)
+      largest = cell
+  }
+  if (!largest) return null
+  const width = largest.width / 2
+  const depth = largest.depth / 2
+  return {
+    x: toMicrometre(largest.x + (largest.width - width) / 2),
+    y: toMicrometre(largest.y + (largest.depth - depth) / 2),
+    width: toMicrometre(width),
+    depth: toMicrometre(depth),
   }
 }
