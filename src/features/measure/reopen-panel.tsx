@@ -68,6 +68,7 @@ export function ReopenPanel({ children }: { children: ReactNode }) {
       <StageCard title={t("after.stopped")}>
         {measure.stop && <p>{stopText(measure.stop, t)}</p>}
         <p>{t("after.checkProbe")}</p>
+        {again}
         {close}
       </StageCard>
     )

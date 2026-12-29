@@ -30,6 +30,7 @@ export const frMeasure: UiResources["measure"] = {
   launch: "Lancer la mesure",
   stop: "Arrêter la mesure",
   again: "Mesurer à nouveau",
+  outside: "Hors de cette mesure",
   minutes: "environ {{minutes}} min",
   noDuration: "durée inconnue",
   before: {
@@ -96,6 +97,8 @@ export const frMeasure: UiResources["measure"] = {
     moved: "Écart avec le projet",
     turn: "Rotation",
     top: "Dessus par rapport au plateau",
+    topMeasured: "Dessus par rapport au plateau, mesuré",
+    thicknessEntered: "Épaisseur, saisie et non mesurée",
     seeHeights: "Voir les hauteurs",
     heights: "Points touchés",
     slope: "Pente",
@@ -146,7 +149,7 @@ export const frMeasure: UiResources["measure"] = {
       "La pièce sera tournée de {{degrees}}° dans le projet. Les parcours d'usinage restent parallèles au plateau, soit jusqu'à {{shift}} mm d'écart aux coins.",
     skew: "Rotation pas connue : les dimensions peuvent être fausses de {{skew}} mm par degré de rotation.",
     thickness:
-      "L'épaisseur reste à {{thickness}} mm comme saisie : le dessus a été trouvé à {{gap}} mm de la hauteur qu'elle donne.",
+      "La sonde ne voit pas le dessous, elle ne mesure donc pas l'épaisseur : {{thickness}} mm est la valeur saisie, et le projet la garde. Le dessus a été trouvé à {{gap}} mm de la hauteur qu'elle donne.",
     unmeasured: "Pas mesurés",
     touchedOnce: "À vérifier avant d'usiner près de ces bords",
     touchedOnceWhy:

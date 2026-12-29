@@ -53,6 +53,8 @@ export type Measure = {
   /** When its first program was sent, and when it ended (epoch ms). */
   readonly startedAt: number | null
   readonly endedAt: number | null
+  /** When the last routine of its last finished program ended (epoch ms). */
+  readonly touchedAt?: number | null
   readonly applied: boolean
 }
 
@@ -83,6 +85,10 @@ export const openMeasure = () =>
 
 export const closeMeasure = () =>
   measureStore.setState((state) => (state?.status === "running" ? state : null))
+
+/** The plate of the one piece a measure is for; null when it is for all. */
+export const onlyPiece = ({ followUp }: Measure) =>
+  followUp?.kind === "target" ? followUp.target : null
 
 /** Changes the measure `id`; one replaced or closed since is left alone. */
 export function changeMeasure(
