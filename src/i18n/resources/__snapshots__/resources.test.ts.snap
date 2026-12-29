@@ -6672,7 +6672,7 @@ exports[`translation resources > the French resources match their recorded text 
     },
     "again": "Mesurer à nouveau",
     "before": {
-      "approval": "Un seul clic sur Mesurer le plateau les lance tous. Arrêter reste disponible du début à la fin. À la première alarme ou au premier contact imprévu, tout s'arrête et rien ne repart.",
+      "approval": "Un seul clic sur Lancer la mesure les lance tous. Arrêter reste disponible du début à la fin. À la première alarme ou au premier contact imprévu, tout s'arrête et rien ne repart.",
       "clampHolds": "Tient {{pieces}}",
       "clampHoldsNone": "Au-dessus d'aucune pièce du projet",
       "clamps": "Brides et vis",

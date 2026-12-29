@@ -19,7 +19,7 @@ export const frMeasure: UiResources["measure"] = {
     summary:
       "Programmes prévus : {{programs}}. Contacts : {{contacts}}. Durée : {{duration}}. Chaque programme est calculé d'après ce que le précédent a trouvé : il peut y en avoir un ou deux de plus ou de moins.",
     approval:
-      "Un seul clic sur Mesurer le plateau les lance tous. Arrêter reste disponible du début à la fin. À la première alarme ou au premier contact imprévu, tout s'arrête et rien ne repart.",
+      "Un seul clic sur Lancer la mesure les lance tous. Arrêter reste disponible du début à la fin. À la première alarme ou au premier contact imprévu, tout s'arrête et rien ne repart.",
     probe:
       "La machine demande d'abord la sonde 3D : vérifiez qu'elle est dans la broche, droite et branchée.",
     screws:
