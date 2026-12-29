@@ -41,7 +41,9 @@ import { PROJECT_LIMITS } from "./step-nc"
  * Version 15: a contour operation stores its machining parameters, not its NC.
  * Version 16: optional bed readings and interruption point.
  */
-export const PROJECT_SCHEMA_VERSION = 16
+export const PROJECT_SCHEMA_VERSION = 15
+// Keep files without readings readable by apps that only support the base format.
+export const MEASURED_PROJECT_SCHEMA_VERSION = 16
 
 /** The workspace fields a project stores exactly as the workspace holds them. */
 type WorkspaceData = Pick<
@@ -75,7 +77,8 @@ export type ProjectModel = z.infer<typeof ProjectModelSchema>
  * A saved project: the workspace's plates, libraries and selections, and the models its fixtures use.
  */
 export type ProjectDocument = WorkspaceData & {
-  readonly schemaVersion: typeof PROJECT_SCHEMA_VERSION
+  readonly schemaVersion:
+    typeof PROJECT_SCHEMA_VERSION | typeof MEASURED_PROJECT_SCHEMA_VERSION
   readonly name: WorkspaceState["project"]["name"]
   readonly models: readonly ProjectModel[]
   /** Absent in earlier projects, whose first plate identifies their device. */
@@ -281,7 +284,10 @@ function consistencyIssues(document: ProjectDocument): Issue[] {
  */
 export const ProjectDocumentSchema = z
   .strictObject({
-    schemaVersion: z.literal(PROJECT_SCHEMA_VERSION),
+    schemaVersion: z.literal([
+      PROJECT_SCHEMA_VERSION,
+      MEASURED_PROJECT_SCHEMA_VERSION,
+    ]),
     name: TextSchema,
     measure: MeasureRecordSchema.optional(),
     profile: ProjectProfileSchema.optional(),
@@ -310,6 +316,15 @@ export const ProjectDocumentSchema = z
     bedPhoto: ProjectBedPhotoSchema.optional(),
   })
   .superRefine((document, context) => {
+    if (
+      document.measure &&
+      document.schemaVersion !== MEASURED_PROJECT_SCHEMA_VERSION
+    )
+      context.addIssue({
+        code: "custom",
+        path: ["schemaVersion"],
+        message: "Bed readings require project format 16.",
+      })
     for (const found of consistencyIssues(document))
       context.addIssue({ code: "custom", ...found })
   }) satisfies z.ZodType<ProjectDocument>
@@ -335,12 +350,13 @@ export function projectDocument(
     versions,
     currentVersionId,
   } = state
+  const measure = recordOf(state.project.profile)
   return {
-    schemaVersion: PROJECT_SCHEMA_VERSION,
+    schemaVersion: measure
+      ? MEASURED_PROJECT_SCHEMA_VERSION
+      : PROJECT_SCHEMA_VERSION,
     name: state.project.name,
-    ...(recordOf(state.project.profile) && {
-      measure: recordOf(state.project.profile),
-    }),
+    ...(measure && { measure }),
     profile: state.project.profile,
     plates,
     selectedPlateId,
