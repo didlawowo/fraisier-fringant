@@ -5,7 +5,7 @@ import { fixtureModelMountPoints } from "./catalog"
 import { fixturePointOnBed } from "./definitions"
 import type { FixtureInstance } from "./definitions"
 
-/** How far past an end of its slot a clamp is pulled before it takes another screw. */
+/** How far from its screw a clamp's slot is pulled, past an end or sideways, before it takes another. */
 export const CHANGE_SCREW_DISTANCE = 15
 
 /**
@@ -79,9 +79,9 @@ function onSlot([start, end]: readonly [Vec2, Vec2], hole: Vec2): Vec2 {
 
 /**
  * Where a clamp pulled to `to` (X and Y) goes: as near as its screw lets it, which stays in the
- * middle of the slot's width, between its ends. Pulled well past an end, it takes the nearest of
- * the free holes instead. A clamp on no screw goes where it is pulled, and its height never
- * changes.
+ * middle of the slot's width, between its ends. Pulled well away from it, past an end or sideways,
+ * it takes the nearest of the free holes instead. A clamp on no screw goes where it is pulled, and
+ * its height never changes.
  */
 export function moveClamp(
   instance: FixtureInstance,
@@ -116,7 +116,8 @@ export function turnClamp(
   hole: Vec2
 ): Pick<FixtureInstance, "position" | "rotation"> {
   const { position, rotation } = instance
-  if (instance.locked || !Number.isFinite(angle)) return { position, rotation }
+  if (instance.locked || ![angle, ...hole].every(Number.isFinite))
+    return { position, rotation }
   const [x, y] = minus([position[0], position[1]], hole)
   const turn = ((angle - rotation[2]) * Math.PI) / 180
   const [cos, sin] = [Math.cos(turn), Math.sin(turn)]

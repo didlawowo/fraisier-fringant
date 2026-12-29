@@ -181,6 +181,18 @@ describe("moveClamp", () => {
     expect(withoutFreeHole.position).toEqual([23, 0, 0])
   })
 
+  test("takes a free hole on its side when pulled well away sideways", () => {
+    const hole: Vec2 = [0, 0]
+    const beside: Vec2 = [0, 25]
+    const clamp = clampAt(0, 0)
+
+    const near = moveClamp(clamp, [0, 14], [hole], [beside])
+    const away = moveClamp(clamp, [0, 20], [hole], [beside])
+
+    expect(near).toEqual({ position: [0, 0, 0], hole })
+    expect(away).toEqual({ position: [0, 25, 0], hole: beside })
+  })
+
   test("does not move a locked clamp or for a NaN target and preserves height", () => {
     const hole: Vec2 = [0, 0]
     const clamp = {
@@ -245,6 +257,9 @@ describe("turnClamp", () => {
       position: clamp.position,
       rotation: clamp.rotation,
     })
+    expect(turnClamp({ ...clamp, locked: false }, 90, [Number.NaN, 0])).toEqual(
+      { position: clamp.position, rotation: clamp.rotation }
+    )
     expect(nanAngle).toEqual({
       position: clamp.position,
       rotation: clamp.rotation,
