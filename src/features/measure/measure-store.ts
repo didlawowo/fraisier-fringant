@@ -63,7 +63,7 @@ export type MeasureState =
 
 /**
  * The bed measure of this window. It outlives the tabs, as the job does, and ends on a result
- * the user applies or closes. Only the Job tab's Run starts it.
+ * the user applies or closes. Only the Measure tab's launch starts it.
  */
 export const measureStore = new Store<MeasureState | null>(null)
 

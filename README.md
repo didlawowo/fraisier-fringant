@@ -2,7 +2,7 @@
 
 OpenSpindle is a desktop app for preparing, checking and running jobs on a Makera Z1 CNC machine. Nothing moves the machine until you run a job or use a control, and every command is checked against what the machine reports.
 
-![The Job tab running a PCB job on a Z1: the run's stages, the 3D view with the machine's camera feed, the G-code as the machine receives it and the console](docs/images/job.webp)
+![The Cut tab running a PCB job on a Z1: the run's stages, the 3D view with the machine's camera feed, the G-code as the machine receives it and the console](docs/images/job.webp)
 
 > [!WARNING]
 > OpenSpindle is early ALPHA software for a machine that can hurt you and itself. Some features have not run on a real Z1 yet: see [Status and safety](#status-and-safety). Review every program before you run it, and keep the machine's emergency stop within reach.
@@ -47,8 +47,8 @@ OpenSpindle is a desktop app for preparing, checking and running jobs on a Maker
 1. **Connect:** click the device card in **Prepare** and choose your Z1, or enter its IP address.
 2. **Import:** drop your CAM's NC files on the window, open them with OpenSpindle from Finder or Explorer, or choose **File › Import…** or **File › Import from Fusion 360**. When a program splits into operations, or holds what the Z1 would not run as written, OpenSpindle asks first: which plate it goes to, how to split it and how to fix it.
 3. **Set up:** place the stock, set the work origin and assign the tools that were not matched from your library.
-4. **Check:** play the program back on the **Job** tab.
-5. **Run:** once the run checklist passes. **Machine › Stop** (⌘. on macOS, Ctrl+. on Windows) stops at any time.
+4. **Check:** play the program back on the **Cut** tab.
+5. **Run:** once the run checklist passes on **Cut**. **Machine › Stop** (⌘. on macOS, Ctrl+. on Windows) stops at any time.
 
 ## Status and safety
 
@@ -60,7 +60,7 @@ Machine behaviour follows the source of [Makera's Z1 firmware](https://github.co
 - Stop ending in Alarm
 - programs sent in parts
 
-Importing, previewing and saving projects never send anything to the machine, and Run lives only on the Job tab. The Device tab explicitly saves firmware configuration and vacuum defaults; startup settings take effect after a separate restart. Work-light preferences can adjust brightness while idle and turn the light off after the configured inactivity period. Controls the machine's state does not allow are refused, and a command whose outcome is unknown is never retried. Stop does not replace the machine's emergency stop.
+Importing, previewing and saving projects never send anything to the machine. Run lives only on the Cut tab; the bed measure has its own launch on Measure. The Device tab explicitly saves firmware configuration and vacuum defaults; startup settings take effect after a separate restart. Work-light preferences can adjust brightness while idle and turn the light off after the configured inactivity period. Controls the machine's state does not allow are refused, and a command whose outcome is unknown is never retried. Stop does not replace the machine's emergency stop.
 
 If something behaves differently, **Help › Export Protocol Trace…** saves the recent exchange with the machine. Please open an issue with what you saw and the trace.
 

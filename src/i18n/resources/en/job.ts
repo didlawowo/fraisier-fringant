@@ -492,10 +492,10 @@ export const enJob = {
     toolOffset: "Tool offset",
   },
   indicator: {
-    openTab: "Open the Job tab",
+    openTab: "Open the Cut tab",
   },
   jobPage: {
-    region: "Job",
+    region: "Cut",
     resizeConsole: "Resize console",
     resizeJobPanel: "Resize job panel",
     jobPreview: "Job preview",

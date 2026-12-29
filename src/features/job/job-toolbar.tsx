@@ -8,7 +8,7 @@ import { Hint } from "@/components/workspace/hint"
 import { useMachineSnapshot } from "@/platform/machine"
 import type { JobActions, MachineAction } from "./job-hooks"
 import { JobStatusBadge } from "./job-status-badge"
-import type { JobT, JobView } from "./job-view"
+import type { ActiveJobView, JobT, JobView } from "./job-view"
 import {
   MachineActionButton,
   PauseButton,
@@ -25,38 +25,52 @@ export type StopBetween = {
 /** The controls the job allows now: Run before it, then Pause, Resume and Stop, then Dismiss. */
 function JobControls({
   view,
+  elsewhere,
   actions,
   run,
   runLabel,
   between,
 }: {
   view: JobView
+  elsewhere: ActiveJobView | null
   actions: JobActions
-  run: MachineAction
+  run: MachineAction | null
   runLabel?: string
   between: StopBetween | null
 }) {
   const { t } = useTranslation("job")
   const { features } = useMachineSnapshot()
+  const launch = run && (
+    <MachineActionButton
+      action={run}
+      label={runLabel ?? t("controls.run")}
+      pendingLabel={t("controls.sending")}
+      variant="default"
+      icon={<Play data-icon="inline-start" />}
+    />
+  )
+  // The other tab's job moves the machine: it can be stopped from here.
+  if (elsewhere)
+    return (
+      <>
+        {launch}
+        <StopButton action={actions.stop} />
+      </>
+    )
   // No job runs, but the next one is on its way.
   if (between && (view.kind === "idle" || view.kind === "ended"))
     return (
-      <Button variant="destructive" onClick={between.run}>
-        <Square data-icon="inline-start" fill="currentColor" />
-        {between.label}
-      </Button>
+      <>
+        {launch}
+        <Button variant="destructive" onClick={between.run}>
+          <Square data-icon="inline-start" fill="currentColor" />
+          {between.label}
+        </Button>
+      </>
     )
   switch (view.kind) {
     case "idle":
-      return (
-        <MachineActionButton
-          action={run}
-          label={runLabel ?? t("controls.run")}
-          pendingLabel={t("controls.sending")}
-          variant="default"
-          icon={<Play data-icon="inline-start" />}
-        />
-      )
+      return launch
     case "transferring":
     case "finishing":
       return <StopButton action={actions.stop} />
@@ -140,6 +154,7 @@ function KeepToolSwitch({ keepTool }: { keepTool: KeepTool }) {
  */
 export function JobToolbar({
   view,
+  elsewhere = null,
   actions,
   run,
   runLabel,
@@ -147,9 +162,11 @@ export function JobToolbar({
   keepTool,
 }: {
   view: JobView
+  /** The other tab's job while it is under way. */
+  elsewhere?: ActiveJobView | null
   actions: JobActions
-  /** Disabled with the Run checklist's first blocker. */
-  run: MachineAction
+  /** Disabled with the Run checklist's first blocker, or null when there is no launch. */
+  run: MachineAction | null
   /** What Run is called when it starts more than the plate's program. */
   runLabel?: string
   /** The Stop of programs that run one after the other, while none does. */
@@ -158,6 +175,7 @@ export function JobToolbar({
   keepTool: KeepTool | null
 }) {
   const { t } = useTranslation("job")
+  const shown = elsewhere ?? view
   return (
     <div
       role="toolbar"
@@ -166,17 +184,23 @@ export function JobToolbar({
     >
       <JobControls
         view={view}
+        elsewhere={elsewhere}
         actions={actions}
         run={run}
         runLabel={runLabel}
         between={between}
       />
-      {view.kind === "idle" && keepTool && (
+      {(between || elsewhere) && run?.reason && (
+        <p role="alert" className="w-full text-sm text-muted-foreground">
+          {run.reason}
+        </p>
+      )}
+      {view.kind === "idle" && !elsewhere && keepTool && (
         <KeepToolSwitch keepTool={keepTool} />
       )}
-      {view.kind !== "idle" && (
+      {shown.kind !== "idle" && (
         <div className="ml-auto min-w-0">
-          <JobStatusBadge view={view} />
+          <JobStatusBadge view={shown} />
         </div>
       )}
     </div>

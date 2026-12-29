@@ -1,22 +1,24 @@
-/** Strings of the bed measure: its toolbar button and its panel on the Job tab. */
+/** Strings of the bed measure: its toolbar button and its panel on the Measure tab. */
 export const enMeasure = {
   title: "Measure the bed",
   description:
     "Probe every piece on the bed: its position, turn, sizes, cut-outs and height.",
-  running: "A measure is running: follow it on the Job tab.",
+  running: "A measure is running: follow it on the Measure tab.",
   close: "Close",
   run: "Measure the bed",
+  launch: "Start measuring",
   stop: "Stop measuring",
   again: "Measure again",
   minutes: "about {{minutes}} min",
   noDuration: "duration unknown",
   before: {
+    prepare: "Prepare the measure first, with Measure the bed.",
     ready: "Ready to measure",
     planning: "Choosing where to touch…",
     summary:
       "Programs planned: {{programs}}. Contacts: {{contacts}}. Duration: {{duration}}. Each program is planned from what the one before found, so there may be one or two more or fewer.",
     approval:
-      "One click on Measure the bed starts them all. Stop is available throughout. At the first alarm or unexpected contact everything ends and nothing starts again.",
+      "One click on Start measuring starts them all. Stop is available throughout. At the first alarm or unexpected contact everything ends and nothing starts again.",
     probe:
       "The machine asks for the 3D probe first: check that it is in the spindle, straight and connected.",
     screws:
@@ -128,4 +130,8 @@ export const enMeasure = {
     of: "Cut-out {{number}}, {{side}}",
   },
   map: "Points to touch on the bed",
+  indicator: {
+    openTab: "Open the Measure tab",
+    running: "Measure running",
+  },
 }
