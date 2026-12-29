@@ -53,7 +53,13 @@ export const frMeasure: UiResources["measure"] = {
     routines: "Palpages finis : {{done}} sur {{count}}",
     planning: "Calcul du programme suivant…",
     waiting: "En attente : {{reason}}",
-    time: "{{elapsed}} min passées, encore {{left}} min environ",
+    stepEdges: "Bords de {{piece}}",
+    stepCutouts: "Découpes de {{piece}}",
+    stepTop: "Dessus de {{piece}}",
+    contacts: "Points trouvés : {{found}} sur {{planned}}",
+    duration: "{{hours}} h {{minutes}} min",
+    unknown: "Temps restant inconnu",
+    time: "Temps écoulé : {{elapsed}}. Temps restant : {{left}}. Fin à {{end}}.",
     elapsed: "{{elapsed}} min passées",
     edges: "Bords touchés : {{touched}} sur {{all}},",
     top: "dessus touché",
@@ -62,7 +68,7 @@ export const frMeasure: UiResources["measure"] = {
   after: {
     finished: "Mesure terminée",
     stopped: "Mesure arrêtée",
-    kept: "Ce qui avait été trouvé est gardé ci-dessous. Rien ne repart tout seul.",
+    kept: "{{count}} points gardés. Ce qui avait été trouvé est gardé ci-dessous. Rien ne repart tout seul.",
     checkProbe:
       "Avant de mesurer à nouveau, il faut contrôler la sonde et comprendre ce qu'elle a rencontré.",
     size: "Dimensions",

@@ -33,8 +33,15 @@ import {
 } from "@/domain/probing/tasks/measure/overview"
 import { reportOf } from "@/domain/probing/tasks/measure/report"
 import type { PieceReport } from "@/domain/probing/tasks/measure/report"
+import { measureRemaining } from "@/domain/probing/tasks/measure/remaining"
 import { contactCount } from "@/domain/probing/tasks/measure/sequence"
+import {
+  measureStep,
+  needsProbeCheck,
+} from "@/domain/probing/tasks/measure/steps"
 import type { Missing, World } from "@/domain/probing/tasks/measure/world"
+import { pieceWalls } from "@/domain/probing/tasks/measure/walls"
+import { remainingOf } from "@/domain/tracking/remaining"
 import { dispatchAndKeep } from "@/features/history/auto-save"
 import { StageCard } from "@/features/job/stage-card"
 import { useJobView } from "@/features/job/use-job-view"
@@ -305,7 +312,7 @@ function useNow() {
 }
 
 function Running({ measure }: { measure: Measure }) {
-  const { t } = useTranslation("measure")
+  const { t, i18n } = useTranslation("measure")
   const view = useJobView()
   const now = useNow()
   const { next, done, sent, forecast, context, startedAt } = measure
@@ -321,41 +328,62 @@ function Running({ measure }: { measure: Measure }) {
   const pace = context.kit.probing?.pace
   const all = Math.max(forecast.programs.length, done.length + (next ? 1 : 0))
   const count = next?.shots.length ?? 0
-  const total = measureSeconds(forecast.programs, pace)
-  const spent = measureSeconds(done, pace)
-  const elapsed = startedAt === null ? 0 : (now - startedAt) / 60_000
-  // What the programs left take, as they were foreseen, less the probings done since.
-  const left =
-    total === null || spent === null || !pace
+  const duration = measureRemaining({
+    forecast: forecast.programs,
+    done,
+    pace,
+  })
+  const planTime = pace ? routines * pace.routine : 0
+  const time = remainingOf({
+    startedAt: startedAt ?? now,
+    now,
+    pausedMs: 0,
+    planTime,
+    planDuration: duration,
+  })
+  const formatDuration = (seconds: number) => {
+    const minutes = Math.max(0, Math.round(seconds / 60))
+    return t("during.duration", {
+      hours: Math.floor(minutes / 60),
+      minutes: minutes % 60,
+    })
+  }
+  const end =
+    time.endsAt === null
       ? null
-      : Math.max(
-          (count - routines) * pace.routine,
-          total - spent - routines * pace.routine
-        )
+      : new Intl.DateTimeFormat(i18n.language, {
+          hour: "2-digit",
+          minute: "2-digit",
+        }).format(time.endsAt)
+  const step = measureStep(next, routines)
+  const stepTitles = {
+    edges: "during.stepEdges",
+    cutouts: "during.stepCutouts",
+    top: "during.stepTop",
+  } as const
+  const piece =
+    world.pieces.find(({ plateId }) => plateId === step?.plateId)?.name ?? ""
+  const current = next
+    ? [{ ...next, shots: next.shots.slice(0, routines) }]
+    : []
+  const found = contactCount([...done, ...current])
+  const planned = Math.max(contactCount(forecast.programs), found)
   return (
     <StageCard
-      title={
-        next
-          ? t("during.program", {
-              number: done.length + 1,
-              piece:
-                world.pieces.find(({ plateId }) => plateId === next.plate.id)
-                  ?.name ?? "",
-            })
-          : t("during.planning")
-      }
-      description={t("during.routines", { done: routines, count })}
+      title={step ? t(stepTitles[step.kind], { piece }) : t("during.planning")}
+      description={t("during.contacts", { found, planned })}
     >
       <Progress
         aria-label={t("title")}
         value={(100 * (done.length + (count ? routines / count : 0))) / all}
       />
       <FieldDescription className="font-numeric">
-        {left === null
-          ? t("during.elapsed", { elapsed: Math.floor(elapsed) })
+        {time.remaining === null
+          ? t("during.unknown")
           : t("during.time", {
-              elapsed: Math.floor(elapsed),
-              left: minutesOf(left),
+              elapsed: formatDuration(time.elapsed),
+              left: formatDuration(time.remaining),
+              end: end ?? "",
             })}
       </FieldDescription>
       <MeasureMap world={world} programs={next ? [next] : []} />
@@ -408,14 +436,27 @@ function Ended({ measure }: { measure: Measure }) {
   const { t: history } = useTranslation("history")
   const workspace = useWorkspaceStore()
   const plates = useWorkspace((state) => state.plates)
-  const { status, stop, world, id, applied } = measure
+  const { status, stop, world, start, id, applied } = measure
   const stopped = status === "stopped"
   const reports = useMemo(() => reportOf(world, stopped), [world, stopped])
+  const countStored = (current: World) =>
+    current.pieces.reduce(
+      (sum, piece) =>
+        sum +
+        piece.tops.length +
+        pieceWalls(piece).reduce(
+          (count, wall) => count + wall.readings.length,
+          0
+        ),
+      0
+    )
+  const kept = 2 * Math.max(0, countStored(world) - countStored(start))
+  const userStopped = stop?.code === "user"
+  const checkProbe = stop ? needsProbeCheck(stop.code) : false
   const same = useMemo(
     () => placementKey(plates) === measure.key,
     [plates, measure.key]
   )
-  const touched = stop && !["user", "changed", "refused"].includes(stop.code)
   const applyReason = () => {
     if (applied) return t("after.applied")
     if (!reports.some(applies)) return t("after.nothing")
@@ -440,11 +481,12 @@ function Ended({ measure }: { measure: Measure }) {
   return (
     <StageCard title={t(stopped ? "after.stopped" : "after.finished")}>
       {stop && (
-        <Alert variant="destructive">
-          <CircleAlert />
+        <Alert variant={userStopped ? "default" : "destructive"}>
+          {!userStopped && <CircleAlert />}
           <AlertTitle>{stopText(stop, t)}</AlertTitle>
           <AlertDescription>
-            {t("after.kept")} {touched && t("after.checkProbe")}
+            {t("after.kept", { count: kept })}{" "}
+            {checkProbe && t("after.checkProbe")}
           </AlertDescription>
         </Alert>
       )}
