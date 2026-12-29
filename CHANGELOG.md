@@ -4,6 +4,12 @@ Every notable change to OpenSpindle, newest first. The project follows
 [semantic versioning](https://semver.org/) and
 [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [0.27.0] — 2026-12-29
+
+### Features
+
+- *(cutting)* Passage à blanc au-dessus du tour et contrôle des plaques voisines (#159) (#167)
+
 ## [0.26.0] — 2026-12-29
 
 ### Features
