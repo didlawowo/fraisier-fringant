@@ -4077,6 +4077,11 @@ Error ID: {{id}}",
         "pickOwnPoint": "First click a point of {{name}}, then the point to align it to.",
         "snapping": ", snapping to points (hold Alt not to)",
       },
+      "hole": {
+        "add": "Add: {{name}}",
+        "addScrew": "Add a screw",
+        "screwName": "Screw",
+      },
       "lockLabel": "{{label}} (L)",
       "menu": {
         "align": "Align {{from}} to {{to}}, along",
@@ -9293,6 +9298,11 @@ Identifiant de l’erreur : {{id}}",
         "moveTool": "Déplacez-le avec l'outil Déplacer (M).",
         "pickOwnPoint": "Cliquez d'abord sur un point de {{name}}, puis sur le point à aligner.",
         "snapping": ", aimanté aux points (maintenez Alt pour ne pas l'être)",
+      },
+      "hole": {
+        "add": "Ajouter : {{name}}",
+        "addScrew": "Ajouter une vis",
+        "screwName": "Vis",
       },
       "lockLabel": "{{label}} (L)",
       "menu": {
