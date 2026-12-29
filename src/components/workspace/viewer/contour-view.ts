@@ -178,9 +178,11 @@ export class ContourView {
     const resize =
       Math.hypot(dx - width / 2, dy - (circle ? 0 : height / 2)) <=
       this.handleSize(source) * 1.5
+    // The cutter's path is part of the shape: beside it, a press would move the stock.
+    const path = this.input.diameter ?? 0
     const inside = circle
-      ? Math.hypot(dx, dy) <= width / 2
-      : Math.abs(dx) <= width / 2 && Math.abs(dy) <= height / 2
+      ? Math.hypot(dx, dy) <= width / 2 + path
+      : Math.abs(dx) <= width / 2 + path && Math.abs(dy) <= height / 2 + path
     if (!inside && !resize) return false
     this.drag = { pointer: event.pointerId, start, resize, preview: source }
     ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
