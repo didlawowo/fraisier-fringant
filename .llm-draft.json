@@ -1,6 +1,6 @@
 {
   "preparation": [
-    ["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"],
+    ["npm", "ci", "--include=dev", "--ignore-scripts", "--no-audit", "--no-fund"],
     ["npm", "test", "--", "src/i18n/resources/resources.test.ts", "--update"]
   ],
   "fichiers_generes": [
@@ -52,6 +52,7 @@
     "src/domain/diagnosis.*",
     "src/domain/diagnosis/",
     "src/domain/diagnostics*",
+    "src/domain/diagnostics/",
     "src/domain/file-link*",
     "src/domain/firmware.*",
     "src/domain/firmware/",
@@ -76,6 +77,7 @@
     "src/domain/post-processing.*",
     "src/domain/post-processing/",
     "src/domain/primitives*",
+    "src/domain/primitives/",
     "src/domain/probing.*",
     "src/domain/probing/",
     "src/domain/rules.*",
@@ -113,7 +115,9 @@
     "src/lib/fingerprint*",
     "src/lib/sha256*",
     "src/lib/three-assets*",
+    "src/lib/three-assets/",
     "src/lib/zip*",
+    "src/lib/zip/",
     "src/machine.*",
     "src/machine/",
     "src/persistence.*",
@@ -122,7 +126,7 @@
     "src/platform/"
   ],
   "publish_checks": [
-    ["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"],
+    ["npm", "ci", "--include=dev", "--ignore-scripts", "--no-audit", "--no-fund"],
     ["npm", "run", "typecheck"],
     ["npm", "run", "lint"],
     ["npm", "run", "check"]
