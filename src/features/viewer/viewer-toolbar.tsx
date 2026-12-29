@@ -182,16 +182,15 @@ export function ViewerToolbar({ camera }: { camera: ViewerCamera }) {
       >
         {camera.locked ? <Lock /> : <LockOpen />}
       </Toggle>
-      <Toggle
-        size="sm"
-        className="size-8"
-        pressed={camera.oneBed}
+      <Button
+        variant="ghost"
+        size="icon"
         aria-label={oneBedAction}
         title={oneBedAction}
-        onPressedChange={camera.toggleOneBed}
+        onClick={camera.toggleOneBed}
       >
         <LayoutGrid />
-      </Toggle>
+      </Button>
       {bedPicture.picture && (
         <Toggle
           size="sm"

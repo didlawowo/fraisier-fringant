@@ -243,7 +243,7 @@ describe("the one-bed view", () => {
     expect(result.current.oneBed).toBe(true)
   })
 
-  test("the toolbar's button toggles it, and reads as pressed once on", async () => {
+  test("the toolbar's button toggles it, and names what it does next", async () => {
     const { camera } = renderToolbar()
     const user = userEvent.setup()
     await user.click(
@@ -254,6 +254,6 @@ describe("the one-bed view", () => {
     renderToolbar({ ...cameraFixture(), oneBed: true })
     expect(
       screen.getByRole("button", { name: "Separate the pieces" })
-    ).toHaveAttribute("aria-pressed", "true")
+    ).toBeEnabled()
   })
 })

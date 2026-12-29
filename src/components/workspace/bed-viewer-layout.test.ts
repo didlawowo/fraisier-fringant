@@ -56,11 +56,10 @@ const bed = DEFAULT_KIT.bed
 const area = bedArea(bed)
 
 describe("layoutPlates", () => {
-  test("when separated, each plate gets its own bed, drawn after the one before", () => {
+  test("by default each plate gets its own bed, drawn after the one before", () => {
     const layout = layoutPlates(
       [plate("a", [0, 0, 0]), plate("b", [120, 0, 0])],
-      bed,
-      false
+      bed
     )
     const [first, second] = layout.placements
     // The first plate starts at its own bed's left edge, so it is drawn where it is.
@@ -69,13 +68,12 @@ describe("layoutPlates", () => {
     expect(second.bounds.min[0]).toBe(first.bounds.max[0] + PLATE_GAP)
   })
 
-  test("when separated, a plate's name stands over the middle of its bed", () => {
+  test("by default a plate's name stands over the middle of its bed", () => {
     // The second plate is the one drawn away from its own coordinates: its name moves
     // with the plate.
     const [, placement] = layoutPlates(
       [plate("a", [0, 0, 0]), plate("b", [120, 0, 0])],
-      bed,
-      false
+      bed
     ).placements
     expect(placement.offsetX).toBeGreaterThan(0)
     expect(placement.label[0]).toBeCloseTo(
@@ -123,7 +121,7 @@ describe("layoutPlates", () => {
 describe("bedPictureShift", () => {
   const first = plate("a", [10, 10, 0])
   const second = plate("b", [10, 10, 0])
-  const { placements } = layoutPlates([first, second], bed, false)
+  const { placements } = layoutPlates([first, second], bed)
 
   test("with the selected plate's bed", () => {
     expect(placements[1].offsetX).not.toBe(placements[0].offsetX)

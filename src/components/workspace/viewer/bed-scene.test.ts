@@ -21,7 +21,7 @@ describe("BedScene without a GPU", () => {
   test("repositions every existing view on one bed and back", () => {
     const { scene, views, created, invalidate, palette, graph } = harness
     const plates = [viewerPlate("a"), viewerPlate("b")]
-    const separate = layoutPlates(plates, DEFAULT_KIT.bed, false).placements
+    const separate = layoutPlates(plates, DEFAULT_KIT.bed).placements
     scene.setPlates(plates)
     const [first, second] = created
     expect(first.placement).toEqual(separate[0])
@@ -73,7 +73,7 @@ describe("BedScene without a GPU", () => {
 
     const renamed = { ...b, name: "renamed" }
     scene.setPlates([a, renamed])
-    const layout = layoutPlates([a, renamed], DEFAULT_KIT.bed, false).placements
+    const layout = layoutPlates([a, renamed], DEFAULT_KIT.bed).placements
     expect(first.update).toHaveBeenCalledExactlyOnceWith(a, layout[0])
     expect(second.update).toHaveBeenCalledExactlyOnceWith(renamed, layout[1])
     expect(second.plate).toBe(renamed)
