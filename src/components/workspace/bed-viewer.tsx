@@ -38,6 +38,7 @@ export type { VisualStyle } from "./viewer/solid-style"
 export type {
   ArrangeDrag,
   ArrangeEvents,
+  ArrangeHoleRequest,
   ArrangeMenuRequest,
   ArrangePick,
   ArrangeSelection,
@@ -155,6 +156,7 @@ export function BedViewer({
       move: (plateId, item, delta) =>
         arrange.current?.move(plateId, item, delta) ?? false,
       menu: (request) => arrange.current?.menu(request),
+      hole: (request) => arrange.current?.hole(request),
       pick: (pick) => arrange.current?.pick(pick),
       drag: (drag) => arrange.current?.drag(drag),
       pickPoint: (plateId, pick) => arrange.current?.pickPoint(plateId, pick),

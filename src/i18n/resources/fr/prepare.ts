@@ -334,6 +334,11 @@ export const frPrepare: UiResources["prepare"] = {
       moveAlong: "Déplacer selon",
       snapToPoints: "Aimanter aux points",
     },
+    hole: {
+      addScrew: "Ajouter une vis",
+      add: "Ajouter : {{name}}",
+      screwName: "Vis",
+    },
     hint: {
       dragStock: "Faites-la glisser, ou utilisez l'outil Déplacer (M).",
       dragClamp:

@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next"
 import type { TFunction } from "i18next"
 import { BedViewer } from "@/components/workspace/bed-viewer"
 import type {
+  ArrangeHoleRequest,
   ArrangeMenuRequest,
   ArrangePick,
   ArrangeView,
@@ -26,7 +27,10 @@ import {
 import type { RowSelectionState } from "@tanstack/react-table"
 import { compilePlate } from "@/domain/compile/compile"
 import type { CompiledPlate } from "@/domain/compile/compile"
-import { clampHolesOn } from "@/features/prepare/arrange/clamp-holes"
+import {
+  clampHolesOn,
+  freeHolesOf,
+} from "@/features/prepare/arrange/clamp-holes"
 import { diagnosticOperation } from "@/domain/diagnostics"
 import type { Operation } from "@/domain/operations/operation"
 import { isSuppressed } from "@/domain/plate/active"
@@ -56,6 +60,7 @@ import {
 import { DesignRuleResults } from "@/features/design-rules/design-rule-results"
 import { ArrangeHint } from "./arrange/arrange-hint"
 import { ArrangeMenu } from "./arrange/arrange-menu"
+import { HoleMenu } from "./arrange/hole-menu"
 import { useArrange, useArrangeTarget } from "./arrange/arrange-state"
 import type { OperationPicking } from "./arrange/arrange-state"
 import { outlineTarget } from "@/domain/probing/tasks/outline/params"
@@ -403,8 +408,22 @@ export function PrepareViewer() {
       : null
   const target = useArrangeTarget()
   const [menu, setMenu] = useState<ArrangeMenuRequest | null>(null)
+  const [holeMenu, setHoleMenu] = useState<ArrangeHoleRequest | null>(null)
   const [pick, setPick] = useState<ArrangePick>(NO_PICK)
-  const events = useArrangeEvents({ menu: setMenu, pick: setPick })
+  const events = useArrangeEvents({
+    menu: (request) => {
+      setHoleMenu(null)
+      setMenu(request)
+    },
+    hole: (request) => {
+      setMenu(null)
+      setHoleMenu(request)
+    },
+    pick: setPick,
+  })
+  const holePlate = holeMenu
+    ? (workspacePlates.find(({ id }) => id === holeMenu.plateId) ?? null)
+    : null
   // The edges a trace follows so far, drawn while its edges are picked.
   const pickedEdges = useWorkspace((state) => {
     const { picking } = arrange
@@ -449,6 +468,11 @@ export function PrepareViewer() {
       hiddenFixtures,
       clampHoles: (plateId, fixtureId) =>
         clampHolesOn(workspacePlates, camera.oneBed, plateId, fixtureId),
+      screwHoles: freeHolesOf(
+        workspacePlates,
+        camera.oneBed,
+        plate?.id ?? null
+      ),
       picking: picked(),
       cutout: shownCutout,
       // Clicks select paths unless they move a setup item.
@@ -523,6 +547,13 @@ export function PrepareViewer() {
         target={target}
         onClose={() => setMenu(null)}
       />
+      {holeMenu && holePlate ? (
+        <HoleMenu
+          request={holeMenu}
+          plate={holePlate}
+          onClose={() => setHoleMenu(null)}
+        />
+      ) : null}
     </div>
   )
 }

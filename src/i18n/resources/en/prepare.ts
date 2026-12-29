@@ -319,6 +319,11 @@ export const enPrepare = {
       moveAlong: "Move along",
       snapToPoints: "Snap to points",
     },
+    hole: {
+      addScrew: "Add a screw",
+      add: "Add: {{name}}",
+      screwName: "Screw",
+    },
     hint: {
       dragStock: "Drag it, or use the Move tool (M).",
       dragClamp:

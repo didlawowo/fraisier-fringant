@@ -5,6 +5,7 @@ import { useWorkspaceStore } from "@/app/workspace/workspace-context"
 import type { WorkspaceStore } from "@/app/workspace/store"
 import type {
   ArrangeEvents,
+  ArrangeHoleRequest,
   ArrangeMenuRequest,
   ArrangePick,
 } from "@/components/workspace/bed-viewer"
@@ -122,6 +123,7 @@ export function useSelectSetupItem() {
  */
 export function useArrangeEvents(handlers: {
   menu: (request: ArrangeMenuRequest) => void
+  hole: (request: ArrangeHoleRequest) => void
   pick: (pick: ArrangePick) => void
 }): ArrangeEvents {
   const { t } = useTranslation("prepare")
@@ -170,6 +172,7 @@ export function useArrangeEvents(handlers: {
       return result.ok
     },
     menu: handlers.menu,
+    hole: handlers.hole,
     pick: handlers.pick,
     drag: (drag) => dragAtom.set(() => drag),
     pickPoint: (plateId, pick) => {
