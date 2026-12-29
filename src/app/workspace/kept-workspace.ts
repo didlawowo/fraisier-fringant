@@ -14,6 +14,11 @@ import {
   projectProfileOf,
 } from "@/domain/workspace/project-profile"
 import { ruleSettingsFromDesignRules } from "@/formats/project/rule-settings"
+import {
+  keepRecord,
+  MeasureRecordSchema,
+  recordOf,
+} from "@/formats/project/measure-record"
 import { PROJECT_LIMITS } from "@/formats/project/step-nc"
 import { upgradeWorkspaceSources } from "@/formats/project/upgrade"
 import { upgradeBedFrame } from "@/formats/upgrade/bed-frame"
@@ -118,6 +123,7 @@ const KeptSchema = z.preprocess(
       fileName: z.string().min(1).max(1000),
       profile: ProjectProfileSchema.optional(),
     }),
+    measure: MeasureRecordSchema.optional(),
     unsaved: z.boolean(),
     adoptedConnectionId: z.string().uuid().nullable().default(null),
   })
@@ -132,6 +138,7 @@ const keptOf = (state: WorkspaceState, adoptedConnectionId: string | null) => ({
   versions: state.versions ?? [],
   currentVersionId: state.currentVersionId ?? null,
   project: state.project,
+  measure: recordOf(state.project.profile),
   unsaved: hasUnsavedChanges(state),
   adoptedConnectionId,
 })
@@ -156,11 +163,14 @@ function restore(workspace: WorkspaceStore, text: string): boolean {
   }
   const {
     unsaved,
+    measure,
     selectedPlateId,
     version: _version,
     adoptedConnectionId,
     ...kept
   } = read.data
+  const profile = kept.project.profile ?? projectProfileOf(kept.plates)
+  if (measure) keepRecord(profile, measure)
   const selected = kept.plates.some((plate) => plate.id === selectedPlateId)
   workspace.dispatch({
     type: "workspace.replace",
@@ -171,7 +181,7 @@ function restore(workspace: WorkspaceStore, text: string): boolean {
       currentVersionId: kept.currentVersionId ?? null,
       project: {
         ...kept.project,
-        profile: kept.project.profile ?? projectProfileOf(kept.plates),
+        profile,
       },
       selectedPlateId: selected
         ? selectedPlateId
