@@ -163,8 +163,8 @@ describe("contour operation", () => {
       expect(lines.slice(0, 5)).toEqual([
         "G21 G90 G17 G94",
         "T5 M6",
-        "G0 Z25.000000",
         `G0 X${plan.value.start[0].toFixed(6)} Y${plan.value.start[1].toFixed(6)}`,
+        "G0 Z25.000000",
         "M3 S12000.000000",
       ])
       expect(lines.length).toBe(plan.value.moves.length + 6)
@@ -228,13 +228,13 @@ describe("contour operation", () => {
       ...plate,
       setup: { ...plate.setup, stockAnchor: [13, 22, 0] as Point3 },
     }
-    const originalXY = original.split("\n")[3]
-    const shifted = ncOf(moved).split("\n")[3]
+    const originalXY = original.split("\n")[2]
+    const shifted = ncOf(moved).split("\n")[2]
     expect(shifted).not.toBe(originalXY)
     const rotated = { ...plate, setup: { ...plate.setup, stockTurn: 5 } }
     // Independent rotation around the centre of the stock (50,50).
     const a = (5 * Math.PI) / 180
-    expect(ncOf(rotated).split("\n")[3]).toBe(
+    expect(ncOf(rotated).split("\n")[2]).toBe(
       `G0 X${(50 + 11 * Math.cos(a)).toFixed(6)} Y${(50 + 11 * Math.sin(a)).toFixed(6)}`
     )
     expect(ncOf(plate, [{ ...tool, diameter: 4 }])).not.toBe(original)
@@ -303,6 +303,20 @@ describe("contour operation", () => {
         }),
       ],
     })
+    expect(compilePlate(plate, [tool]).diagnostics).toEqual(
+      expect.arrayContaining([...(result.diagnostics ?? [])])
+    )
+    const near = clamp("Photo clamp", [81, 70, 5])
+    const beside = (fixture: typeof near) =>
+      resolve({
+        ...plate,
+        setup: {
+          ...plate.setup,
+          fixtures: [...plate.setup.fixtures, fixture],
+        },
+      }).ok
+    expect(beside(near)).toBe(true)
+    expect(beside({ ...near, fromPhoto: true })).toBe(false)
     const unknown = { ...tool, holder: null }
     expect(resolve(plate, [unknown])).toMatchObject({
       ok: true,

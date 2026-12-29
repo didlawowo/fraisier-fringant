@@ -8,6 +8,7 @@ import type { Vec2 } from "../geometry/frame"
 import { boundsOf, rectCorners } from "../geometry/rect"
 import { plateStockShape } from "../plate/bed-conflicts"
 import type { Plate } from "../plate/plate"
+import { PHOTO_MARGIN } from "../probing/tasks/origin/reach"
 import type { Point3 } from "../primitives"
 import type { ContourClearanceInput } from "./clearance"
 import type { ContourShape } from "./contour"
@@ -72,6 +73,7 @@ function screws(
       name,
       min: [bounds.min[0] - SCREW_HALF, bounds.min[1] - SCREW_HALF, bottom],
       max: [bounds.max[0] + SCREW_HALF, bounds.max[1] + SCREW_HALF, top],
+      ...(instance.fromPhoto && { fromPhoto: true }),
       ...(instance.heightUnknown && { heightUnknown: true }),
     }
   }
@@ -132,8 +134,15 @@ export function contourObstacles(
   return {
     clampContacts,
     obstacles: obstacles.map((solid) => {
-      const footprint = solidOutline(solid).map(frame.local)
-      const bounds = boundsOf(footprint)!
+      const outline = solidOutline(solid).map(frame.local)
+      const extent = boundsOf(outline)!
+      // The photo places a fixture roughly: it may stand anywhere within its margin.
+      const grow = solid.fromPhoto ? PHOTO_MARGIN : 0
+      const bounds = {
+        min: [extent.min[0] - grow, extent.min[1] - grow] as const,
+        max: [extent.max[0] + grow, extent.max[1] + grow] as const,
+      }
+      const footprint = grow ? rectCorners(bounds) : outline
       const originZ = plate.setup.workOrigin[2]
       return {
         ...solid,

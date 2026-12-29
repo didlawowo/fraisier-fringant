@@ -350,6 +350,8 @@ export const enMessages = {
   consoleCommand: "Console command",
   contour: "Contour",
   contourFixtureName: "Fixture or contour: {{p0}}.",
+  contourFixtureFromPhotoForOperation:
+    "{{p0}}: Some fixtures are only where the photo shows them. Check their places, then lock them.",
   contourHitsClamp: "The tool is too close to a clamp.",
   contourHitsClampForOperation: "{{p0}}: The tool is too close to a clamp.",
   contourHitsClampNamed:

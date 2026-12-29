@@ -362,6 +362,8 @@ export const frMessages: UiResources["messages"] = {
   consoleCommand: "Commande de console",
   contour: "Contour",
   contourFixtureName: "Fixation ou contour : {{p0}}.",
+  contourFixtureFromPhotoForOperation:
+    "{{p0}}: Certaines fixations sont seulement là où la photo les montre. Vérifiez leur place, puis verrouillez-les.",
   contourHitsClamp: "L’outil passe trop près d’une bride.",
   contourHitsClampForOperation: "{{p0}}: L’outil passe trop près d’une bride.",
   contourHitsClampNamed:

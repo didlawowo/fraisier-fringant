@@ -93,8 +93,10 @@ function contourNc(
   const lines = [
     "G21 G90 G17 G94",
     `T${source.tool} M6`,
-    `G0 ${word("Z", plan.start[2])}`,
+    // Combining retracts the tool to the machine's clearance before every operation. It crosses
+    // the bed up there and only then comes down: the clearance check covers no crossing lower.
     `G0 ${xy([plan.start[0], plan.start[1]])}`,
+    `G0 ${word("Z", plan.start[2])}`,
     `M3 ${word("S", source.spindleSpeed)}`,
   ]
   for (const move of plan.moves) {
@@ -218,6 +220,18 @@ export const contourKind: OperationKind<"contour"> = {
         warning(
           "contour-holder-unknown",
           `${operation.name}: The holder clearance could not be verified.`,
+          details
+        )
+      )
+    if (
+      plate.setup.fixtures.some(
+        ({ enabled, fromPhoto }) => enabled && fromPhoto
+      )
+    )
+      diagnostics.push(
+        warning(
+          "contour-fixture-from-photo",
+          `${operation.name}: Some fixtures are only where the photo shows them. Check their places, then lock them.`,
           details
         )
       )
