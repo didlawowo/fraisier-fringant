@@ -10,6 +10,7 @@ import {
   ok,
 } from "../primitives"
 import type { Result } from "../primitives"
+import { stableJson } from "../pcb/operation-data"
 import { setupOnProject } from "./project-profile"
 import type { ProjectProfile } from "./project-profile"
 import type { WorkspaceState } from "./workspace"
@@ -151,6 +152,19 @@ export function keepVersion(
   })
 }
 
+/** What a plate holds, whatever the order of its fields; no rack or bed setup is null or absent. */
+function plateContent(plate: Plate): string {
+  const { setup } = plate
+  return stableJson({
+    ...plate,
+    setup: {
+      ...setup,
+      toolRack: setup.toolRack ?? null,
+      bedSetupId: setup.bedSetupId ?? null,
+    },
+  })
+}
+
 /** Whether two plate arrays hold the same work, including copies made by a file read. */
 function samePlates(left: readonly Plate[], right: readonly Plate[]): boolean {
   if (left === right) return true
@@ -158,7 +172,7 @@ function samePlates(left: readonly Plate[], right: readonly Plate[]): boolean {
   return left.every(
     (plate, index) =>
       plate === right[index] ||
-      JSON.stringify(plate) === JSON.stringify(right[index])
+      plateContent(plate) === plateContent(right[index])
   )
 }
 
