@@ -72,7 +72,7 @@ export function PrepareToolbar({
   return (
     <Card
       size="sm"
-      className="absolute top-4 left-1/2 z-10 max-w-[calc(100%-140px)] -translate-x-1/2 p-1"
+      className="absolute top-4 left-1/2 z-10 w-max max-w-[calc(100%-140px)] -translate-x-1/2 p-1"
     >
       <TooltipProvider>
         <div
