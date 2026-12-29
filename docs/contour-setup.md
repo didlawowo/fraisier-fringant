@@ -2,7 +2,7 @@
 
 Select a plate with stock in Prepare. Choose Add operation → Cutout → Circle or Rectangle. Select a library cutter, among the straight ones with the widest first, and review its first preset. Supply any missing spindle speed, cutting feed, plunge feed and depth per pass. Apply adds the operation. Changing the cutter and its settings together is one undoable edit.
 
-Drag inside the selected shape to move it. Drag the white handle to resize. Releasing commits one edit. The inspector uses millimetres from the stock's minimum corner before rotation. The photo only locates a feature to about 1 mm.
+Drag inside the selected shape to move it. Drag the white handle to resize. Releasing commits one edit. The inspector uses millimetres from the stock's minimum corner before rotation. The photo only locates a feature to about 1 mm; the inspector says so while the bed has a photo and no probing has found the stock where it lies.
 
 Choose the piece to keep. Blue shows the compensated cutter sweep and orange shows the tabs. Keeping the plate requires room for the tool radius in rectangular corners. Fewer than two tabs can let the part jam and fly out. The depth follows stock thickness plus 0.1 mm on new operations, so the cutter marks the bed. Put holes before the surrounding contour in the operation list. Resolve red clearance markers before checking the centre.
 

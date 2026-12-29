@@ -14,12 +14,14 @@ import type { ContourSource } from "@/domain/cutting/source"
 import type { Plate } from "@/domain/plate/plate"
 import { shownText } from "@/i18n/renderer"
 import { useContour } from "./use-contour"
+import { usePlacedByPhoto } from "./use-placed-by-photo"
 import { ToolSettings } from "./tool-settings"
 import { CentreCheck } from "./centre-check"
 
 export function ContourEditor({ plate, id }: { plate: Plate; id: string }) {
   const { t } = useTranslation("prepare")
   const contour = useContour(plate, id)
+  const placedByPhoto = usePlacedByPhoto(plate)
   const [editing, edit] = useState(false)
   const uid = useId()
   const stock = plate.setup.stock
@@ -47,7 +49,7 @@ export function ContourEditor({ plate, id }: { plate: Plate; id: string }) {
   const fields = ["x", "y", "width", "height"] as const
   return (
     <FieldGroup>
-      <p>{t("cut.photo")}</p>
+      {placedByPhoto && <p>{t("cut.photo")}</p>}
       <p>{t("cut.legend")}</p>
       <FieldGroup className="grid grid-cols-2 gap-2">
         {fields.map((key) => {
