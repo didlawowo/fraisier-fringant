@@ -4,6 +4,20 @@ Every notable change to OpenSpindle, newest first. The project follows
 [semantic versioning](https://semver.org/) and
 [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [0.29.0] — 2026-12-29
+
+### Features
+
+- *(prepare)* Calculer les trous libres et garder chaque bride sur sa vis (#175)
+- *(prepare)* Tirer à la souris les coins d'une découpe (#176)
+- *(measure)* Contrôle rapide à la réouverture d'un projet et reprise d'une mesure (#179)
+- *(job)* Vérifier avant de lancer, puis suivre l'usinage (#177)
+
+
+### Fixes
+
+- *(shell)* Les boutons du bas d'une longue fenêtre répondent de nouveau à la souris (#181)
+
 ## [0.28.0] — 2026-12-29
 
 ### Features
