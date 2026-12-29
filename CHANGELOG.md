@@ -4,6 +4,14 @@ Every notable change to OpenSpindle, newest first. The project follows
 [semantic versioning](https://semver.org/) and
 [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [0.22.0] — 2026-12-29
+
+### Features
+
+- *(i18n)* Toute l'interface, les alarmes et les messages s'affichent en français (#126)
+- *(cutting)* Le trajet d'une découpe ronde ou rectangulaire se calcule avec ses attaches (#136)
+- *(probing)* Une mesure arrêtée garde ses points et reprend à la pièce interrompue (#138)
+
 ## [0.21.0] — 2026-12-28
 
 ### Features
