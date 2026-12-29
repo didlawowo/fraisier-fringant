@@ -34,6 +34,41 @@ export function machineStateText(shown: string, t: DeviceT): string {
   return t(`states.${shown}`, { defaultValue: shown })
 }
 
+/** The machine's state as the workspace header words it. */
+export type MachineHeadline =
+  | "disconnected"
+  | "connecting"
+  | "ready"
+  | "moving"
+  | "paused"
+  | "alarm"
+  | "unknown"
+
+/** What each state the firmware reports comes to; any other one is unknown, never ready. */
+const HEADLINES: ReadonlyMap<string, MachineHeadline> = new Map([
+  ["Disconnected", "disconnected"],
+  ["Restarting", "connecting"],
+  ["Idle", "ready"],
+  ["Run", "moving"],
+  ["Home", "moving"],
+  ["Hold", "paused"],
+  ["Pause", "paused"],
+  // The firmware waits for the user, for a tool change among others.
+  ["Wait", "paused"],
+  ["Tool", "paused"],
+  ["Alarm", "alarm"],
+])
+
+/** The machine's state for the header. Status that is missing or too old says nothing. */
+export function machineHeadline(
+  snapshot: Pick<MachineSnapshot, "connection" | "telemetry">,
+  now: number
+): MachineHeadline {
+  if (snapshot.connection.status === "connecting") return "connecting"
+  const telemetry = isFresh(snapshot.telemetry, now) ? snapshot.telemetry : null
+  return HEADLINES.get(machineState(snapshot, telemetry)) ?? "unknown"
+}
+
 /**
  * Why a command is unavailable: availability decides; the schema catches out-of-range input
  * before it is sent, and the machine's limits what it would refuse. Null when it may run.

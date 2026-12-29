@@ -19,7 +19,7 @@ OpenSpindle is a desktop app for preparing, checking and running jobs on a Maker
 - Every piece on the bed measured in one run with the 3D probe: place, turn, sizes, cut-outs and height, with what could not be touched and why
 - Design rules that catch what the Z1 would not run as written, with fixes, checked before Run and marked where they are in the 3D view
 - Playback of the program as the firmware runs it, timed as the Z1's planner would move it by the machine's own limits, with how long it takes and the depth and width of cut
-- The G-code exactly as the machine receives it, and a glossary of the Z1's codes (**Help › G-code Glossary**)
+- The G-code exactly as the machine receives it, behind **G-code and console** on the Measure and Cut tabs, and a glossary of the Z1's codes (**Help › G-code Glossary**)
 - A run checklist, upload read-back and large programs sent in parts
 - The job followed live in the 3D view, with the moves ahead, where the probe touches next and the time left
 - Machine controls, a console to send the machine one line at a time, the machine's camera, its height map and its stored anchors
@@ -44,7 +44,7 @@ OpenSpindle is a desktop app for preparing, checking and running jobs on a Maker
 
 ## Quick start
 
-1. **Connect:** click the device card in **Prepare** and choose your Z1, or enter its IP address.
+1. **Connect:** click the machine button at the top right, then **Choose the machine…**, and choose your Z1, or enter its IP address.
 2. **Import:** drop your CAM's NC files on the window, open them with OpenSpindle from Finder or Explorer, or choose **File › Import…** or **File › Import from Fusion 360**. When a program splits into operations, or holds what the Z1 would not run as written, OpenSpindle asks first: which plate it goes to, how to split it and how to fix it.
 3. **Set up:** place the stock, set the work origin and assign the tools that were not matched from your library.
 4. **Check:** play the program back on the **Cut** tab.
@@ -60,7 +60,7 @@ Machine behaviour follows the source of [Makera's Z1 firmware](https://github.co
 - Stop ending in Alarm
 - programs sent in parts
 
-Importing, previewing and saving projects never send anything to the machine. Run lives only on the Cut tab; the bed measure has its own launch on Measure. The Device tab explicitly saves firmware configuration and vacuum defaults; startup settings take effect after a separate restart. Work-light preferences can adjust brightness while idle and turn the light off after the configured inactivity period. Controls the machine's state does not allow are refused, and a command whose outcome is unknown is never retried. Stop does not replace the machine's emergency stop.
+Importing, previewing and saving projects never send anything to the machine. Run lives only on the Cut tab; the bed measure has its own launch on Measure. The Device page explicitly saves firmware configuration and vacuum defaults; startup settings take effect after a separate restart. Work-light preferences can adjust brightness while idle and turn the light off after the configured inactivity period. Controls the machine's state does not allow are refused, and a command whose outcome is unknown is never retried. Stop does not replace the machine's emergency stop.
 
 If something behaves differently, **Help › Export Protocol Trace…** saves the recent exchange with the machine. Please open an issue with what you saw and the trace.
 

@@ -24,7 +24,6 @@ import {
   ResizablePanelGroup,
 } from "@/components/ui/resizable"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { DeviceCard } from "@/features/prepare/sidebar-header"
 import { MachineDiagnosis } from "@/features/device/machine-diagnosis"
 import { MachineConsole } from "./machine-console"
 import { CutFacts } from "./cut-facts"
@@ -49,6 +48,7 @@ import type { JobTimeline } from "./use-job-timeline"
 import { useCameraSurvey } from "./use-camera-survey"
 import { useProbeReview } from "./probe-review"
 import { useJobView } from "./use-job-view"
+import { PROGRAM_OPEN, useStoredFlag } from "./use-stored-flag"
 import { MeasurePanel } from "@/features/measure/measure-panel"
 import {
   startMeasure,
@@ -174,9 +174,6 @@ function JobPanel({
       className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden"
       aria-label={measuring ? mt("title") : t("jobPage.region")}
     >
-      <div className="shrink-0 p-3 pb-0">
-        <DeviceCard />
-      </div>
       <JobToolbar
         view={view}
         elsewhere={elsewhere}
@@ -334,9 +331,14 @@ export function JobPage({
   const check = useCompiledProgramCheck(subject?.compiled ?? null)
   const timeline = useJobTimeline(subject, followTarget(displayView))
   const prediction = useCutPrediction(subject)
+  const [programOpen, setProgramOpen] = useStoredFlag(PROGRAM_OPEN)
   const layout = useDefaultLayout({
     id: "openspindle-job",
-    panelIds: ["job-panel", "job-viewer", "job-program"],
+    panelIds: [
+      "job-panel",
+      "job-viewer",
+      ...(programOpen ? ["job-program"] : []),
+    ],
     onlySaveAfterUserInteractions: true,
   })
 
@@ -344,6 +346,7 @@ export function JobPage({
   // Only a new request seeks; the callbacks of the render that carried it are current.
   useEffect(() => {
     if (requestedLine === null) return
+    if (!programOpen) setProgramOpen(true)
     seekLine(requestedLine)
     onRequestedLineShown()
   }, [requestedLine])
@@ -396,16 +399,23 @@ export function JobPage({
           />
         </main>
       </ResizablePanel>
-      <ResizableHandle withHandle aria-label={t("jobPage.resizeGcodePanel")} />
-      <ResizablePanel
-        id="job-program"
-        defaultSize={360}
-        minSize={280}
-        maxSize={640}
-        groupResizeBehavior="preserve-pixel-size"
-      >
-        <ProgramPanel subject={subject} check={check} timeline={timeline} />
-      </ResizablePanel>
+      {programOpen && (
+        <>
+          <ResizableHandle
+            withHandle
+            aria-label={t("jobPage.resizeGcodePanel")}
+          />
+          <ResizablePanel
+            id="job-program"
+            defaultSize={360}
+            minSize={280}
+            maxSize={640}
+            groupResizeBehavior="preserve-pixel-size"
+          >
+            <ProgramPanel subject={subject} check={check} timeline={timeline} />
+          </ResizablePanel>
+        </>
+      )}
     </ResizablePanelGroup>
   )
 }

@@ -10,6 +10,20 @@ export const frShell: UiResources["shell"] = {
     panel: "Panneau",
     running: "(en cours)",
   },
+  machine: {
+    states: {
+      disconnected: "Machine non connectée",
+      connecting: "Connexion en cours",
+      ready: "Machine prête",
+      moving: "Machine en mouvement",
+      paused: "Machine en pause",
+      alarm: "Machine en alarme",
+      unknown: "État inconnu",
+    },
+    choose: "Choisir la machine…",
+    simulation: "Simulation",
+  },
+  program: "G-code et console",
   panel: {
     region: "Panneau machine, 480 × 320",
     follow: "Suivi",
