@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest"
 import { resolveOperation, kindOf } from "../operations/kinds"
 import { compilePlate } from "../compile/compile"
 import { plateWorkArea } from "../compile/toolpath-bounds"
+import { checkDesignRules } from "../design-rules/check"
 import { createOperation, OperationSourceSchema } from "../operations/operation"
 import { createPlate, createPlateSetup } from "../plate/plate"
 import type { Plate } from "../plate/plate"
@@ -443,6 +444,19 @@ describe("contour operation", () => {
     if (!old.ok) throw new Error(old.error)
     expect(old.value.leftOut).toEqual([])
     expect(old.value.document).toEqual(ProjectDocumentSchema.parse(empty))
+  })
+
+  test("a contour's planned overcut is not too deep a cut, any more is", () => {
+    const plate = plateOf()
+    const rulesAt = (limit: number) =>
+      checkDesignRules(
+        plate,
+        compilePlate(plate, [tool]),
+        { "max-cut-depth": { severity: "warning", limit } },
+        [tool]
+      ).violations.map(({ rule }) => rule)
+    expect(rulesAt(5)).not.toContain("max-cut-depth")
+    expect(rulesAt(4.9)).toContain("max-cut-depth")
   })
 
   test("the operation diagnostics have a French translation", () => {

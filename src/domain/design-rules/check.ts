@@ -220,7 +220,8 @@ const inCutout = (
 function* moveSubjects(
   compiled: CompiledPlate,
   region: Region,
-  radius: (tool: number) => number
+  radius: (tool: number) => number,
+  overcuts: ReadonlyMap<string, number>
 ): Generator<MoveSubject> {
   const { spans } = compiled
   let spanIndex = 0
@@ -274,17 +275,27 @@ function* moveSubjects(
       region.bottom === null || lowest >= region.bottom - EPSILON
     if (overBottom && inCutout(start, end, region, radius(segment.tool)))
       continue
+    const operationId = operationAt(segment.line)
     yield {
       segment,
-      operationId: operationAt(segment.line),
+      operationId,
       cutting: cutting(segment),
       plungeRate:
         z1 < z0 ? (segment.feed * (z0 - z1)) / Math.hypot(travel, z1 - z0) : 0,
       depth: region.top - lowest,
       under: region.bottom === null ? null : region.bottom - lowest,
+      overcut: overcuts.get(operationId ?? "") ?? 0,
     }
   }
 }
+
+/** How far under the stock each contour of a plate is set to cut, by operation. */
+const contourOvercuts = ({ operations }: Plate) =>
+  new Map(
+    operations.flatMap(({ id, source }) =>
+      source.kind === "contour" ? [[id, source.overcut] as const] : []
+    )
+  )
 
 /** Ranges merged across their smallest gaps until at most `limit` remain. */
 function coarsen(
@@ -588,7 +599,12 @@ export function checkDesignRules(
 
   const failures = runRules(
     rulesOf("move"),
-    moveSubjects(compiled, region, toolRadii(plate, library)),
+    moveSubjects(
+      compiled,
+      region,
+      toolRadii(plate, library),
+      contourOvercuts(plate)
+    ),
     {
       settings,
       group: (move) => move.operationId ?? "",
