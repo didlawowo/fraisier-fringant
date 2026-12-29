@@ -38,9 +38,9 @@ import { contactCount } from "@/domain/probing/tasks/measure/sequence"
 import {
   measureStep,
   needsProbeCheck,
+  pointsFound,
 } from "@/domain/probing/tasks/measure/steps"
 import type { Missing, World } from "@/domain/probing/tasks/measure/world"
-import { pieceWalls } from "@/domain/probing/tasks/measure/walls"
 import { remainingOf } from "@/domain/tracking/remaining"
 import { dispatchAndKeep } from "@/features/history/auto-save"
 import { StageCard } from "@/features/job/stage-card"
@@ -328,21 +328,19 @@ function Running({ measure }: { measure: Measure }) {
   const pace = context.kit.probing?.pace
   const all = Math.max(forecast.programs.length, done.length + (next ? 1 : 0))
   const count = next?.shots.length ?? 0
-  const duration = measureRemaining({
-    forecast: forecast.programs,
-    done,
-    pace,
-  })
-  const planTime = pace ? routines * pace.routine : 0
+  const left = measureRemaining({ forecast: forecast.programs, done, pace })
+  // From the start of the measure, as the elapsed time the pace is corrected with.
+  const spent = measureSeconds(done, pace) ?? 0
   const time = remainingOf({
     startedAt: startedAt ?? now,
     now,
     pausedMs: 0,
-    planTime,
-    planDuration: duration,
+    planTime: spent + (pace ? routines * pace.routine : 0),
+    planDuration: left === null ? null : spent + left,
   })
   const formatDuration = (seconds: number) => {
-    const minutes = Math.max(0, Math.round(seconds / 60))
+    const minutes = Math.round(seconds / 60)
+    if (minutes < 60) return t("during.minutes", { minutes })
     return t("during.duration", {
       hours: Math.floor(minutes / 60),
       minutes: minutes % 60,
@@ -379,7 +377,7 @@ function Running({ measure }: { measure: Measure }) {
       />
       <FieldDescription className="font-numeric">
         {time.remaining === null
-          ? t("during.unknown")
+          ? t("during.unknown", { elapsed: formatDuration(time.elapsed) })
           : t("during.time", {
               elapsed: formatDuration(time.elapsed),
               left: formatDuration(time.remaining),
@@ -439,18 +437,7 @@ function Ended({ measure }: { measure: Measure }) {
   const { status, stop, world, start, id, applied } = measure
   const stopped = status === "stopped"
   const reports = useMemo(() => reportOf(world, stopped), [world, stopped])
-  const countStored = (current: World) =>
-    current.pieces.reduce(
-      (sum, piece) =>
-        sum +
-        piece.tops.length +
-        pieceWalls(piece).reduce(
-          (count, wall) => count + wall.readings.length,
-          0
-        ),
-      0
-    )
-  const kept = 2 * Math.max(0, countStored(world) - countStored(start))
+  const kept = Math.max(0, pointsFound(world) - pointsFound(start))
   const userStopped = stop?.code === "user"
   const checkProbe = stop ? needsProbeCheck(stop.code) : false
   const same = useMemo(

@@ -13,7 +13,10 @@ const program = (shots: readonly unknown[]): MeasureProgram =>
 describe("measureStep", () => {
   test("identifies the current probing and its kind", () => {
     const edges = shot("piece-1", [{ wall: { cutout: null } }])
-    const cutout = shot("piece-1", [{ wall: { cutout: 2 } }])
+    const cutout = shot("piece-1", [
+      { wall: { cutout: null } },
+      { wall: { cutout: 2 } },
+    ])
     const top = shot("piece-2")
     const current = program([edges, cutout, top])
 

@@ -1,4 +1,6 @@
 import type { MeasureProgram } from "./sequence"
+import { pieceWalls } from "./walls"
+import type { World } from "./world"
 
 export type MeasureStep = {
   readonly kind: "edges" | "cutouts" | "top"
@@ -28,3 +30,13 @@ export function measureStep(
 export function needsProbeCheck(code: string): boolean {
   return !["user", "changed", "refused"].includes(code)
 }
+
+/** The points a world keeps, as a program counts them: the probe touches each place twice. */
+export const pointsFound = ({ pieces }: Pick<World, "pieces">) =>
+  pieces.reduce(
+    (sum, piece) =>
+      sum +
+      2 * piece.tops.length +
+      2 * pieceWalls(piece).flatMap(({ readings }) => readings).length,
+    0
+  )

@@ -46,18 +46,16 @@ export const enMeasure = {
     prepare: "Open Prepare",
   },
   during: {
-    program: "Program {{number}}: {{piece}}",
-    routines: "{{done}} of {{count}} probings done",
     planning: "Planning the next program…",
     waiting: "Waiting: {{reason}}",
     stepEdges: "Edges of {{piece}}",
     stepCutouts: "Cut-outs of {{piece}}",
     stepTop: "Top of {{piece}}",
     contacts: "Points found: {{found}} of {{planned}}",
+    minutes: "{{minutes}} min",
     duration: "{{hours}} h {{minutes}} min",
-    unknown: "Remaining time unknown",
+    unknown: "Elapsed: {{elapsed}}. Remaining time unknown.",
     time: "Elapsed: {{elapsed}}. Remaining: {{left}}. Ends at {{end}}.",
-    elapsed: "{{elapsed}} min spent",
     edges: "{{touched}} of {{all}} edges,",
     top: "top touched",
     noTop: "top not touched",
@@ -65,7 +63,10 @@ export const enMeasure = {
   after: {
     finished: "Measure finished",
     stopped: "Measure stopped",
-    kept: "{{count}} points kept. What was found before is kept below. Nothing starts again by itself.",
+    kept_one:
+      "{{count}} point kept. What was found before is kept below. Nothing starts again by itself.",
+    kept_other:
+      "{{count}} points kept. What was found before is kept below. Nothing starts again by itself.",
     checkProbe:
       "Before measuring again, check the probe and find out what it met.",
     size: "Size",
