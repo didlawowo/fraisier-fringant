@@ -12,7 +12,7 @@ import {
 } from "@/domain/cutting/contour-setup"
 import type { ContourSource } from "@/domain/cutting/source"
 import type { Plate } from "@/domain/plate/plate"
-import { shownText } from "@/i18n/renderer"
+import { shownNumber, shownText } from "@/i18n/renderer"
 import { useContour } from "./use-contour"
 import { usePlacedByPhoto } from "./use-placed-by-photo"
 import { ToolSettings } from "./tool-settings"
@@ -102,13 +102,14 @@ export function ContourEditor({ plate, id }: { plate: Plate; id: string }) {
       {loosePartRisk(tabs.count) && <p role="alert">{t("cut.risk")}</p>}
       <p className="font-numeric">
         {t("cut.depth", {
-          total: +cutDepth(stock, overcut).toFixed(4),
-          stock: stock.height,
-          extra: overcut,
+          total: shownNumber(cutDepth(stock, overcut), 4),
+          stock: shownNumber(stock.height, 4),
+          extra: shownNumber(overcut, 4),
         })}
       </p>
       <p className="font-numeric">
-        {tool && `${shownText(tool.name)} · Ø ${tool.diameter} mm`}
+        {tool?.diameter &&
+          `${shownText(tool.name)} · Ø ${shownNumber(tool.diameter)} mm`}
       </p>
       <Button variant="outline" onClick={() => edit(!editing)}>
         {t(editing ? "cut.cancel" : "cut.edit")}

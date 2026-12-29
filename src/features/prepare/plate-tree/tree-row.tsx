@@ -69,7 +69,7 @@ import type { WorkspaceCommand } from "@/domain/workspace/workspace"
 import { useFusionUpdate } from "@/features/fusion360/use-fusion-update"
 import { useOperationIcon } from "@/features/prepare/operation-icon"
 import { openDialog } from "@/features/shell/dialogs"
-import { shownText } from "@/i18n/renderer"
+import { shownNumber, shownText } from "@/i18n/renderer"
 import { lockToggleCopy, toggleLock } from "../arrange/use-arrange-events"
 import { FIXTURE_ICONS } from "../fixtures/fixture-icon"
 import { selectSections } from "../selection"
@@ -1171,8 +1171,8 @@ function PathRow(
           active={selected}
           title={t("tree.pathCenter", {
             label: node.label,
-            x: x.toFixed(2),
-            y: y.toFixed(2),
+            x: shownNumber(x, 2),
+            y: shownNumber(y, 2),
             suppressed: suppressed ? t("tree.suppressedSuffix") : "",
           })}
           onClick={props.onSelectSection}

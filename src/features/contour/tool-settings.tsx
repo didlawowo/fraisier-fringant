@@ -14,6 +14,7 @@ import {
 } from "@/domain/cutting/contour-setup"
 import type { Rates } from "@/domain/cutting/contour-setup"
 import type { Tool } from "@/domain/tools/tool"
+import { shownNumber } from "@/i18n/renderer"
 
 type Apply = (tool: Tool, values: Rates) => void
 
@@ -107,7 +108,7 @@ export function ToolSettings({
           value={tool.id}
           options={tools.map((item) => ({
             value: item.id,
-            label: `${item.name} · Ø ${item.diameter} mm`,
+            label: `${item.name} · Ø ${shownNumber(item.diameter)} mm`,
           }))}
           onValueChange={choose}
         />

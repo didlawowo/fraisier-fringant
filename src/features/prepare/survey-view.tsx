@@ -24,10 +24,11 @@ import { Slider } from "@/components/ui/slider"
 import { Toggle } from "@/components/ui/toggle"
 import { dimensions } from "@/domain/probing/survey"
 import type { Survey } from "@/domain/probing/survey"
-import { formatMillimetres as mm } from "@/domain/geometry/millimetres"
-import { i18n, shownText } from "@/i18n/renderer"
+import { i18n, shownNumber, shownText } from "@/i18n/renderer"
 
 type Point = [number, number, number]
+
+const mm = (value: number) => shownNumber(value, 6)
 
 /** Orthographic projection with one scale for the entire replay, including the hidden future. */
 function Cloud({ points, step }: { points: Point[]; step: number }) {
@@ -195,7 +196,7 @@ function Replay({ survey }: { survey: Survey }) {
           {g.routine
             ? t(`survey.${g.routine.params.routine}`)
             : t("survey.unmatched")}{" "}
-          · Ø {g.routine?.diameter ?? "–"} mm
+          · Ø {g.routine?.diameter ? mm(g.routine.diameter) : "–"} mm
         </p>
         {!raw && calculated && (
           <div>

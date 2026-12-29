@@ -19,6 +19,7 @@ import {
   PROBE_3D_CORNER_LABELS,
   findsCorner,
 } from "@/domain/probing/tasks/origin/params"
+import { shownNumber } from "@/i18n/renderer"
 import { useArrange, useArrangeDrag } from "./arrange-state"
 import type {
   ArrangeState,
@@ -28,7 +29,7 @@ import type {
 
 const signed = (value: number) => {
   const rounded = toMicrometre(value)
-  return rounded > 0 ? `+${rounded}` : String(rounded)
+  return rounded > 0 ? `+${shownNumber(rounded)}` : shownNumber(rounded)
 }
 
 /** How far a drag has gone: the axes it moves along, and what it snapped to. */

@@ -4,19 +4,13 @@ import type {
   FixtureDefinition,
   FixtureModel,
 } from "@/domain/fixtures/definitions"
+import { shownNumber } from "@/i18n/renderer"
 import { FIXTURE_ICONS } from "./fixture-icon"
 import { useFixtureThumbnail } from "./fixture-thumbnails"
 
 /** A model's box as width × depth × height, in millimetres. */
 export function modelSize({ bounds: { min, max } }: FixtureModel) {
-  return max
-    .map((value, axis) =>
-      (value - min[axis]).toLocaleString("en-US", {
-        useGrouping: false,
-        maximumFractionDigits: 1,
-      })
-    )
-    .join(" × ")
+  return max.map((value, axis) => shownNumber(value - min[axis], 1)).join(" × ")
 }
 
 /** The fixture's model as a picture, its kind's icon without one, a placeholder while drawn. */
