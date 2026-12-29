@@ -18,7 +18,7 @@ import type { FileLink } from "@/domain/file-link"
 import type { FileKind, LinkedFileRead } from "@/platform/contract/files"
 import type { Host } from "@/platform/host"
 import { useHost } from "@/platform/host-context"
-import { shownText } from "@/i18n/renderer"
+import { i18n, shownText } from "@/i18n/renderer"
 
 /** The link to a file the page was given where it is on disk; null for one that is not on disk. */
 export function linkOf(host: Host, file: File): FileLink | null {
@@ -91,7 +91,7 @@ function useLinkState(
 }
 
 const dateText = (milliseconds: number) =>
-  new Date(milliseconds).toLocaleString(undefined, {
+  new Date(milliseconds).toLocaleString(i18n.language, {
     dateStyle: "medium",
     timeStyle: "short",
   })

@@ -25,7 +25,7 @@ import { Toggle } from "@/components/ui/toggle"
 import { dimensions } from "@/domain/probing/survey"
 import type { Survey } from "@/domain/probing/survey"
 import { formatMillimetres as mm } from "@/domain/geometry/millimetres"
-import { shownText } from "@/i18n/renderer"
+import { i18n, shownText } from "@/i18n/renderer"
 
 type Point = [number, number, number]
 
@@ -286,7 +286,7 @@ export function SurveyView({
         <CardDescription>
           {survey ? (
             <>
-              {new Date(survey.started).toLocaleString()} ·{" "}
+              {new Date(survey.started).toLocaleString(i18n.language)} ·{" "}
               {t(`survey.${survey.outcome}`)}
             </>
           ) : (
