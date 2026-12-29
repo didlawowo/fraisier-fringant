@@ -1,4 +1,5 @@
 import * as React from "react"
+import { shownNode } from "@/i18n/shown-node"
 import { cn } from "cn"
 
 function Card({
@@ -32,23 +33,35 @@ function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
+function CardTitle({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card-title"
       className={cn("font-heading text-sm font-medium", className)}
       {...props}
-    />
+    >
+      {shownNode(children)}
+    </div>
   )
 }
 
-function CardDescription({ className, ...props }: React.ComponentProps<"div">) {
+function CardDescription({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card-description"
       className={cn("text-xs/relaxed text-muted-foreground", className)}
       {...props}
-    />
+    >
+      {shownNode(children)}
+    </div>
   )
 }
 

@@ -4,6 +4,10 @@ import { PlateSchema } from "@/domain/plate/plate"
 import { EntityIdSchema, TextSchema } from "@/domain/primitives"
 import { RuleSettingsSchema } from "@/domain/rules/settings"
 import { libraryOf } from "@/domain/workspace/library"
+import {
+  PROJECT_VERSION_LIMIT,
+  ProjectVersionSchema,
+} from "@/domain/workspace/versions"
 import type { WorkspaceState } from "@/domain/workspace/workspace"
 import {
   ProjectProfileSchema,
@@ -104,6 +108,11 @@ const KeptSchema = z.preprocess(
       ),
     // A page before design rules kept none: its project sets no rule.
     ruleSettings: RuleSettingsSchema.default(() => ({})),
+    versions: z
+      .array(ProjectVersionSchema)
+      .max(PROJECT_VERSION_LIMIT)
+      .optional(),
+    currentVersionId: EntityIdSchema.nullable().optional(),
     project: z.object({
       name: TextSchema,
       fileName: z.string().min(1).max(1000),
@@ -120,6 +129,8 @@ const keptOf = (state: WorkspaceState, adoptedConnectionId: string | null) => ({
   selectedPlateId: state.selectedPlateId,
   heightMaps: state.heightMaps,
   ruleSettings: state.ruleSettings,
+  versions: state.versions ?? [],
+  currentVersionId: state.currentVersionId ?? null,
   project: state.project,
   unsaved: hasUnsavedChanges(state),
   adoptedConnectionId,
@@ -156,6 +167,8 @@ function restore(workspace: WorkspaceStore, text: string): boolean {
     state: {
       ...libraryOf(workspace.state),
       ...kept,
+      versions: kept.versions ?? [],
+      currentVersionId: kept.currentVersionId ?? null,
       project: {
         ...kept.project,
         profile: kept.project.profile ?? projectProfileOf(kept.plates),

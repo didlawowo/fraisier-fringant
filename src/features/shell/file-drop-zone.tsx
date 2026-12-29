@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next"
 import type { DragEvent, ReactNode } from "react"
 import { useNavigate } from "@tanstack/react-router"
 import { Upload } from "lucide-react"
-import { toast } from "sonner"
+import { toast } from "@/components/ui/toast"
 import {
   Empty,
   EmptyDescription,

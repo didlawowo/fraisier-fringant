@@ -1,6 +1,6 @@
 import { useId, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { toast } from "sonner"
+import { toast } from "@/components/ui/toast"
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -39,6 +39,7 @@ import { WORKSPACE_PROFILE } from "@/domain/fixtures/profiles"
 import type { Plate } from "@/domain/plate/plate"
 import { toMicrometre } from "@/domain/primitives"
 import { useMachineSnapshot, useWriteAnchors } from "@/platform/machine"
+import { shownText } from "@/i18n/renderer"
 
 const coordinateFormat = new Intl.NumberFormat("en-US", {
   useGrouping: false,
@@ -322,7 +323,7 @@ export function SaveAsAnchor({
             <TableBody>
               {changes.map((change) => (
                 <TableRow key={change.key}>
-                  <TableHead scope="row">{change.label}</TableHead>
+                  <TableHead scope="row">{shownText(change.label)}</TableHead>
                   <TableCell>
                     {change.from === null
                       ? "—"

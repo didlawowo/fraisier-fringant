@@ -16,6 +16,7 @@ import type {
   ViewerProblem,
   ViewerProblemRef,
 } from "@/components/workspace/viewer/viewer-input"
+import { shownText } from "@/i18n/renderer"
 import {
   fitOrthographicBounds,
   bedPictureShift,
@@ -749,7 +750,7 @@ export class BedScene {
   private showArrangeLabel(label: ArrangeLabel | null) {
     this.arrangeLabel = label
     const element = this.arrangeLabelElement.current
-    if (element && label) element.textContent = label.text
+    if (element && label) element.textContent = shownText(label.text)
     this.pinArrangeLabel()
   }
 

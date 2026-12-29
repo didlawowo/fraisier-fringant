@@ -1,6 +1,7 @@
 import { Wrench } from "lucide-react"
 import { cn } from "cn"
 import type { Tool } from "@/domain/tools/tool"
+import { shownText } from "@/i18n/renderer"
 
 /** What the image depends on: a full or partial library tool. */
 export type ToolImageSubject = Pick<Tool, "name"> & Partial<Pick<Tool, "image">>
@@ -23,7 +24,7 @@ export function ToolImage({
           className
         )}
         src={tool.image}
-        alt={tool.name}
+        alt={shownText(tool.name)}
       />
     )
   if (!fallback) return null

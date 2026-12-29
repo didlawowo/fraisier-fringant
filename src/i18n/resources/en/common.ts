@@ -27,6 +27,7 @@ export const enCommon = {
     relativeToAria: "{{label}} relative to",
   },
   toolCard: {
+    slot: "{{slot}}: {{tool}}",
     choose: "Choose tool",
     openLibrary: "Open the tool library",
     touchProbe: "Touch probe",
@@ -54,6 +55,7 @@ export const enCommon = {
     fullscreenAria: "Fullscreen camera",
     liveAlt: "Live machine camera",
   },
+  machineMessage: "Message from the machine: {{text}}",
   heightMap: {
     region: "Height map values",
     relativeHeight: "Relative height · mm",

@@ -35,6 +35,7 @@ import { plateLabel } from "@/domain/plate/plate"
 import type { Plate } from "@/domain/plate/plate"
 import { capitalize } from "@/domain/primitives"
 import type { SplitMode, SplitPart } from "@/domain/post-processing/split"
+import { shownText } from "@/i18n/renderer"
 import { AppDialog } from "./app-dialog"
 import { closeDialog } from "./dialogs"
 import { useApplyImport } from "./use-import"
@@ -132,7 +133,7 @@ function plateQuestion(
 const partNames = (parts: readonly SplitPart[], t: ShellT) =>
   t("import.parts", {
     count: parts.length,
-    names: parts.map((part) => part.name).join(", "),
+    names: parts.map((part) => shownText(part.name)).join(", "),
   })
 
 function splitQuestion(
@@ -193,7 +194,7 @@ function issueQuestion(
     name: group.name,
     title: issue.label,
     problem: {
-      text: `${issue.problem} ${issuePlace(plan, group, t)}`,
+      text: `${shownText(issue.problem)} ${issuePlace(plan, group, t)}`,
       suggestion: suggestionOf(issue),
     },
     choices: issue.choices.map((choice) => ({
@@ -309,7 +310,7 @@ export function ImportDialog({ plan }: { plan: ImportPlan }) {
         <QuestionnaireProgress />
         {questions.map((question) => (
           <QuestionnaireItem key={question.name} name={question.name} required>
-            <QuestionnaireTitle>{question.title}</QuestionnaireTitle>
+            <QuestionnaireTitle>{shownText(question.title)}</QuestionnaireTitle>
             {question.problem && (
               <QuestionnaireDescription render={<div />}>
                 <ProblemText
@@ -325,10 +326,10 @@ export function ImportDialog({ plan }: { plan: ImportPlan }) {
                   value={choice.value}
                   defaultChecked={choice.value === question.initial}
                 >
-                  <span className="font-medium">{choice.label}</span>
+                  <span className="font-medium">{shownText(choice.label)}</span>
                   {choice.description && (
                     <QuestionnaireChoiceDescription>
-                      {choice.description}
+                      {shownText(choice.description)}
                     </QuestionnaireChoiceDescription>
                   )}
                 </QuestionnaireChoice>

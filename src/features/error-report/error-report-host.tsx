@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { toast } from "sonner"
+import { toast } from "@/components/ui/toast"
 import { watchOfferedReports } from "@/app/errors/reports"
 import type { ErrorReport } from "@/app/errors/reports"
 import { useHost } from "@/platform/host-context"

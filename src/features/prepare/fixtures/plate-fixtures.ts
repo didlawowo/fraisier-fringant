@@ -1,7 +1,7 @@
 import { useMemo } from "react"
 import { useTranslation } from "react-i18next"
 import type { TFunction } from "i18next"
-import { toast } from "sonner"
+import { toast } from "@/components/ui/toast"
 import { useFixtureLibrary } from "@/app/fixtures/fixture-context"
 import type { WorkspaceStore } from "@/app/workspace/store"
 import { fixtureInstance, isBedKind } from "@/domain/fixtures/definitions"

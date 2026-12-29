@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query"
-import { toast } from "sonner"
+import { toast } from "@/components/ui/toast"
 import { planImport } from "@/app/workspace/import-plan"
 import { useWorkspaceStore } from "@/app/workspace/workspace-context"
 import { useHost } from "@/platform/host-context"

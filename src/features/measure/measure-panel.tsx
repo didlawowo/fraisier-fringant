@@ -56,10 +56,23 @@ import {
 } from "./measure-store"
 import type { Measure } from "./measure-store"
 
-/** The bed measure on the Job tab: what it will touch, how far it is, then what it found. */
-export function MeasurePanel() {
+/** The bed measure on the Measure tab: what it will touch, how far it is, then what it found. */
+export function MeasurePanel({ emptyReason }: { emptyReason?: string | null }) {
+  const { t } = useTranslation("measure")
   const measure = useMeasure()
-  if (!measure) return null
+  if (!measure)
+    return (
+      <StageCard title={t("title")} description={t("description")}>
+        <ReasonButton
+          label={t("run")}
+          reason={emptyReason ?? null}
+          size="sm"
+          onClick={openMeasure}
+        >
+          {t("run")}
+        </ReasonButton>
+      </StageCard>
+    )
   switch (measure.status) {
     case "opening":
       return <Opening missing={measure.missing} />

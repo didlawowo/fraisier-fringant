@@ -1,7 +1,7 @@
 import { useId } from "react"
 import { useTranslation } from "react-i18next"
 import type { TFunction } from "i18next"
-import { toast } from "sonner"
+import { toast } from "@/components/ui/toast"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { OptionSelect } from "@/components/option-select"
 import type { Option } from "@/components/option-select"
@@ -49,6 +49,7 @@ import {
   strategyDescriptionFor,
   strategyLabelFor,
 } from "@/features/probing/strategy-copy"
+import { shownText } from "@/i18n/renderer"
 
 const ROW = "grid grid-cols-2 items-center gap-3"
 
@@ -240,7 +241,10 @@ export function ProbingChoiceFields({
         </FieldLabel>
         {/* OptionSelect's options carry no note of what choosing them changes. */}
         <Select
-          items={probeOptions}
+          items={probeOptions.map(({ value, label }) => ({
+            value,
+            label: shownText(label),
+          }))}
           value={toolId ?? ""}
           onValueChange={(next) => {
             if (next !== null) changeProbe(next)
@@ -260,9 +264,9 @@ export function ProbingChoiceFields({
                   key={option.value}
                   value={option.value}
                   disabled={option.disabled}
-                  title={option.replaces}
+                  title={option.replaces && shownText(option.replaces)}
                 >
-                  {option.label}
+                  {shownText(option.label)}
                 </SelectItem>
               ))}
             </SelectGroup>

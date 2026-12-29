@@ -3,6 +3,7 @@ import type { Module, i18n as I18nInstance } from "i18next"
 import type { AppLanguage } from "./languages"
 import { enResources } from "./resources/en"
 import { frResources } from "./resources/fr"
+import { createShownText } from "./shown-text"
 
 // Keys come from the English resources, the fallback of every language; the fr resources
 // are typed as their shape, and i18next resolves t("a.b") over the nested keys.
@@ -28,8 +29,9 @@ export function createI18n(
     lng: language,
     fallbackLng: "en",
     resources: { en: enResources, fr: frResources },
-    // The page renders through React, which escapes on its own; the menus are plain strings.
-    interpolation: { escapeValue: false },
+    // Nothing is escaped: the page renders through React, which does it, and the menus are
+    // plain strings. A value may be a name or a message written in English, though.
+    interpolation: { escape: createShownText(instance) },
   })
   return instance
 }

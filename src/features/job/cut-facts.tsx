@@ -4,6 +4,7 @@ import { lineCut } from "@/domain/tools/cut-engagement"
 import type { LineCut, LineCutKind } from "@/domain/tools/cut-engagement"
 import type { Tool } from "@/domain/tools/tool"
 import { HeightMapFacts } from "@/components/workspace/height-map-grid"
+import { shownText } from "@/i18n/renderer"
 import type { JobT, JobSubject } from "./job-view"
 import type { CutPrediction } from "./use-cut-prediction"
 import type { CursorTool } from "./use-job-timeline"
@@ -97,8 +98,8 @@ export function CutFacts({
         {
           label: t("cut.tool"),
           value: (
-            <span className="block truncate" title={tool}>
-              {tool}
+            <span className="block truncate" title={shownText(tool)}>
+              {shownText(tool)}
             </span>
           ),
         },

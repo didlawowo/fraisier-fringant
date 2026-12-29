@@ -32,6 +32,11 @@ export const frNative: UiResources["native"] = {
     },
   },
   errors: {
+    start: "OpenSpindle n’a pas pu démarrer",
+    log: "Le journal n’a pas été exporté",
+    unexpected: "OpenSpindle a rencontré une erreur",
+    unexpectedDetail:
+      "{{name}} : {{message}}\n\nIdentifiant de l’erreur : {{id}}",
     crashing: "OpenSpindle plante à répétition",
     crashingDetail:
       "La page de la fenêtre a planté plusieurs fois et n’a pas été rechargée. Redémarrez OpenSpindle pour réessayer.",

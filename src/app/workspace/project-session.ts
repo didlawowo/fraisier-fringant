@@ -20,9 +20,13 @@ type Baseline = Pick<
   WorkspaceState,
   "plates" | "heightMaps" | "ruleSettings"
 > & {
+  readonly versions: NonNullable<WorkspaceState["versions"]>
+  readonly currentVersionId: string | null
   readonly name: string
   readonly profile: WorkspaceState["project"]["profile"]
 }
+
+const NO_VERSIONS: NonNullable<WorkspaceState["versions"]> = []
 
 /**
  * Set when the app starts with a new project, so there is always one to compare with; "edited"
@@ -34,6 +38,8 @@ const baselineOf = (state: WorkspaceState): Baseline => ({
   plates: state.plates,
   heightMaps: state.heightMaps,
   ruleSettings: state.ruleSettings,
+  versions: state.versions ?? NO_VERSIONS,
+  currentVersionId: state.currentVersionId ?? null,
   name: state.project.name,
   profile: state.project.profile,
 })
@@ -84,6 +90,8 @@ export function hasUnsavedChanges(state: WorkspaceState): boolean {
     current.plates !== baseline.plates ||
     current.heightMaps !== baseline.heightMaps ||
     current.ruleSettings !== baseline.ruleSettings ||
+    current.versions !== baseline.versions ||
+    current.currentVersionId !== baseline.currentVersionId ||
     current.profile !== baseline.profile ||
     current.name !== baseline.name
   )

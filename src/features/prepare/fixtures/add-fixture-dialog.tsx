@@ -22,6 +22,7 @@ import type { FixtureDefinition } from "@/domain/fixtures/definitions"
 import { plateLabel } from "@/domain/plate/plate"
 import type { Plate } from "@/domain/plate/plate"
 import { AppDialog } from "@/features/shell/app-dialog"
+import { shownText } from "@/i18n/renderer"
 import { usePrepareSelection } from "../plate-tree/use-prepare-selection"
 import { FixturePicture, modelSize } from "./fixture-picture"
 import {
@@ -59,9 +60,9 @@ function FixtureChoice({
         <div className="flex min-w-0 items-center gap-2">
           <ItemTitle
             className="min-w-0 flex-1 truncate"
-            title={definition.name}
+            title={shownText(definition.name)}
           >
-            {definition.name}
+            {shownText(definition.name)}
           </ItemTitle>
           {placed > 0 && (
             <Badge variant="secondary" className="font-numeric">
@@ -121,10 +122,10 @@ function FixtureChoices({
             return (
               <section
                 key={kind}
-                aria-label={group}
+                aria-label={shownText(group)}
                 className="flex flex-col gap-2"
               >
-                <h3 className="text-muted-foreground">{group}</h3>
+                <h3 className="text-muted-foreground">{shownText(group)}</h3>
                 <ItemGroup className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                   {definitions.map((definition) => (
                     <FixtureChoice

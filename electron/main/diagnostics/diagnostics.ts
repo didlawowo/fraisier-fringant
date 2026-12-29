@@ -11,6 +11,7 @@ import type { FileService } from "../services/file-service"
 import type { ErrorReports } from "./error-reports"
 import { log } from "./log"
 import type { DiagnosticsSettingsStore } from "./settings"
+import { nativeMessage, nativeText } from "../native-text"
 
 const OS_NAMES: Readonly<Record<string, string>> = {
   darwin: "macOS",
@@ -91,10 +92,7 @@ export class Diagnostics {
     try {
       await this.exportLog(files)
     } catch (error) {
-      showErrorMessage(
-        "The log was not exported",
-        error instanceof Error ? error.message : String(error)
-      )
+      showErrorMessage(nativeText("errors.log"), nativeMessage(error))
     }
   }
 }

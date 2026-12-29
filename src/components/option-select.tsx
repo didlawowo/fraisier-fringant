@@ -8,6 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { shownText } from "@/i18n/renderer"
 
 export interface Option<T extends string | number> {
   value: T
@@ -42,7 +43,10 @@ export function OptionSelect<T extends string | number>({
 }: OptionSelectProps<T>) {
   return (
     <Select
-      items={options}
+      items={options.map(({ value: item, label }) => ({
+        value: item,
+        label: shownText(label),
+      }))}
       value={value}
       disabled={disabled}
       onValueChange={(next) => {
@@ -62,13 +66,13 @@ export function OptionSelect<T extends string | number>({
               key={option.value}
               value={option.value}
               disabled={option.disabled}
-              title={option.reason}
+              title={option.reason && shownText(option.reason)}
               // A disabled option takes no pointer events, which its reason needs to show.
               className={cn(
                 option.reason && "data-disabled:pointer-events-auto"
               )}
             >
-              {option.label}
+              {shownText(option.label)}
             </SelectItem>
           ))}
         </SelectGroup>

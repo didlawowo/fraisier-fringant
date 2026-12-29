@@ -19,6 +19,7 @@ import { COORDINATE_LIMIT } from "@/domain/primitives"
 import type { Point3 } from "@/domain/primitives"
 import type { MachineAction } from "@/features/job/job-hooks"
 import { MachineActionButton } from "@/features/job/stage-card"
+import { shownText } from "@/i18n/renderer"
 import {
   AnchorPlacementFields,
   RelativePointFields,
@@ -208,7 +209,7 @@ export function AssistFields({ setup, disabled, onChange }: SetupFieldsProps) {
             data-disabled={disabled}
           >
             <FieldLabel htmlFor={`${id}-${key}`}>
-              {ASSIST_LABELS[key]}
+              {shownText(ASSIST_LABELS[key])}
             </FieldLabel>
             <OptionSelect
               id={`${id}-${key}`}

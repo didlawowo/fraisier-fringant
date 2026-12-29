@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef } from "react"
 import { useForm, useStore } from "@tanstack/react-form"
 import { useTranslation } from "react-i18next"
-import { toast } from "sonner"
+import { toast } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -40,6 +40,7 @@ import type { Plate } from "@/domain/plate/plate"
 import { usePlateBedSetup } from "@/features/prepare/fixtures/plate-fixtures"
 import { AppDialog } from "@/features/shell/app-dialog"
 import { currentDialog, openDialog } from "@/features/shell/dialogs"
+import { shownText } from "@/i18n/renderer"
 import { AnnotatedPhoto } from "./annotated-photo"
 import { useBedPicture } from "./bed-picture"
 import type { FoundOnBed } from "./bed-picture"
@@ -401,7 +402,10 @@ function PieceChoices({
                               {t("bedPieces.use")}
                             </FieldLabel>
                             <Select
-                              items={options}
+                              items={options.map(({ value, label }) => ({
+                                value,
+                                label: shownText(label),
+                              }))}
                               value={choice.onto}
                               onValueChange={(onto) => {
                                 if (onto !== null) change({ onto })
@@ -417,7 +421,7 @@ function PieceChoices({
                                 <SelectGroup>
                                   {options.map(({ value, label }) => (
                                     <SelectItem key={value} value={value}>
-                                      {label}
+                                      {shownText(label)}
                                     </SelectItem>
                                   ))}
                                 </SelectGroup>

@@ -2,9 +2,11 @@
 
 import * as React from "react"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
+import { shownNode } from "@/i18n/shown-node"
 import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
+import { shownText } from "@/i18n/renderer"
 import { XIcon } from "lucide-react"
 
 function Dialog({ ...props }: DialogPrimitive.Root.Props) {
@@ -71,7 +73,7 @@ function DialogContent({
             }
           >
             <XIcon />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">{shownText("Close")}</span>
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Popup>
@@ -116,18 +118,25 @@ function DialogFooter({
   )
 }
 
-function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
+function DialogTitle({
+  className,
+  children,
+  ...props
+}: DialogPrimitive.Title.Props) {
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
       className={cn("font-heading text-sm font-medium", className)}
       {...props}
-    />
+    >
+      {shownNode(children)}
+    </DialogPrimitive.Title>
   )
 }
 
 function DialogDescription({
   className,
+  children,
   ...props
 }: DialogPrimitive.Description.Props) {
   return (
@@ -138,7 +147,9 @@ function DialogDescription({
         className
       )}
       {...props}
-    />
+    >
+      {shownNode(children)}
+    </DialogPrimitive.Description>
   )
 }
 

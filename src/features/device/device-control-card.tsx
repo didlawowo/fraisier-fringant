@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import { Card, CardContent } from "@/components/ui/card"
 import { FieldLegend, FieldSet } from "@/components/ui/field"
+import { shownText } from "@/i18n/renderer"
 
 /** One titled, icon-led card of the device panel; every card shares this frame. */
 export function ControlCard({
@@ -21,7 +22,7 @@ export function ControlCard({
           <FieldLegend className="flex w-full items-center justify-between gap-3">
             <span className="flex items-center gap-2">
               {icon}
-              {title}
+              {shownText(title)}
             </span>
             {action}
           </FieldLegend>

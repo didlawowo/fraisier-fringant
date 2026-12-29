@@ -32,6 +32,7 @@ import { DEFAULT_KIT, kitForPlate } from "@/domain/fixtures/catalog"
 import { NC_GLOSSARY_GROUPS } from "@/domain/nc/glossary"
 import type { NcGlossaryEntry, NcGlossaryGroup } from "@/domain/nc/glossary"
 import { AppDialog } from "@/features/shell/app-dialog"
+import { shownText } from "@/i18n/renderer"
 
 /** An entry with why combining operations refuses its example; null when it combines. */
 type GlossaryRow = NcGlossaryEntry & { readonly refusal: string | null }
@@ -41,7 +42,7 @@ const GROUPS = Object.keys(NC_GLOSSARY_GROUPS) as NcGlossaryGroup[]
 /** Whether an entry matches every word of a search, in its code, name, words or description. */
 function matches(entry: NcGlossaryEntry, query: string) {
   const text =
-    `${entry.code} ${entry.name} ${entry.words} ${entry.description}`.toLowerCase()
+    `${entry.code} ${shownText(entry.name)} ${entry.words} ${shownText(entry.description)}`.toLowerCase()
   return query
     .toLowerCase()
     .split(/\s+/)
@@ -64,10 +65,10 @@ function ExplainedBadge({
         delay={200}
         render={<Badge variant={variant} tabIndex={0} />}
       >
-        {label}
+        {shownText(label)}
       </TooltipTrigger>
       <TooltipContent side="left" className="max-w-72">
-        {reason}
+        {shownText(reason)}
       </TooltipContent>
     </Tooltip>
   )
@@ -112,10 +113,10 @@ function GlossaryItem({
       <ItemContent>
         <ItemTitle>
           <code className="font-mono">{entry.code}</code>
-          <span>{entry.name}</span>
+          <span>{shownText(entry.name)}</span>
         </ItemTitle>
         <ItemDescription className="line-clamp-none">
-          {entry.description}
+          {shownText(entry.description)}
         </ItemDescription>
         <ItemDescription>
           {entry.words && (
@@ -198,10 +199,12 @@ export function GCodeGlossaryDialog({ onClose }: { onClose: () => void }) {
             return (
               <section
                 key={group}
-                aria-label={groupTitle}
+                aria-label={shownText(groupTitle)}
                 className="flex flex-col gap-2"
               >
-                <h3 className="text-muted-foreground">{groupTitle}</h3>
+                <h3 className="text-muted-foreground">
+                  {shownText(groupTitle)}
+                </h3>
                 <ItemGroup className="gap-2">
                   {entries.map((entry) => (
                     <GlossaryItem

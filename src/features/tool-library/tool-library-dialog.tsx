@@ -21,6 +21,7 @@ import { FieldDescription } from "@/components/ui/field"
 import { Separator } from "@/components/ui/separator"
 import { FilePicker } from "@/components/file-picker"
 import { FILE_KINDS } from "@/platform/contract/files"
+import { shownText } from "@/i18n/renderer"
 import { ToolEditor } from "./tool-editor"
 import { ToolCatalogSelect, ToolSearch, ToolTable } from "./tool-table"
 import { useToolLibrary } from "./use-tool-library"
@@ -286,7 +287,7 @@ export function ToolLibraryDialog({
         </div>
         <LibraryFeedback library={library} />
         <DialogFooter className="items-center justify-between px-4 py-3">
-          <span role="status">{library.status}</span>
+          <span role="status">{shownText(library.status)}</span>
           <div className="flex gap-2">
             <Button
               variant="outline"

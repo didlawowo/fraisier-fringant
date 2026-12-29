@@ -7,7 +7,7 @@ import {
 } from "react"
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
-import { toast } from "sonner"
+import { toast } from "@/components/ui/toast"
 import { isFresh } from "@/machine/contract"
 import {
   machineErrorCode,

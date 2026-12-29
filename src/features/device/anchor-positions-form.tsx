@@ -27,6 +27,7 @@ import { ReasonButton } from "@/components/workspace/reason-button"
 import type { AnchorXY, StoredAnchor } from "@/domain/anchors/stored-anchors"
 import { toMicrometre } from "@/domain/primitives"
 import type { AnchorPosition } from "@/machine/contract"
+import { shownText } from "@/i18n/renderer"
 
 /** Changing where the machine stores its anchors. */
 export type AnchorWriting = {
@@ -60,7 +61,7 @@ function changesOf(
       return [
         {
           key: `${anchor.id}-${axis}`,
-          label: `${anchor.name} ${axis}`,
+          label: `${shownText(anchor.name)} ${axis}`,
           from,
           to,
         },
@@ -195,7 +196,7 @@ export function AnchorPositionsForm({
             <TableBody>
               {changes.map((change) => (
                 <TableRow key={change.key}>
-                  <TableHead scope="row">{change.label}</TableHead>
+                  <TableHead scope="row">{shownText(change.label)}</TableHead>
                   <TableCell>
                     {coordinateFormat.format(change.from)} →{" "}
                     {coordinateFormat.format(change.to)}

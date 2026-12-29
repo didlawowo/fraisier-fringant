@@ -26,7 +26,7 @@ import type { ErrorReports } from "../diagnostics/error-reports.ts"
 import { log } from "../diagnostics/log.ts"
 import { portMainTransport } from "../rpc/port-main-transport.ts"
 import type { FileService } from "../services/file-service.ts"
-import { nativeText } from "../native-text.ts"
+import { nativeMessage, nativeText } from "../native-text.ts"
 
 /** The machine process's entry, built beside the main process's (electron.vite.config.ts). */
 const MACHINE_PROCESS = fileURLToPath(new URL("./machine.js", import.meta.url))
@@ -123,10 +123,7 @@ export class MachineHost {
         contents: await this.system.call("machine.protocolTrace", undefined),
       })
     } catch (error) {
-      showErrorMessage(
-        nativeText("errors.trace"),
-        error instanceof Error ? error.message : String(error)
-      )
+      showErrorMessage(nativeText("errors.trace"), nativeMessage(error))
     }
   }
 

@@ -1,6 +1,6 @@
 import { useId, useMemo } from "react"
 import { useForm } from "@tanstack/react-form"
-import { toast } from "sonner"
+import { toast } from "@/components/ui/toast"
 import { useTranslation } from "react-i18next"
 import type { TFunction } from "i18next"
 import type { z } from "zod"

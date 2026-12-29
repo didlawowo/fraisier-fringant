@@ -29,7 +29,7 @@ import {
   X,
 } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
-import { toast } from "sonner"
+import { toast } from "@/components/ui/toast"
 import { useTranslation } from "react-i18next"
 import { operationDisplayName } from "@/features/probing/strategy-copy"
 import type { TFunction } from "i18next"
@@ -69,6 +69,7 @@ import type { WorkspaceCommand } from "@/domain/workspace/workspace"
 import { useFusionUpdate } from "@/features/fusion360/use-fusion-update"
 import { useOperationIcon } from "@/features/prepare/operation-icon"
 import { openDialog } from "@/features/shell/dialogs"
+import { shownText } from "@/i18n/renderer"
 import { lockToggleCopy, toggleLock } from "../arrange/use-arrange-events"
 import { FIXTURE_ICONS } from "../fixtures/fixture-icon"
 import { selectSections } from "../selection"
@@ -388,7 +389,7 @@ function StockRow(
         <Cylinder />
         <span className="truncate">{node.label}</span>
         <span className="truncate text-muted-foreground">
-          {plate.setup.stock?.name ?? t("tree.none")}
+          {shownText(plate.setup.stock?.name ?? t("tree.none"))}
         </span>
       </RowButton>
     </RowFrame>
@@ -540,7 +541,7 @@ function FixtureRow(
               action: lock.label,
               label: node.label,
             })}
-            title={lock.description}
+            title={shownText(lock.description)}
             pressed={locked}
             onClick={toggleLocked}
           >
@@ -794,7 +795,7 @@ function OperationMenu({
               disabled={target.id === plateId}
               onClick={() => onMove(target.id)}
             >
-              {plateLabel(target, index)}
+              {shownText(plateLabel(target, index))}
             </ContextMenuItem>
           ))}
         </ContextMenuSubContent>
@@ -911,7 +912,7 @@ function OperationRow(
               ? t("tree.suppressedName", {
                   name: operationDisplayName(pt, operation),
                 })
-              : operationDisplayName(pt, operation)
+              : shownText(operationDisplayName(pt, operation))
           }
           onClick={() => props.onSelectOperation(plate.id, operation.id)}
         >
@@ -1023,7 +1024,7 @@ function GroupRow(
         >
           <Icon />
           <span className="truncate" onDoubleClick={() => setEditing(true)}>
-            {group.name}
+            {shownText(group.name)}
           </span>
         </RowButton>
       )}

@@ -7,7 +7,7 @@ import type { UpdateInfo } from "electron-updater"
 import { log } from "./diagnostics/log"
 import { UPDATE_CHECK_ITEM, UPDATE_INSTALL_ITEM } from "./menu"
 import { releaseNotesText } from "./release-notes"
-import { nativeText } from "./native-text"
+import { nativeMessage, nativeText } from "./native-text"
 
 const FIRST_CHECK_DELAY_MS = 10_000
 const CHECK_INTERVAL_MS = 4 * 60 * 60_000
@@ -109,7 +109,7 @@ export class AppUpdates {
       await this.inform({
         type: "warning",
         message: nativeText("updates.failed"),
-        detail: error instanceof Error ? error.message : String(error),
+        detail: nativeMessage(error),
       })
     } finally {
       this.checking = false

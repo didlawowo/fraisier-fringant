@@ -8,6 +8,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { shownText } from "@/i18n/renderer"
 import { usePcb } from "./use-pcb"
 
 /** The converter installed on this computer, shared by every PCB operation. */
@@ -33,7 +34,9 @@ export function PcbSettings() {
         />
         {/* The converter's own status message comes from the main process and is not translated yet. */}
         <FieldDescription>
-          {pcb.status.isPending ? t("pcb.checking") : status?.message}
+          {pcb.status.isPending
+            ? t("pcb.checking")
+            : shownText(status?.message ?? "")}
         </FieldDescription>
         <div className="flex flex-wrap gap-2">
           <Button

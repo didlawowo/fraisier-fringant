@@ -5,7 +5,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query"
-import { toast } from "sonner"
+import { toast } from "@/components/ui/toast"
 import type { ModelId, ModelRecord } from "@/domain/models/model"
 import type { ModelStore } from "@/persistence/models/model-library"
 import { useHost } from "@/platform/host-context"

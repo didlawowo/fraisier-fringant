@@ -72,6 +72,7 @@ import { RunChecklistCard } from "./run-checklist-card"
 import { SaveAsAnchor } from "./save-as-anchor"
 import type { RunChecklist } from "./run-checklist"
 import { useReadAnchorsFix } from "@/features/prepare/quick-fix"
+import { shownText } from "@/i18n/renderer"
 import { runStages, stageHeight } from "./run-stages"
 import type { OperationStage, StageStatus } from "./run-stages"
 import { StageCard } from "./stage-card"
@@ -114,7 +115,7 @@ function StageItem({
     <Card
       size="sm"
       role="region"
-      aria-label={title}
+      aria-label={shownText(title)}
       data-status={status}
       className={cn(
         (status === "pending" || status === "skipped") && "opacity-70"
@@ -127,9 +128,11 @@ function StageItem({
           ) : (
             <Spinner className="size-4 shrink-0" aria-hidden />
           )}
-          <span className="truncate">{title}</span>
+          <span className="truncate">{shownText(title)}</span>
         </CardTitle>
-        <CardAction className="text-muted-foreground">{label}</CardAction>
+        <CardAction className="text-muted-foreground">
+          {shownText(label)}
+        </CardAction>
         {description && <CardDescription>{description}</CardDescription>}
       </CardHeader>
       {/* Details that render nothing leave no empty section behind. */}
@@ -180,7 +183,7 @@ function operationSummary(
             <>
               {t("summary.at")}{" "}
               <AnchorOffset
-                name={anchorName(subject, placement.anchorId, t)}
+                name={shownText(anchorName(subject, placement.anchorId, t))}
                 offset={placement.offset}
               />
             </>
@@ -226,7 +229,7 @@ function operationSummary(
             <>
               {t("summary.origin.from")}{" "}
               <AnchorOffset
-                name={anchorName(subject, placement.anchorId, t)}
+                name={shownText(anchorName(subject, placement.anchorId, t))}
                 offset={placement.offset}
               />
               {z && <> {z}</>}
@@ -249,7 +252,7 @@ function operationSummary(
     default: {
       const names = toolNames(operation, subject, tools)
       return names.length
-        ? names.join(", ")
+        ? names.map(shownText).join(", ")
         : t("summary.noToolChange", { kind: operationKindLabel(operation) })
     }
   }

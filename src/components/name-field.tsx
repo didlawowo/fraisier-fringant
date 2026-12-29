@@ -1,11 +1,12 @@
 import { useEffect, useId, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { toast } from "sonner"
+import { toast } from "@/components/ui/toast"
 import { cn } from "cn"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { TEXT_LIMIT } from "@/domain/primitives"
 import type { Result } from "@/domain/primitives"
+import { shownText } from "@/i18n/renderer"
 
 /**
  * A name that saves on blur or Enter, when it changed, and restores it on Escape. A name
@@ -32,8 +33,10 @@ export function NameField({
   const { t } = useTranslation("common")
   const shownLabel = label ?? t("name")
   const id = useId()
-  const [value, setValue] = useState(name)
-  useEffect(() => setValue(name), [name])
+  // A default name shows in the page's language; it is saved only once it is changed.
+  const shownName = shownText(name)
+  const [value, setValue] = useState(shownName)
+  useEffect(() => setValue(shownName), [shownName])
   return (
     <Field>
       <FieldLabel htmlFor={`${id}-name`} className={cn(hideLabel && "sr-only")}>
@@ -42,20 +45,20 @@ export function NameField({
       <Input
         id={`${id}-name`}
         value={value}
-        placeholder={placeholder}
+        placeholder={placeholder && shownText(placeholder)}
         maxLength={maxLength}
         onChange={(event) => setValue(event.target.value)}
         onBlur={() => {
-          if (value.trim() === name) return
+          if (value.trim() === shownName) return
           const result = onRename(value)
           if (!result.ok) {
             toast.error(result.error)
-            setValue(name)
+            setValue(shownName)
           }
         }}
         onKeyDown={(event) => {
           if (event.key === "Enter") event.currentTarget.blur()
-          if (event.key === "Escape") setValue(name)
+          if (event.key === "Escape") setValue(shownName)
         }}
       />
     </Field>

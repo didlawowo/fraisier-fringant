@@ -24,6 +24,7 @@ import { DeviceCamera } from "@/components/workspace/device-camera"
 import { SimulatedCamera } from "@/features/viewer/simulated-camera"
 import { Hint } from "@/components/workspace/hint"
 import { ReasonButton } from "@/components/workspace/reason-button"
+import { shownText } from "@/i18n/renderer"
 import { numberText, toolText } from "./device-format"
 
 const TOOL_OFFSET_HINT_KEY = "status.toolOffsetHint"
@@ -69,7 +70,9 @@ export function DeviceStatusCard({
               <dt className="text-muted-foreground">{t("status.spindle")}</dt>
               <dd>
                 {numberText(telemetry?.spindleRpm)}{" "}
-                <span className="text-muted-foreground">rpm</span>
+                <span className="text-muted-foreground">
+                  {shownText("rpm")}
+                </span>
               </dd>
             </div>
             <div className="flex flex-col gap-1">

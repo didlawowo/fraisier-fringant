@@ -11,6 +11,7 @@ import {
 import type { LucideIcon } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Spinner } from "@/components/ui/spinner"
+import { shownText } from "@/i18n/renderer"
 import { jobStatus } from "./job-view"
 import type { ActiveJobView, JobOutcome } from "./job-view"
 
@@ -60,7 +61,7 @@ export function JobStatusBadge({
       ) : (
         <Spinner data-icon="inline-start" aria-hidden />
       )}
-      {status.label}
+      {shownText(status.label)}
     </Badge>
   )
 }

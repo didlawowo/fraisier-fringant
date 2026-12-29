@@ -12,6 +12,7 @@ import type { SurfaceFinish } from "@/domain/materials/surface-material"
 import type { Point3 } from "@/domain/nc/gcode"
 import { disposeObjects, glbInBedSpace } from "@/lib/three-assets"
 import { useHost } from "@/platform/host-context"
+import { shownText } from "@/i18n/renderer"
 import { FixtureModelScene } from "./fixture-model-scene"
 
 const AS_AUTHORED: Point3 = [0, 0, 0]
@@ -112,7 +113,7 @@ export function FixtureOrientationField({
       >
         {error && (
           <p className="absolute inset-0 grid place-items-center p-4 text-center text-xs text-muted-foreground">
-            {error}
+            {shownText(error)}
           </p>
         )}
       </div>

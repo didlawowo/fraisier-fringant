@@ -1,6 +1,6 @@
 # Design rules
 
-Design rules are what a plate's program is checked against, as a PCB editor checks a board against its design rules. **Check design rules** (the shield on the Prepare toolbar) checks the selected plate, and the Job tab checks the plate before Run. **Workspace settings** (beside the shield) sets the rules. The rules belong to the project: they are saved in the project file, kept when the window reloads, and changing them is an unsaved change. A project keeps only what it sets differently from a rule's default, so a rule it does not set takes its default; a setting for a rule this version does not know, saved by a newer one, is kept as it is and not checked.
+Design rules are what a plate's program is checked against, as a PCB editor checks a board against its design rules. **Check design rules** (the shield on the Prepare toolbar) checks the selected plate, and the Cut tab checks the plate before Run. **Workspace settings** (beside the shield) sets the rules. The rules belong to the project: they are saved in the project file, kept when the window reloads, and changing them is an unsaved change. A project keeps only what it sets differently from a rule's default, so a rule it does not set takes its default; a setting for a rule this version does not know, saved by a newer one, is kept as it is and not checked.
 
 Each rule is reported as an **Error** or a **Warning**, or not at all (**Ignore**). An error blocks Run (**Design rules met** in the run checklist); a warning does not. Nothing blocks NC export, and checking sends nothing to a machine.
 
@@ -21,7 +21,7 @@ Limits are from 1 to 100,000 mm/min for feeds and from 0 to 1,000 mm for depths.
 
 ## Program rules
 
-Program rules find what the plate's machine would not run as written in each operation's own NC, or should not run from a program at all, and suggest a fix that keeps the program's line numbers. Each operation starts with the spindle speed the operations before it leave set. Importing a program asks how to resolve what they find ([importing](step-nc-projects.md#usage)); a rule set to Ignore is not asked about. The Job tab's console holds a typed line to the connected machine's program rules the project reports as errors, as they block Run: a line that breaks one is not sent, and the field says why.
+Program rules find what the plate's machine would not run as written in each operation's own NC, or should not run from a program at all, and suggest a fix that keeps the program's line numbers. Each operation starts with the spindle speed the operations before it leave set. Importing a program asks how to resolve what they find ([importing](step-nc-projects.md#usage)); a rule set to Ignore is not asked about. The Cut tab's console holds a typed line to the connected machine's program rules the project reports as errors, as they block Run: a line that breaks one is not sent, and the field says why.
 
 | Rule                                     | Id                     | Machine   | Default | Suggested fix                                                   |
 | ---------------------------------------- | ---------------------- | --------- | ------- | --------------------------------------------------------------- |

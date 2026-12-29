@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/card"
 import { Spinner } from "@/components/ui/spinner"
 import { ReasonButton } from "@/components/workspace/reason-button"
+import { shownText } from "@/i18n/renderer"
 import type { MachineAction } from "./job-hooks"
 
 /**
@@ -27,9 +28,9 @@ export function StageCard({
   children?: ReactNode
 }) {
   return (
-    <Card size="sm" role="region" aria-label={title}>
+    <Card size="sm" role="region" aria-label={shownText(title)}>
       <CardHeader>
-        <CardTitle>{title}</CardTitle>
+        <CardTitle>{shownText(title)}</CardTitle>
         {description && <CardDescription>{description}</CardDescription>}
       </CardHeader>
       {/* Details that render nothing leave no empty section behind. */}
@@ -62,7 +63,7 @@ export function MachineActionButton({
 }) {
   return (
     <ReasonButton
-      label={label}
+      label={shownText(label)}
       reason={action.reason}
       disabled={action.pending && !repeatable}
       variant={variant}

@@ -1,6 +1,7 @@
 import * as React from "react"
 import { cva } from "class-variance-authority"
 import type { VariantProps } from "class-variance-authority"
+import { shownNode } from "@/i18n/shown-node"
 import { cn } from "cn"
 
 const alertVariants = cva(
@@ -36,7 +37,11 @@ function Alert({
   )
 }
 
-function AlertTitle({ className, ...props }: React.ComponentProps<"div">) {
+function AlertTitle({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="alert-title"
@@ -45,12 +50,15 @@ function AlertTitle({ className, ...props }: React.ComponentProps<"div">) {
         className
       )}
       {...props}
-    />
+    >
+      {shownNode(children)}
+    </div>
   )
 }
 
 function AlertDescription({
   className,
+  children,
   ...props
 }: React.ComponentProps<"div">) {
   return (
@@ -61,7 +69,9 @@ function AlertDescription({
         className
       )}
       {...props}
-    />
+    >
+      {shownNode(children)}
+    </div>
   )
 }
 

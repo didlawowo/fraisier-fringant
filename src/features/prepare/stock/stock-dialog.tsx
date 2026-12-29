@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next"
 import type { TFunction } from "i18next"
 import { Check, Plus } from "lucide-react"
 import { useForm } from "@tanstack/react-form"
-import { toast } from "sonner"
+import { toast } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
 import {
   Field,
@@ -31,6 +31,7 @@ import type { WorkspaceCommand } from "@/domain/workspace/workspace"
 import { AppDialog } from "@/features/shell/app-dialog"
 import { STOCK_MATERIALS, StockSchema } from "@/domain/stock/stock"
 import type { Stock } from "@/domain/stock/stock"
+import { shownText } from "@/i18n/renderer"
 import { StockSwatch } from "./stock-swatch"
 import { CutoutFields } from "./cutout-fields"
 
@@ -267,7 +268,7 @@ export function StockDialog({
                 <ItemContent>
                   <ItemTitle>{stock.name}</ItemTitle>
                   <ItemDescription>
-                    {stock.material} ·{" "}
+                    {shownText(stock.material)} ·{" "}
                     <span className="font-numeric">{dimensions(stock)}</span> mm
                   </ItemDescription>
                 </ItemContent>

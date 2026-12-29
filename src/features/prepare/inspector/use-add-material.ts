@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next"
-import { toast } from "sonner"
+import { toast } from "@/components/ui/toast"
 import { useWorkspaceStore } from "@/app/workspace/workspace-context"
 import { plateWithStockBeside } from "@/domain/plate/beside-stock"
 import type { Plate } from "@/domain/plate/plate"

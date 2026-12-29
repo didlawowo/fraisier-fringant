@@ -1,5 +1,6 @@
 import * as React from "react"
 import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog"
+import { shownNode } from "@/i18n/shown-node"
 import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
@@ -109,6 +110,7 @@ function AlertDialogMedia({
 
 function AlertDialogTitle({
   className,
+  children,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Title>) {
   return (
@@ -119,12 +121,15 @@ function AlertDialogTitle({
         className
       )}
       {...props}
-    />
+    >
+      {shownNode(children)}
+    </AlertDialogPrimitive.Title>
   )
 }
 
 function AlertDialogDescription({
   className,
+  children,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Description>) {
   return (
@@ -135,7 +140,9 @@ function AlertDialogDescription({
         className
       )}
       {...props}
-    />
+    >
+      {shownNode(children)}
+    </AlertDialogPrimitive.Description>
   )
 }
 

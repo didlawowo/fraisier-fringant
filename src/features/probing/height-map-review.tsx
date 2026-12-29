@@ -37,6 +37,7 @@ import {
   HeightMapFacts,
   HeightMapGrid,
 } from "@/components/workspace/height-map-grid"
+import { shownText } from "@/i18n/renderer"
 
 export type HeightMapReviewProps = {
   /** The map read at the review pause; undefined until a read succeeds. */
@@ -175,7 +176,7 @@ function Verdict({ analysis }: { analysis: HeightMapAnalysis }) {
       <AlertDescription>
         <ul className="flex flex-col gap-1">
           {analysis.reasons.map((reason) => (
-            <li key={reason.code}>{reason.message}</li>
+            <li key={reason.code}>{shownText(reason.message)}</li>
           ))}
         </ul>
       </AlertDescription>

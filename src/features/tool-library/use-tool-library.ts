@@ -2,7 +2,7 @@ import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useSelector } from "@tanstack/react-form"
 import { useMutation } from "@tanstack/react-query"
-import { toast } from "sonner"
+import { toast } from "@/components/ui/toast"
 import { useWorkspaceStore } from "@/app/workspace/workspace-context"
 import type { StepId } from "@/app/workspace/history"
 import {

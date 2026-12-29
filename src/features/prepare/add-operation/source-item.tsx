@@ -14,6 +14,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { shownText } from "@/i18n/renderer"
 
 /**
  * A choice in a list that is unavailable, with why: disabled controls receive no pointer or
@@ -49,7 +50,7 @@ export function Unavailable({
         {children}
       </TooltipTrigger>
       <TooltipContent id={id} side="bottom" sideOffset={8}>
-        {reason}
+        {shownText(reason)}
       </TooltipContent>
     </Tooltip>
   )

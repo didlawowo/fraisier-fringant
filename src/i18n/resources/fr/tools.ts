@@ -122,7 +122,7 @@ export const frTools: UiResources["tools"] = {
   },
   hints: {
     touches:
-      "Ce que la touche détecte : des contacts le long de Z uniquement, ou en X, Y et Z, comme une sonde de touch-off 3D.",
+      "Ce que la touche détecte : des contacts le long de Z uniquement, ou en X, Y et Z, comme une sonde 3D.",
     pointer:
       "Indique si la sonde porte un pointeur laser, qui trace sans contact.",
   },
@@ -164,7 +164,7 @@ export const frTools: UiResources["tools"] = {
     removeSegmentAriaHolder: "Retirer le segment {{n}} du porte-outil",
     removeSegmentAriaShaft: "Retirer le segment {{n}} de la tige",
     removeHolder: "Retirer le porte-outil",
-    noHolder: "Aucun porte-outil assigné",
+    noHolder: "Aucun porte-outil attribué",
     addHolder: "Ajouter un porte-outil",
   },
   table: {
