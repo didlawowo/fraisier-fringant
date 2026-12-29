@@ -1,6 +1,6 @@
 # Measuring the bed
 
-**Measure the bed**, on the Prepare toolbar, opens the Measure tab without preparing or starting anything. It finds every piece of stock on the bed with the 3D probe: where it is, how it is turned, its width and depth, its cut-outs and how high its top stands. The pieces, clamps and other fixtures only need placing roughly, as the bed photo does. OpenSpindle chooses the points to touch, and one click on **Measure the bed** on the Measure tab runs them all. No value is typed.
+**Measure the bed**, on the Prepare toolbar, opens the Measure tab without preparing or starting anything. It finds every piece of stock on the bed with the 3D probe: where it is, how it is turned, its width and depth, its cut-outs and how high its top stands. The pieces, clamps and other fixtures only need placing roughly, as the bed photo does. OpenSpindle chooses the points to touch, on the Measure tab: **Measure the bed** prepares the measure, moving nothing, and one click on **Start measuring** runs it all. No value is typed.
 
 ## Before the start
 

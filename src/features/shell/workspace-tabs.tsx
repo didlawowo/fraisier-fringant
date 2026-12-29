@@ -2,9 +2,9 @@ import { useTranslation } from "react-i18next"
 import { useLocation, useNavigate } from "@tanstack/react-router"
 import { Cpu, Layers3, Play, Ruler, TabletSmartphone } from "lucide-react"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { isJobActive } from "@/machine/contract"
+import { followedTab, isUnderWay } from "@/features/job/job-phase"
+import { useJobView } from "@/features/job/use-job-view"
 import { useMeasure } from "@/features/measure/measure-store"
-import { useMachineSnapshot } from "@/platform/machine"
 
 const SECTIONS = ["prepare", "measure", "job", "device", "panel"] as const
 type Section = (typeof SECTIONS)[number]
@@ -22,11 +22,11 @@ export function WorkspaceTabs() {
     select: (location) => location.pathname.split("/")[1],
   })
   const navigate = useNavigate()
-  const running = isJobActive(useMachineSnapshot().job)
-  const measuring = useMeasure()?.status === "running"
-  let runningSection: "measure" | "job" | null = null
-  if (measuring) runningSection = "measure"
-  else if (running) runningSection = "job"
+  const view = useJobView()
+  const measure = useMeasure()
+  const runningSection = isUnderWay(view, measure)
+    ? followedTab(view, measure)
+    : null
   return (
     <Tabs
       value={isSection(section) ? section : "prepare"}

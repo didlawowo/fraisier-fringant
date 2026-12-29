@@ -36,7 +36,9 @@ import { JobSummary } from "./job-stages"
 import { JobTimelineBar } from "./job-timeline"
 import { JobToolbar } from "./job-toolbar"
 import { followTarget, jobSubject } from "./job-view"
-import type { JobSubject, JobView } from "./job-view"
+import type { ActiveJobView, JobSubject, JobView } from "./job-view"
+import { tabJob } from "./job-phase"
+import type { JobPhaseTab } from "./job-phase"
 import { JobViewer } from "./job-viewer"
 import { preparedProgram, useCompiledProgramCheck } from "./program-check"
 import { RunStageList } from "./run-stage-list"
@@ -49,14 +51,11 @@ import { useProbeReview } from "./probe-review"
 import { useJobView } from "./use-job-view"
 import { MeasurePanel } from "@/features/measure/measure-panel"
 import {
-  openMeasure,
   startMeasure,
   stopMeasure,
   useMeasure,
 } from "@/features/measure/measure-store"
 import { useProbingReason } from "@/features/prepare/add-operation/probing-picker"
-
-export type JobPageMode = "job" | "measure"
 
 /**
  * The job panel: the connected device and the job's controls on top, then its stages from the
@@ -65,15 +64,21 @@ export type JobPageMode = "job" | "measure"
 function JobPanel({
   camera,
   view,
+  elsewhere,
+  underMeasure,
   subject,
   check,
   mode,
 }: {
   camera: ReturnType<typeof useCameraSurvey>
   view: JobView
+  /** The other tab's job while it is under way: this panel only offers to stop it. */
+  elsewhere: ActiveJobView | null
+  /** A bed measure is under way, between two of its programs too. */
+  underMeasure: boolean
   subject: JobSubject | null
   check: ProgramCheck
-  mode: JobPageMode
+  mode: JobPhaseTab
 }) {
   const { t } = useTranslation("job")
   const actions = useJobActions()
@@ -108,9 +113,9 @@ function JobPanel({
   const review = useProbeReview(camera, view, checklist, keepable && keep)
   const plateRun: MachineAction = {
     reason:
-      measure?.status === "running"
-        ? mt("running")
-        : (checklist.blocker ?? review.reason),
+      (underMeasure ? mt("running") : null) ??
+      checklist.blocker ??
+      review.reason,
     pending: runJob.pending,
     run: () => {
       if (review.verify) {
@@ -123,8 +128,13 @@ function JobPanel({
   const run = measuring ? measureRun() : plateRun
   /** The Measure tab's one launch, or the reason it cannot launch yet. */
   function measureRun(): MachineAction | null {
+    // Prepared from the panel, never from this button: a double click must not launch.
     if (!measure)
-      return { reason: probingReason, pending: false, run: openMeasure }
+      return {
+        reason: probingReason ?? mt("before.prepare"),
+        pending: false,
+        run: () => {},
+      }
     if (measure.status === "opening")
       return {
         reason: mt(
@@ -160,13 +170,14 @@ function JobPanel({
   return (
     <aside
       className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden"
-      aria-label={t("jobPage.region")}
+      aria-label={measuring ? mt("title") : t("jobPage.region")}
     >
       <div className="shrink-0 p-3 pb-0">
         <DeviceCard />
       </div>
       <JobToolbar
         view={view}
+        elsewhere={elsewhere}
         actions={actions}
         run={run}
         runLabel={
@@ -174,7 +185,7 @@ function JobPanel({
           (!measure ||
             measure.status === "opening" ||
             measure.status === "planned")
-            ? mt("run")
+            ? mt("launch")
             : undefined
         }
         between={
@@ -283,7 +294,7 @@ export function JobPage({
   /** A program line to show once, for example from a deep link. */
   requestedLine: number | null
   onRequestedLineShown: () => void
-  mode?: JobPageMode
+  mode?: JobPhaseTab
 }) {
   const { t } = useTranslation("job")
   const view = useJobView()
@@ -299,31 +310,8 @@ export function JobPage({
   )
   const measure = useMeasure()
   const isMeasure = mode === "measure"
-  // Each phase shows only its own job. In particular, Cut never shows a measure's program.
-  let displayView: JobView = view
-  if (isMeasure) {
-    displayView = { kind: "idle" }
-    if (
-      measure &&
-      measure.status !== "opening" &&
-      view.kind !== "idle" &&
-      view.session?.measure === measure.id
-    ) {
-      displayView = view
-      // Between two programs, show the next one rather than the last job's session.
-      if (
-        measure.status === "running" &&
-        view.kind === "ended" &&
-        measure.next !== null
-      )
-        displayView = { kind: "idle" }
-    }
-  } else if (
-    view.kind !== "idle" &&
-    (view.session?.measure != null || measure?.status === "running")
-  ) {
-    displayView = { kind: "idle" }
-  }
+  const tab = tabJob(mode, view, measure)
+  const displayView = tab.view
   const probed =
     isMeasure && measure && measure.status !== "opening" ? measure.next : null
   const measuring = useCompiledPlate(probed?.plate ?? null)
@@ -373,6 +361,8 @@ export function JobPage({
         <JobPanel
           camera={camera}
           view={displayView}
+          elsewhere={tab.elsewhere}
+          underMeasure={tab.measuring}
           subject={subject}
           check={check}
           mode={mode}

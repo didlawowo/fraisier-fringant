@@ -1666,7 +1666,7 @@ export const frMessages: UiResources["messages"] = {
     "La vitesse de broche doit être un entier entre {{p0}} et {{p1}} tr/min.",
   spotDrill: "foret à pointer",
   spotDrillV2: "Foret à pointer",
-  staleJobView: "La vue Travail n’est plus à jour",
+  staleJobView: "L’affichage du travail n’est plus à jour",
   standOutFromTheSurface: "{{p0}} s’écartent de la surface : {{p1}}.",
   standsOutFromTheSurface: "{{p0}} s’écarte de la surface : {{p1}}.",
   startAt: "Démarrer à {{p0}}",

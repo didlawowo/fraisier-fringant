@@ -62,10 +62,16 @@ export function MeasurePanel({ emptyReason }: { emptyReason?: string | null }) {
   const measure = useMeasure()
   if (!measure)
     return (
-      <StageCard
-        title={t("title")}
-        description={emptyReason ?? t("description")}
-      />
+      <StageCard title={t("title")} description={t("description")}>
+        <ReasonButton
+          label={t("run")}
+          reason={emptyReason ?? null}
+          size="sm"
+          onClick={openMeasure}
+        >
+          {t("run")}
+        </ReasonButton>
+      </StageCard>
     )
   switch (measure.status) {
     case "opening":

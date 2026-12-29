@@ -1392,7 +1392,7 @@ exports[`translation resources > the English resources match their recorded text
     },
     "jobPage": {
       "jobPreview": "Job preview",
-      "region": "Job",
+      "region": "Cut",
       "resizeConsole": "Resize console",
       "resizeGcodePanel": "Resize G-code panel",
       "resizeJobPanel": "Resize job panel",
@@ -1693,7 +1693,7 @@ exports[`translation resources > the English resources match their recorded text
     },
     "again": "Measure again",
     "before": {
-      "approval": "One click on Measure the bed starts them all. Stop is available throughout. At the first alarm or unexpected contact everything ends and nothing starts again.",
+      "approval": "One click on Start measuring starts them all. Stop is available throughout. At the first alarm or unexpected contact everything ends and nothing starts again.",
       "clampHolds": "Holds {{pieces}}",
       "clampHoldsNone": "Over no piece of the project",
       "clamps": "Clamps and screws",
@@ -1701,6 +1701,7 @@ exports[`translation resources > the English resources match their recorded text
       "overlap": "{{one}} and {{two}} are on each other in the project: a cut-out is missing from one of them. Only their free corners are touched; the cut-out stays not measured until it is drawn in Prepare.",
       "pieces": "Pieces",
       "planning": "Choosing where to touch…",
+      "prepare": "Prepare the measure first, with Measure the bed.",
       "probe": "The machine asks for the 3D probe first: check that it is in the spindle, straight and connected.",
       "ready": "Ready to measure",
       "screws": "Only the tool sensor and what is in the project are avoided. A screw, a cable or a part that stands on the bed without being in the project can break the probe.",
@@ -1724,6 +1725,7 @@ exports[`translation resources > the English resources match their recorded text
       "openTab": "Open the Measure tab",
       "running": "Measure running",
     },
+    "launch": "Start measuring",
     "map": "Points to touch on the bed",
     "minutes": "about {{minutes}} min",
     "missing": {
@@ -6369,7 +6371,7 @@ exports[`translation resources > the French resources match their recorded text 
     },
     "jobPage": {
       "jobPreview": "Aperçu du travail",
-      "region": "Travail",
+      "region": "Usiner",
       "resizeConsole": "Redimensionner la console",
       "resizeGcodePanel": "Redimensionner le panneau G-code",
       "resizeJobPanel": "Redimensionner le panneau du travail",
@@ -6678,6 +6680,7 @@ exports[`translation resources > the French resources match their recorded text 
       "overlap": "{{one}} et {{two}} se recouvrent dans le projet : il manque une découpe à l'une des deux. Seuls leurs coins libres sont touchés ; la découpe reste non mesurée tant qu'elle n'est pas dessinée dans Préparer.",
       "pieces": "Pièces",
       "planning": "Choix des points à toucher…",
+      "prepare": "Préparer d’abord la mesure avec « Mesurer le plateau ».",
       "probe": "La machine demande d'abord la sonde 3D : vérifiez qu'elle est dans la broche, droite et branchée.",
       "ready": "Prêt à mesurer",
       "screws": "Seuls le palpeur d'outil et ce qui figure dans le projet sont évités. Une vis, un câble ou un objet posé sur le plateau sans être dans le projet peut casser la sonde.",
@@ -6701,6 +6704,7 @@ exports[`translation resources > the French resources match their recorded text 
       "openTab": "Ouvrir l’onglet Mesurer",
       "running": "Mesure en cours",
     },
+    "launch": "Lancer la mesure",
     "map": "Points à toucher sur le plateau",
     "minutes": "environ {{minutes}} min",
     "missing": {
@@ -8012,7 +8016,7 @@ exports[`translation resources > the French resources match their recorded text 
     "spindleTargetMustBeAnIntegerFromToRpm": "La vitesse de broche doit être un entier entre {{p0}} et {{p1}} tr/min.",
     "spotDrill": "foret à pointer",
     "spotDrillV2": "Foret à pointer",
-    "staleJobView": "La vue Travail n’est plus à jour",
+    "staleJobView": "L’affichage du travail n’est plus à jour",
     "standOutFromTheSurface": "{{p0}} s’écartent de la surface : {{p1}}.",
     "standsOutFromTheSurface": "{{p0}} s’écarte de la surface : {{p1}}.",
     "startAt": "Démarrer à {{p0}}",

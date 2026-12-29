@@ -7,11 +7,13 @@ export const frMeasure: UiResources["measure"] = {
   running: "Une mesure est en cours : elle se suit dans l'onglet Mesurer.",
   close: "Fermer",
   run: "Mesurer le plateau",
+  launch: "Lancer la mesure",
   stop: "Arrêter la mesure",
   again: "Mesurer à nouveau",
   minutes: "environ {{minutes}} min",
   noDuration: "durée inconnue",
   before: {
+    prepare: "Préparer d’abord la mesure avec « Mesurer le plateau ».",
     ready: "Prêt à mesurer",
     planning: "Choix des points à toucher…",
     summary:

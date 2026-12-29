@@ -495,7 +495,7 @@ export const enJob = {
     openTab: "Open the Cut tab",
   },
   jobPage: {
-    region: "Job",
+    region: "Cut",
     resizeConsole: "Resize console",
     resizeJobPanel: "Resize job panel",
     jobPreview: "Job preview",

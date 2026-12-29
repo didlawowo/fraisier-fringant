@@ -510,7 +510,7 @@ export const frJob: UiResources["job"] = {
     openTab: "Ouvrir l’onglet Usiner",
   },
   jobPage: {
-    region: "Travail",
+    region: "Usiner",
     resizeConsole: "Redimensionner la console",
     resizeJobPanel: "Redimensionner le panneau du travail",
     jobPreview: "Aperçu du travail",
