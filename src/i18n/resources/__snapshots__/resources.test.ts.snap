@@ -1849,7 +1849,7 @@ exports[`translation resources > the English resources match their recorded text
       "title": "Quick check",
       "unchecked": "Missing reference readings",
       "unreachable": "No outside corner has enough safe clearance for the probe.",
-      "unverified": "Previous measurements, unverified"
+      "unverified": "Previous measurements, unverified",
     },
     "run": "Measure the bed",
     "running": "A measure is running: follow it on the Measure tab.",
@@ -7010,7 +7010,7 @@ exports[`translation resources > the French resources match their recorded text 
       "title": "Contrôle rapide",
       "unchecked": "Points de référence manquants",
       "unreachable": "Aucun coin extérieur ne laisse assez de dégagement pour la sonde.",
-      "unverified": "Mesures d’avant, non vérifiées"
+      "unverified": "Mesures d’avant, non vérifiées",
     },
     "run": "Mesurer le plateau",
     "running": "Une mesure est en cours : elle se suit dans l'onglet Mesurer.",
