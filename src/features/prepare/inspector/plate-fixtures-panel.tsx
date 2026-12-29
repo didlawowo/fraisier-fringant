@@ -30,6 +30,11 @@ import { PointFields } from "@/components/workspace/coordinate-input"
 import { FixtureOriginSelect } from "@/components/workspace/fixture-origin-select"
 import { useWorkspaceStore } from "@/app/workspace/workspace-context"
 import type { ModelId } from "@/domain/models/model"
+import { bedScrewHoles } from "@/domain/fixtures/bed-screws"
+import { kitForPlate } from "@/domain/fixtures/catalog"
+import { screwOfClamp, turnClamp } from "@/domain/fixtures/clamp-slide"
+import type { Vec2 } from "@/domain/geometry/frame"
+import type { Point3 } from "@/domain/nc/gcode"
 import type { Plate, PlateSetup } from "@/domain/plate/plate"
 import type { FixturePatch } from "@/domain/plate/plate-fixtures"
 import { setupItemKey } from "@/domain/plate/setup-items"
@@ -64,6 +69,21 @@ function modelNote(
   const id = libraryModelId(definition)
   if (id && library && !library.has(id)) return t("fixtures.modelMissing")
   return null
+}
+
+function rotationPatch(
+  instance: FixtureInstance,
+  rotation: Point3,
+  holes: readonly Vec2[]
+): FixturePatch {
+  if (
+    instance.definition.kind !== "clamp" ||
+    rotation[0] !== instance.rotation[0] ||
+    rotation[1] !== instance.rotation[1]
+  )
+    return { rotation }
+  const hole = screwOfClamp(instance, holes)
+  return hole ? turnClamp(instance, rotation[2], hole) : { rotation }
 }
 
 function ModelNote({
@@ -215,6 +235,7 @@ export function PlateFixturesPanel({ plate }: { plate: Plate }) {
   const { t } = useTranslation("prepare")
   const workspace = useWorkspaceStore()
   const setup = plate.setup
+  const screwHoles = bedScrewHoles(kitForPlate(plate), [plate])
   const { definitions } = usePlateBedSetup(plate)
   const models = useModelLibrary().data
   const library = useMemo(
@@ -324,7 +345,12 @@ export function PlateFixturesPanel({ plate }: { plate: Plate }) {
                   unit="°"
                   value={instance.rotation}
                   disabled={locked}
-                  onChange={(rotation) => update(instance.id, { rotation })}
+                  onChange={(rotation) =>
+                    update(
+                      instance.id,
+                      rotationPatch(instance, rotation, screwHoles)
+                    )
+                  }
                 />
               </FieldSet>
               <div className="flex items-center justify-end gap-1">
