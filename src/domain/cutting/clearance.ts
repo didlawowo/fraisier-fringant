@@ -315,6 +315,11 @@ function closest(poly: Polygon, a: Vec2, b: Vec2): Closest {
   return best
 }
 
+/** Signed gap from a point to a convex obstacle, including distances around its corners. */
+export function obstaclePointGap(outline: Polygon, point: Vec2): number {
+  return closest(ccw(outline), point, point).gap
+}
+
 function shapeGap(shape: ContourShape, p: Vec2): number {
   if (shape.kind === "circle") return distance(shape.center, p) - shape.radius
   const r = shape.cornerRadius ?? 0

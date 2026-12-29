@@ -26,7 +26,7 @@ const PLAN_MESSAGES: Record<ContourError, string> = {
   "limit-exceeded": "The contour exceeds the planning limits.",
 }
 
-const CLEARANCE_MESSAGES: Record<ClearanceCode, string> = {
+export const CLEARANCE_MESSAGES: Record<ClearanceCode, string> = {
   "outside-stock": "The contour leaves the stock.",
   "over-cutout": "The contour crosses a through-cutout.",
   "hits-clamp": "The tool is too close to a clamp.",
@@ -39,7 +39,7 @@ const CLEARANCE_MESSAGES: Record<ClearanceCode, string> = {
   "invalid-input": "The contour clearance data is invalid.",
 }
 
-function boundTool(
+export function boundTool(
   operation: Operation,
   local: number,
   plate: Plate,
@@ -53,7 +53,7 @@ function boundTool(
 }
 
 /** The assembly gauge length is measured from the tip, the holder gauge length from its nose. */
-function holderGeometry(tool: Tool, diameter: number) {
+export function holderGeometry(tool: Tool, diameter: number) {
   const assembly = tool.geometry.assemblyGaugeLength
   const gauge = tool.holder?.gaugeLength
   const stickout =
