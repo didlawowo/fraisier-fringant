@@ -7,6 +7,7 @@ import type { WorkspaceStore } from "@/app/workspace/store"
 import { fixtureInstance, isBedKind } from "@/domain/fixtures/definitions"
 import type {
   FixtureDefinition,
+  FixtureInstance,
   FixtureKind,
 } from "@/domain/fixtures/definitions"
 import {
@@ -84,6 +85,41 @@ export function usePlateBedSetup(
 }
 
 /**
+ * Adds an already placed fixture to the plate and selects it in the viewer. A refusal is shown;
+ * returns whether it was added.
+ */
+export function addInstanceToPlate(
+  workspace: WorkspaceStore,
+  plateId: string,
+  instance: FixtureInstance
+): boolean {
+  const result = workspace.dispatch({
+    type: "fixture.add",
+    plateId,
+    fixture: instance,
+  })
+  if (!result.ok) {
+    toast.error(result.error)
+    return false
+  }
+  const fixtures =
+    result.value.plates.find(({ id }) => id === plateId)?.setup.fixtures ?? []
+  const selected =
+    fixtures.find((item) => item.id === instance.id) ??
+    fixtures.find(
+      (item) =>
+        isBedKind(item.definition.kind) &&
+        item.definition.id === instance.definition.id
+    )
+  if (selected)
+    selectSetupItem(
+      { plateId, item: { kind: "fixture", id: selected.id } },
+      !isBedKind(instance.definition.kind)
+    )
+  return true
+}
+
+/**
  * Adds a fixture of `definition` to the plate and selects it in the viewer, so it can be moved
  * into place right away; a bed replaces the plate's bed, and a bed the plate had already stays
  * its bed and is selected instead. A refusal is shown; returns whether it was added.
@@ -93,28 +129,5 @@ export function addFixtureToPlate(
   plateId: string,
   definition: FixtureDefinition
 ): boolean {
-  const added = fixtureInstance(definition)
-  const result = workspace.dispatch({
-    type: "fixture.add",
-    plateId,
-    fixture: added,
-  })
-  if (!result.ok) {
-    toast.error(result.error)
-    return false
-  }
-  const fixtures =
-    result.value.plates.find(({ id }) => id === plateId)?.setup.fixtures ?? []
-  const selected =
-    fixtures.find((item) => item.id === added.id) ??
-    fixtures.find(
-      (item) =>
-        isBedKind(item.definition.kind) && item.definition.id === definition.id
-    )
-  if (selected)
-    selectSetupItem(
-      { plateId, item: { kind: "fixture", id: selected.id } },
-      !isBedKind(definition.kind)
-    )
-  return true
+  return addInstanceToPlate(workspace, plateId, fixtureInstance(definition))
 }

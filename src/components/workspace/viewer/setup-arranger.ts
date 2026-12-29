@@ -40,6 +40,7 @@ import type { StockCutout } from "@/domain/stock/stock"
 import type { CutoutHandle } from "@/domain/stock/cutout-handles"
 import { dragCutoutHandle, moveCutout } from "@/domain/stock/cutout-handles"
 import { clampDelta } from "./clamp-interaction"
+import { canAddOnHole, holeAt as holeAtPoint } from "./hole-interaction"
 
 /** Pointer travel in CSS pixels that still counts as a click. */
 export const CLICK_TOLERANCE = 5
@@ -153,6 +154,11 @@ export type ArrangeView = {
     plateId: string,
     fixtureId: string
   ) => { holes: readonly Vec2[]; free: readonly Vec2[] } | null
+  /** Free bed holes where a screw or clamp can be added. */
+  readonly screwHoles?: readonly {
+    plateId: string
+    holes: readonly Vec2[]
+  }[]
   readonly picking: ArrangePicking | null
   /** The cutout selected in the viewer and the Prepare panel. */
   readonly cutout?: CutoutSelection | null
@@ -187,6 +193,14 @@ export type ArrangeMenuRequest = {
   } | null
 }
 
+export type ArrangeHoleRequest = {
+  readonly plateId: string
+  readonly hole: Vec2
+  /** Pointer position in client coordinates, where the menu opens. */
+  readonly x: number
+  readonly y: number
+}
+
 export type ArrangeEvents = {
   /** An item was clicked; `item` null when a plate was clicked beside its items, or nothing. */
   select: (plateId: string | null, item: SetupItemRef | null) => void
@@ -199,6 +213,8 @@ export type ArrangeEvents = {
   /** Moves an item; false when the move was refused. */
   move: (plateId: string, item: SetupItemRef, delta: Point3) => boolean
   menu: (request: ArrangeMenuRequest) => void
+  /** A free hole was clicked; the owner offers what can be added there. */
+  hole: (request: ArrangeHoleRequest) => void
   pick: (pick: ArrangePick) => void
   drag: (drag: ArrangeDrag | null) => void
   /** A point was clicked while picking a point. */
@@ -417,6 +433,8 @@ export class SetupArranger {
   private hoverEdge: ItemEdge | null = null
   /** The part under the pointer while parts are picked. */
   private hoverPart: PickablePart | null = null
+  /** Whether the pointer cursor currently comes from a free-hole hover. */
+  private holeHover = false
   private readonly partPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1))
   private readonly partHit = new THREE.Vector3()
   private drag: Drag | null = null
@@ -449,6 +467,12 @@ export class SetupArranger {
       this.state.picking?.plateId !== state.picking?.plateId
     const cutoutChanged = !sameCutout(this.state.cutout, state.cutout)
     this.state = state
+    const holeHoverDisabled =
+      state.picking || state.moving || state.cutout || !state.screwHoles?.length
+    if (holeHoverDisabled && this.holeHover) {
+      this.holeHover = false
+      this.host.canvas.style.cursor = state.picking ? "crosshair" : ""
+    }
     const lockedDrag =
       this.drag?.direct && state.lockedStocks?.includes(this.drag.plateId)
     if (
@@ -718,18 +742,20 @@ export class SetupArranger {
     }
     const picking = !!this.state.picking
     const cutout = !!this.state.cutout
-    if (
-      (!picking && !cutout && (!this.state.moving || !this.state.selection)) ||
-      event.buttons
+    const moving = !!this.state.moving && !!this.state.selection
+    const hover = !event.buttons && (picking || cutout || moving)
+    const hasHoles = !!this.state.screwHoles?.some(
+      ({ holes }) => holes.length > 0
     )
-      return false
-    // Hovering looks for points and the item under the pointer once per frame.
+    if (event.buttons || (!hover && !hasHoles)) return false
+    // Hovering looks for points, items and free holes once per frame. A hole-only hover
+    // leaves the event to the view controls, so it cannot prevent orbiting or panning.
     this.hoverEvent = event
     this.hoverFrame ||= requestAnimationFrame(() => {
       this.hoverFrame = 0
       if (this.hoverEvent) this.hoverAt(this.hoverEvent)
     })
-    return true
+    return hover
   }
 
   /** Returns whether the pointer release ended the arranger's drag or point press. */
@@ -824,25 +850,49 @@ export class SetupArranger {
       return
     }
     const cutout = this.cutoutAt(event)
-    if (cutout)
+    if (cutout) {
       this.events.selectCutout({
         plateId: cutout.plateId,
         index: cutout.index,
       })
-    else this.events.select(this.host.plateAt(event), null)
+      return
+    }
+    const onItem = !!hit && !this.isBackground(hit.plateId, hit.item)
+    const hole =
+      canAddOnHole({
+        picking: false,
+        moving: this.state.moving,
+        onItem,
+        onCutoutSelected: !!this.state.cutout,
+      }) && this.holeUnderPointer(event)
+    if (hole) {
+      this.events.hole({
+        ...hole,
+        x: event.clientX,
+        y: event.clientY,
+      })
+      return
+    }
+    this.events.select(this.host.plateAt(event), null)
   }
 
   leave() {
     if (
       this.drag ||
       this.press ||
-      (!this.hover && !this.hoverEdge && !this.hoverPick && !this.hoverPart)
+      (!this.holeHover &&
+        !this.hover &&
+        !this.hoverEdge &&
+        !this.hoverPick &&
+        !this.hoverPart)
     )
       return
+    this.holeHover = false
     this.hover = null
     this.hoverEdge = null
     this.hoverPick = null
     this.hoverPart = null
+    this.host.canvas.style.cursor = ""
     this.host.label(null)
     this.refresh()
   }
@@ -1304,6 +1354,29 @@ export class SetupArranger {
     return !!fixture && isBedKind(fixture.definition.kind)
   }
 
+  /** The free hole under the pointer, in the plate's bed coordinates. */
+  private holeUnderPointer(
+    event: MouseEvent
+  ): { plateId: string; hole: Vec2 } | null {
+    const screwHoles = this.state.screwHoles
+    if (!screwHoles?.length) return null
+    this.host.aim(event)
+    const { ray } = this.host.raycaster
+    const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0)
+    const hit = ray.intersectPlane(plane, new THREE.Vector3())
+    if (!hit) return null
+    let best: { plateId: string; hole: Vec2; distance: number } | null = null
+    for (const { plateId, holes } of screwHoles) {
+      if (!holes.length) continue
+      const point: Vec2 = [hit.x - this.host.offset(plateId), hit.y]
+      const hole = holeAtPoint(point, holes)
+      if (!hole) continue
+      const distance = Math.hypot(hole[0] - point[0], hole[1] - point[1])
+      if (!best || distance < best.distance) best = { plateId, hole, distance }
+    }
+    return best ? { plateId: best.plateId, hole: best.hole } : null
+  }
+
   private itemAt(event: MouseEvent): ItemUnderPointer | null {
     const design = this.designAt(event)
     if (design) return design
@@ -1322,8 +1395,33 @@ export class SetupArranger {
     return best
   }
 
+  private holeHoverAt(event: PointerEvent, moving: boolean): boolean {
+    const hole = this.holeUnderPointer(event)
+    if (!hole) {
+      this.holeHover = false
+      return false
+    }
+    const hit = this.itemAt(event)
+    const onItem = !!hit && !this.isBackground(hit.plateId, hit.item)
+    if (
+      !canAddOnHole({
+        picking: false,
+        moving,
+        onItem,
+        onCutoutSelected: !!this.state.cutout,
+      })
+    ) {
+      this.holeHover = false
+      return false
+    }
+    this.holeHover = true
+    this.host.canvas.style.cursor = "pointer"
+    return true
+  }
+
   private hoverAt(event: PointerEvent) {
     if (this.state.picking) {
+      this.holeHover = false
       this.pickHoverAt(event)
       return
     }
@@ -1331,10 +1429,15 @@ export class SetupArranger {
     const { moving, selection } = this.state
     const canvas = this.host.canvas
     if (this.state.cutout) {
+      this.holeHover = false
       canvas.style.cursor = this.cutoutGrabAt(event) ? "grab" : ""
       return
     }
-    if (!moving || !selection) return
+    if (this.holeHoverAt(event, moving)) return
+    if (!moving || !selection) {
+      canvas.style.cursor = ""
+      return
+    }
     const point = this.pointAt(event)
     if (point?.key !== this.hover?.key) {
       this.hover = point

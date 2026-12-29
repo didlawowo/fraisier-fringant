@@ -22,3 +22,25 @@ export function clampHolesOn(
     free: freeScrewHoles(kit, sharing, fixtureId),
   }
 }
+
+/** The free screw holes offered on each bed, sharing them when the plates are together. */
+export function freeHolesOf(
+  plates: readonly Plate[],
+  oneBed: boolean,
+  selectedPlateId: string | null
+): { plateId: string; holes: readonly Vec2[] }[] {
+  if (oneBed) {
+    const selected = plates.find(({ id }) => id === selectedPlateId)
+    if (!selected) return []
+    return [
+      {
+        plateId: selected.id,
+        holes: freeScrewHoles(kitForPlate(selected), plates),
+      },
+    ]
+  }
+  return plates.map((plate) => ({
+    plateId: plate.id,
+    holes: freeScrewHoles(kitForPlate(plate), [plate]),
+  }))
+}
