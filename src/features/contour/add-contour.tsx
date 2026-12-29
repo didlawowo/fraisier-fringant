@@ -23,7 +23,7 @@ export function AddContour({
   const add = useAddOperation()
   const accuracy = usePlacedByPhoto(plate) ? t("cut.photo") : undefined
   const [kind, pick] = useState<"circle" | "rectangle" | null>(null)
-  if (!plate || !stock || plate.example) return <p>{t("cut.stock")}</p>
+  if (!plate || !stock) return <p>{t("cut.stock")}</p>
   return (
     <div className="flex flex-col gap-3">
       <Button variant="ghost" onClick={() => (kind ? pick(null) : back())}>
