@@ -2097,6 +2097,7 @@ export const enMessages = {
   thePlateHasNoMachiningOperationsAndNoStock:
     "The plate has no machining operations and no stock.",
   thePlateHasNoProgramToExport: "The plate has no program to export.",
+  thePlateHasNoStockToLock: "The plate has no stock to lock.",
   thePlateHasNoStockToPlace: "The plate has no stock to place.",
   thePlateHoldsNoMoreFixturesSoItDoes:
     "The plate holds no more fixtures, so it does not have {{p0}}.",

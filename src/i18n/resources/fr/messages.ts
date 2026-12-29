@@ -2207,6 +2207,7 @@ export const frMessages: UiResources["messages"] = {
   thePlateHasNoMachiningOperationsAndNoStock:
     "La plaque n’a ni opération d’usinage ni matière.",
   thePlateHasNoProgramToExport: "La plaque n’a pas de programme à exporter.",
+  thePlateHasNoStockToLock: "La plaque n’a pas de matière à verrouiller.",
   thePlateHasNoStockToPlace: "La plaque n’a pas de matière à placer.",
   thePlateHoldsNoMoreFixturesSoItDoes:
     "La plaque ne peut plus contenir de montage : elle n’a donc pas {{p0}}.",

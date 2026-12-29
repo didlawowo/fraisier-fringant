@@ -14,6 +14,7 @@ import { isBedKind } from "@/domain/fixtures/definitions"
 import { snapStockToStops, stockStops } from "@/domain/plate/stock-stops"
 import { stockCorners } from "@/domain/plate/stock-turn"
 import type { Point3 } from "@/domain/nc/gcode"
+import { toMicrometre } from "@/domain/primitives"
 import { sameEdge } from "@/domain/plate/item-edges"
 import type { ItemEdge, ItemEdgeRef } from "@/domain/plate/item-edges"
 import type { PickTarget } from "@/domain/plate/pick-targets"
@@ -466,6 +467,8 @@ export class SetupArranger {
         return
       }
     }
+    // Move mode moves the selected item only.
+    if (moving) return
     // A free stock can be grabbed directly, without first selecting it or entering move mode.
     const hit = this.itemAt(event)
     if (
@@ -476,7 +479,6 @@ export class SetupArranger {
     )
       return
     const direct = { plateId: hit.plateId, item: hit.item }
-    this.events.select(hit.plateId, hit.item)
     this.startDrag(direct, event.pointerId, event, hit.grab, true)
   }
 
@@ -568,7 +570,9 @@ export class SetupArranger {
     if (drag?.pointerId === event.pointerId) {
       this.drag = null
       this.release(event.pointerId)
-      this.host.canvas.style.cursor = "grab"
+      this.host.canvas.style.cursor = drag.direct ? "" : "grab"
+      // A press on a stock that never travelled is a click, on whatever is drawn there.
+      if (drag.direct && !drag.moved) return false
       this.events.drag(null)
       if (drag.moved && !isZero(drag.delta))
         this.commit(drag.plateId, drag.item, drag.delta)
@@ -1199,6 +1203,17 @@ export class SetupArranger {
     ]
     const pixels = this.pixelsPerMillimetre(drag.plateId, grab, rect)
     if (!Number.isFinite(pixels) || pixels <= 0) return null
+    // Plates drawn on one bed share its screws: a stock may rest on one found with another's.
+    const offset = this.host.offset(drag.plateId)
+    const stops = [...this.host.views()].flatMap(([plateId, other]) =>
+      this.host.offset(plateId) === offset
+        ? stockStops(
+            (other.plate.fixtures ?? []).filter(
+              ({ id }) => !this.state.hiddenFixtures?.[plateId]?.includes(id)
+            )
+          )
+        : []
+    )
     const corrected = snapStockToStops(
       stockCorners({
         stock: plate.stock,
@@ -1206,27 +1221,25 @@ export class SetupArranger {
         stockTurn: plate.stockTurn,
       }),
       [raw[0], raw[1]],
-      stockStops(
-        (plate.fixtures ?? []).filter(
-          ({ id }) => !this.state.hiddenFixtures?.[drag.plateId]?.includes(id)
-        )
-      ),
+      stops,
       SNAP_RADIUS / pixels
     )
     const mask = moveAxesMask(drag.axes)
-    const delta: Point3 = [
-      mask[0] ? corrected[0] : raw[0],
-      mask[1] ? corrected[1] : raw[1],
+    if (corrected[0] === raw[0] && corrected[1] === raw[1]) return null
+    return [
+      toMicrometre(mask[0] ? corrected[0] : raw[0]),
+      toMicrometre(mask[1] ? corrected[1] : raw[1]),
       raw[2],
     ]
-    return delta[0] === raw[0] && delta[1] === raw[1] ? null : delta
   }
 
   private dragTo(event: PointerEvent, drag: Drag) {
-    drag.moved ||=
-      Math.hypot(event.clientX - drag.x, event.clientY - drag.y) >
-      CLICK_TOLERANCE
-    if (!drag.moved) return
+    if (!drag.moved) {
+      const travel = Math.hypot(event.clientX - drag.x, event.clientY - drag.y)
+      if (travel <= CLICK_TOLERANCE) return
+      drag.moved = true
+      if (drag.direct) this.events.select(drag.plateId, drag.item)
+    }
     this.host.aim(event)
     const target = this.constrained(drag)
     if (!target) return

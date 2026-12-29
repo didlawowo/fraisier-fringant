@@ -59,6 +59,7 @@ function mergeKey(command: WorkspaceCommand): string | null {
     case "fixture.lock":
       return `${command.type}:${command.plateId}:${command.fixtureId}`
     case "fixture.setBed":
+    case "stock.lock":
       return `${command.type}:${command.plateId}`
     case "operation.rename":
     case "operation.source":

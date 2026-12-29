@@ -47,6 +47,7 @@ const stop = (x: number, y: number): StockStop => ({
 describe("stockStops", () => {
   test("keeps only photo-placed other fixtures with a screw-sized footprint", () => {
     const small = screw("small", 10, 10, 6, 14)
+    const thin = screw("thin", 10, 10, 5, 10)
     const large = screw("large", 20, 20, 15, 10)
     const clamp = {
       ...screw("clamp", 30, 30),
@@ -58,7 +59,9 @@ describe("stockStops", () => {
     const unchecked = { ...screw("unchecked", 40, 40), fromPhoto: false }
     const disabled = { ...screw("disabled", 50, 50), enabled: false }
     expect(
-      stockStops([small, large, clamp, unchecked, disabled]).map(({ id }) => id)
+      stockStops([small, thin, large, clamp, unchecked, disabled]).map(
+        ({ id }) => id
+      )
     ).toEqual(["small"])
   })
 })
