@@ -9,6 +9,7 @@ import {
 import { useWorkspaceStore } from "@/app/workspace/workspace-context"
 import type { ArrangeHoleRequest } from "@/components/workspace/bed-viewer"
 import { screwFixture } from "@/domain/fixtures/bed-screws"
+import { clampSlot } from "@/domain/fixtures/clamp-slide"
 import { fixtureInstance } from "@/domain/fixtures/definitions"
 import type { FixtureInstance } from "@/domain/fixtures/definitions"
 import type { Plate } from "@/domain/plate/plate"
@@ -46,7 +47,10 @@ export function HoleMenu({
     selection.showPlateSetup(request.plateId, "fixtures")
     onClose()
   }
-  const clamps = definitions.filter(({ kind }) => kind === "clamp")
+  // Only a clamp with a slot can be put on a hole: a bracket has its own place on the bed.
+  const clamps = definitions.filter((definition) =>
+    clampSlot(fixtureInstance(definition))
+  )
   return (
     <ContextMenu
       open
