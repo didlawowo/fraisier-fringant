@@ -1,3 +1,4 @@
+import { centreKey, unconfirmedCut } from "@/domain/cutting/contour-setup"
 import { describe, expect, test } from "vitest"
 import { createPlate, createPlateSetup } from "@/domain/plate/plate"
 import { i18n } from "@/i18n/renderer"
@@ -196,12 +197,21 @@ function cutting(contour: ContourSource = source) {
     tools: [{ number: 2, toolId: tool.id }],
   }
 }
-function preflight(other: typeof plate, contour = source) {
+function preflight(
+  other: typeof plate,
+  contour = source,
+  unconfirmed: RunContext["unconfirmed"] = null
+) {
   const original = cutting(contour)
   const prepared = runPlate(original, [original, other], [tool])
   const compiled = compilePlate(prepared.plate, [tool])
   const checklist = evaluateRunChecklist(
-    { ...prepared, compiled, diagnostics: compiled.diagnostics } as RunContext,
+    {
+      ...prepared,
+      compiled,
+      unconfirmed,
+      diagnostics: compiled.diagnostics,
+    } as RunContext,
     t,
     [neighboursClear, operationsCurrent]
   )
@@ -259,18 +269,28 @@ describe("contour preflight", () => {
       ).toBe(true)
     }
   })
-  test("3: only an explicitly unconfirmed centre warns without blocking", () => {
-    const unconfirmed = { ...source, centerConfirmed: false }
-    const result = preflight(support(), unconfirmed)
-    expect(result.ready).toBe(true)
-    expect(result.checks[0].result).toMatchObject({
+  test("3: a cut warns, without blocking, until its centre as it stands is confirmed", () => {
+    const cut = cutting(source)
+    const key = centreKey(cut, source, tool)
+    const { id } = cut.operations[0]
+    const warned = (confirmed: Record<string, string>, on = cut) => {
+      const pending = unconfirmedCut(on, confirmed, () => tool)
+      const result = preflight(support(), source, pending)
+      expect(result.ready).toBe(true)
+      return result.checks[0].result
+    }
+    expect(warned({})).toMatchObject({
       warning: true,
       reason: expect.stringContaining("Circle"),
     })
-    expect(preflight(support()).checks[0].result.warning).toBeUndefined()
-    const confirmed = { ...source, centerConfirmed: true }
-    expect(
-      preflight(support(), confirmed).checks[0].result.warning
-    ).toBeUndefined()
+    expect(warned({ [id]: key }).warning).toBeUndefined()
+    const moved = {
+      ...cut,
+      setup: {
+        ...cut.setup,
+        stockAnchor: [1, 2, 0] as [number, number, number],
+      },
+    }
+    expect(warned({ [id]: key }, moved).warning).toBe(true)
   })
 })

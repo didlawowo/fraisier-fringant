@@ -2,6 +2,7 @@ import { useEffectEvent, useEffect, useRef, useState } from "react"
 import { shownText } from "@/i18n/renderer"
 import { useTranslation } from "react-i18next"
 import { useCompiledPlate } from "@/app/workspace/workspace-context"
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { toast } from "@/components/ui/toast"
@@ -17,6 +18,7 @@ import {
   useRunProgram,
   useStopMachine,
 } from "@/platform/machine"
+import { confirmCentre, forgetCentre, useConfirmedCentre } from "./centre-store"
 import type { Contour } from "./use-contour"
 
 type Session = {
@@ -29,10 +31,10 @@ type Session = {
 }
 
 const arrows = [
-  ["←", -0.1, 0],
-  ["↑", 0, 0.1],
-  ["↓", 0, -0.1],
-  ["→", 0.1, 0],
+  [ArrowLeft, "cut.left", -0.1, 0],
+  [ArrowUp, "cut.back", 0, 0.1],
+  [ArrowDown, "cut.front", 0, -0.1],
+  [ArrowRight, "cut.right", 0.1, 0],
 ] as const
 
 /** Only click handlers send programs. Telemetry may acknowledge or interrupt one, never start one. */
@@ -44,9 +46,10 @@ export function CentreCheck({
   editing: boolean
 }) {
   const { t } = useTranslation("prepare")
-  const { plate, operation, source, plan, key, extra, tool, commit } = contour
+  const { plate, run: prepared } = contour
+  const { operation, source, plan, key, extra, tool, commit } = contour
   const [session, set] = useState<Session | null>(null)
-  const [confirmed, confirm] = useState<string | null>(null)
+  const confirmed = useConfirmedCentre(operation.id)
   const [interrupted, interrupt] = useState(false)
   const [cancelled, cancel] = useState<string | null>(null)
   const lock = useRef(false)
@@ -54,11 +57,13 @@ export function CentreCheck({
   const telemetry = useFreshTelemetry()
   const run = useRunProgram()
   const stop = useStopMachine()
-  const compiled = useCompiledPlate(plate)
+  const compiled = useCompiledPlate(prepared.plate)
   const checklist = useRunChecklist(
-    plate,
+    prepared.plate,
     compiled,
-    useCompiledProgramCheck(compiled)
+    useCompiledProgramCheck(compiled),
+    false,
+    prepared.neighbours
   )
   const count = plan?.marks.length ?? 0
   const index = session?.index ?? -1
@@ -110,7 +115,7 @@ export function CentreCheck({
     }
   }, [cancelled, job, availability.stop.allowed, stop])
   useEffect(() => {
-    if (confirmed !== key) confirm(null)
+    if (confirmed !== key) forgetCentre(operation.id)
     if (!session) return
     if (
       !healthy ||
@@ -133,7 +138,7 @@ export function CentreCheck({
       return
     }
     if ((job?.id ?? null) !== session.previous) haltCurrent()
-  }, [session, healthy, connection.id, key, job, confirmed])
+  }, [session, healthy, connection.id, key, job, confirmed, operation.id])
   useEffect(() => {
     if (!pending) return
     const timer = window.setTimeout(() => haltCurrent(), 60000)
@@ -159,7 +164,7 @@ export function CentreCheck({
     cancel(null)
     lock.current = true
     const id = crypto.randomUUID()
-    confirm(null)
+    forgetCentre(operation.id)
     interrupt(false)
     set({
       connection: connection.id,
@@ -239,7 +244,7 @@ export function CentreCheck({
               {finished ? (
                 <Button
                   onClick={() => {
-                    confirm(key)
+                    confirmCentre(operation.id, key)
                     set(null)
                   }}
                 >
@@ -251,14 +256,16 @@ export function CentreCheck({
                     <>
                       <p>{t("cut.move")}</p>
                       <div className="flex gap-2">
-                        {arrows.map(([arrow, x, y]) => (
+                        {arrows.map(([Arrow, label, x, y]) => (
                           <Button
                             variant="outline"
-                            key={arrow}
+                            size="icon"
+                            key={label}
+                            aria-label={t(label)}
                             disabled={busy}
                             onClick={() => shift(x, y)}
                           >
-                            {arrow}
+                            <Arrow />
                           </Button>
                         ))}
                       </div>

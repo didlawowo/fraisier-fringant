@@ -10,6 +10,8 @@ import {
   useWorkspace,
 } from "@/app/workspace/workspace-context"
 import { runPlate } from "./run-plate"
+import type { RunContext } from "./run-checklist"
+import { useUnconfirmedCut } from "@/features/contour/centre-store"
 import type { Diagnostic } from "@/domain/diagnostics"
 import { firstToolChange, isSimulator } from "@/machine/contract"
 import { useFreshTelemetry, useMachineSnapshot } from "@/platform/machine"
@@ -67,6 +69,7 @@ import { useProbingReason } from "@/features/prepare/add-operation/probing-picke
 function JobPanel({
   camera,
   neighbours,
+  unconfirmed,
   eta,
   view,
   elsewhere,
@@ -76,6 +79,7 @@ function JobPanel({
   mode,
 }: {
   eta: JobTimeline["eta"]
+  unconfirmed: RunContext["unconfirmed"]
   neighbours: readonly Diagnostic[]
   camera: ReturnType<typeof useCameraSurvey>
   view: JobView
@@ -101,7 +105,8 @@ function JobPanel({
     subject?.compiled ?? null,
     check,
     measuring,
-    neighbours
+    neighbours,
+    unconfirmed
   )
   // The machine holds the program's first tool: Run may keep it rather than change to it.
   const held = useFreshTelemetry()?.tool ?? null
@@ -322,6 +327,8 @@ export function JobPage({
     [selection, plates, tools]
   )
   const selectedPlate = prepared?.plate ?? null
+  // The plate as it is set up: the shared clamps added to run it are not part of what was confirmed.
+  const unconfirmed = useUnconfirmedCut(selection)
   const selectedCompiled = useCompiledPlate(selectedPlate)
   // The plate as it machines: what Run checks, sends and follows.
   const selected = useMemo(
@@ -414,6 +421,7 @@ export function JobPage({
           camera={camera}
           eta={timeline.eta}
           neighbours={subject === selected ? (prepared?.neighbours ?? []) : []}
+          unconfirmed={subject === selected ? unconfirmed : null}
           view={displayView}
           elsewhere={tab.elsewhere}
           underMeasure={tab.measuring}

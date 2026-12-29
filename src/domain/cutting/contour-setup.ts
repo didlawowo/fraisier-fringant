@@ -1,3 +1,4 @@
+import type { Operation } from "../operations/operation"
 import type { Plate } from "../plate/plate"
 import type { Stock } from "../stock/stock"
 import type { Tool } from "../tools/tool"
@@ -119,6 +120,24 @@ export function centreKey(
     tool?.geometry,
     tool?.holder,
   ])
+}
+
+/** The first active cut whose confirmed centre, if any, is not for the cut as it now stands. */
+export function unconfirmedCut(
+  plate: Plate,
+  confirmed: Readonly<Record<string, string>>,
+  toolOf: (operation: Operation, source: ContourSource) => Tool | undefined
+): Operation | null {
+  return (
+    plate.operations.find((operation) => {
+      const { source } = operation
+      if (operation.suppressed || source.kind !== "contour") return false
+      return (
+        confirmed[operation.id] !==
+        centreKey(plate, source, toolOf(operation, source))
+      )
+    }) ?? null
+  )
 }
 
 // Test the entire swept inner envelope against the convex material left inside the outer cut.

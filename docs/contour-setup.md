@@ -8,6 +8,6 @@ Choose the piece to keep. Blue shows the compensated cutter sweep and orange sho
 
 ## Checking alignment
 
-Mount the selected cutter and establish work Z first. Start dry run sends only the first mark, spindle off, 2 mm above the stock. Wait for completion before advancing. The arrows shift the contour by 0.1 mm along bed axes without motion. After adjusting, repeat the mark explicitly before advancing. After the last mark choose Retract cutter and wait for completion. Confirm visually only if centred. This confirmation belongs to the current editor session and is cleared by changes to geometry, placement, stock or tool.
+Mount the selected cutter and establish work Z first. Start dry run sends only the first mark, spindle off, 2 mm above the stock. Wait for completion before advancing. The arrows shift the contour by 0.1 mm along bed axes without motion. After adjusting, repeat the mark explicitly before advancing. After the last mark choose Retract cutter and wait for completion. Confirm visually only if centred. This confirmation lasts until the app closes and is cleared by changes to geometry, placement, stock, clamps or tool. The Run checklist warns, without blocking, about a cut whose centre is not confirmed.
 
 Stop interrupts the sequence. After an alarm or lost connection verify the machine and its actual position before any new action. Losing the link can prevent a stop command from reaching the controller. No mark is retried automatically. Running the cut remains a separate action on Cut.

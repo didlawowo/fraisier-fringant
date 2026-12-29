@@ -8,6 +8,7 @@ import { kitForPlate } from "@/domain/fixtures/catalog"
 import { boundTool } from "@/domain/cutting/contour-operation"
 import { checkNeighbours } from "@/domain/cutting/neighbours"
 import { dryRun } from "@/domain/cutting/dry-run"
+import { runPlate } from "@/features/job/run-plate"
 import { centreKey } from "@/domain/cutting/contour-setup"
 import type { ContourSource } from "@/domain/cutting/source"
 import {
@@ -71,6 +72,8 @@ export function useContour(plate: Plate | null, id: string | null) {
     }
     return {
       plate,
+      /** As it runs: with the clamps of other plates that hold it. */
+      run: runPlate(plate, plates, tools),
       operation,
       source,
       tool,

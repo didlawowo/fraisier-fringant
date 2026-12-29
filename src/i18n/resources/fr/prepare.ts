@@ -41,6 +41,10 @@ export const frPrepare: UiResources["prepare"] = {
     confirm: "C’est bien centré",
     confirmed: "Centre confirmé à l’œil",
     move: "Décaler de 0,1 mm",
+    left: "Vers la gauche",
+    back: "Vers l’arrière",
+    front: "Vers l’avant",
+    right: "Vers la droite",
     ended:
       "Passage à blanc interrompu. Vérifie la machine avant de recommencer.",
     mark: "Repère {{number}} / {{total}}",

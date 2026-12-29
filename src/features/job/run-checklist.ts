@@ -1,3 +1,4 @@
+import type { Operation } from "@/domain/operations/operation"
 import { formatMillimetres } from "@/domain/geometry/millimetres"
 import {
   PHOTO_MARGIN,
@@ -84,6 +85,8 @@ export type RunContext = {
   readonly snapshot: MachineSnapshot
   readonly check: ProgramCheck
   readonly neighbours: readonly Diagnostic[]
+  /** A cut whose centre was not confirmed on the machine, as it now stands; null when none. */
+  readonly unconfirmed: Pick<Operation, "id" | "name"> | null
   /**
    * The plate whose stock touches this plate's, as the Plates list names it: two plates on one
    * bed cannot overlap. Null when the plate is clear of the others.
@@ -221,18 +224,10 @@ export const deviceConnected: RunCheckRow = {
 export const neighboursClear: RunCheckRow = {
   id: "neighbours",
   label: "check.neighbours",
-  show: ({ plate, neighbours }, t) => {
+  show: ({ plate, neighbours, unconfirmed: cut }, t) => {
     if (!plate) return pending(t("check.waitsForPlate"))
     const collision = diagnosticsResult(neighbours, t)
     if (collision.status !== "pass") return collision
-    // A project without dry-run confirmation metadata has no centre verdict.
-    const cut = plate.operations.find(
-      ({ source, suppressed }) =>
-        !suppressed &&
-        source.kind === "contour" &&
-        "centerConfirmed" in source &&
-        source.centerConfirmed === false
-    )
     if (!cut) return collision
     return {
       status: "pass",
