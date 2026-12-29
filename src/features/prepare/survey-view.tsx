@@ -6,12 +6,14 @@ import { activePlate } from "@/domain/plate/active"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { surveyContext } from "./survey-context"
-import { useState } from "react"
+import { useEffect, useEffectEvent, useState } from "react"
+import { X } from "lucide-react"
 import { useTranslation } from "react-i18next"
-import { toast } from "sonner"
+import { toast } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
 import {
   Card,
+  CardAction,
   CardHeader,
   CardTitle,
   CardDescription,
@@ -23,6 +25,7 @@ import { Toggle } from "@/components/ui/toggle"
 import { dimensions } from "@/domain/probing/survey"
 import type { Survey } from "@/domain/probing/survey"
 import { formatMillimetres as mm } from "@/domain/geometry/millimetres"
+import { shownText } from "@/i18n/renderer"
 
 type Point = [number, number, number]
 
@@ -75,7 +78,7 @@ function Cloud({ points, step }: { points: Point[]; step: number }) {
                 fill="currentColor"
                 fontSize="9"
               >
-                {label}
+                {shownText(label)}
               </text>
             </g>
           )
@@ -232,7 +235,13 @@ function Replay({ survey }: { survey: Survey }) {
   )
 }
 
-export function SurveyView({ plate }: { plate: Plate }) {
+export function SurveyView({
+  plate,
+  onClose,
+}: {
+  plate: Plate
+  onClose: () => void
+}) {
   const history = plate.surveys ?? []
   const plates = useWorkspace((state) => state.plates)
   const hazards = useProbeReach(activePlate(plate))
@@ -240,6 +249,22 @@ export function SurveyView({ plate }: { plate: Plate }) {
   const { t } = useTranslation("prepare")
   const [run, select] = useState(0)
   const survey = history.at(run)
+  // A field, menu or dialog that takes Escape for itself keeps it.
+  const closeOnEscape = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key !== "Escape" || event.defaultPrevented) return
+    const target = event.target
+    if (
+      target instanceof Element &&
+      target.closest("input, textarea, [role=dialog], [role=menu]")
+    )
+      return
+    onClose()
+  })
+  useEffect(() => {
+    const listen = (event: KeyboardEvent) => closeOnEscape(event)
+    window.addEventListener("keydown", listen)
+    return () => window.removeEventListener("keydown", listen)
+  }, [])
   const copy = () =>
     void navigator.clipboard
       .writeText(
@@ -268,6 +293,16 @@ export function SurveyView({ plate }: { plate: Plate }) {
             t("survey.empty")
           )}
         </CardDescription>
+        <CardAction>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t("survey.close")}
+            onClick={onClose}
+          >
+            <X />
+          </Button>
+        </CardAction>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <p>
@@ -282,7 +317,9 @@ export function SurveyView({ plate }: { plate: Plate }) {
             </p>
           ))
         )}
-        {survey?.fault && <p className="text-destructive">{survey.fault}</p>}
+        {survey?.fault && (
+          <p className="text-destructive">{shownText(survey.fault)}</p>
+        )}
         {survey && <Replay key={survey.run} survey={survey} />}
       </CardContent>
       <CardFooter className="flex flex-wrap gap-2">

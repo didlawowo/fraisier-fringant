@@ -68,7 +68,7 @@ const thickness = (tools: TouchMeasurement[], routine = params.routine) =>
 
 describe("a 3D probing routine's facts", () => {
   test("the corner's card shows the stock's measured thickness", () => {
-    expect(thickness([probeAtSensor])).toEqual(["5.089 mm"])
+    expect(thickness([probeAtSensor])).toEqual(["5.279 mm"])
   })
 
   test("without the probe measured at the sensor, the card says the thickness was not measured", () => {

@@ -1,0 +1,38 @@
+views {
+  view index {
+    title 'Niveau 1 : le contexte'
+    include utilisateur, agent, app, z1, projet, fusion360, pcb2gcode, sentry, github
+  }
+  view containers of app {
+    title 'Niveau 2 : ce qui tourne'
+    include *, utilisateur, agent, z1, projet, echange
+    exclude fusion360, pcb2gcode, sentry, github
+  }
+  view composants-interface of app.page {
+    title 'Niveau 3 : les pièces de l’interface'
+    include *, utilisateur, app.principal, app.machine
+    exclude app.outils
+  }
+  view composants-metier of app.page.domaine {
+    title 'Niveau 3 : les règles métier'
+    include *, app.page.photo, app.page.travail, app.outils
+    exclude app.page.etat, app.page.mesurer
+  }
+  view composants-machine of app.machine {
+    title 'Niveau 3 : le pilotage de la machine'
+    include *, app.page, app.principal.hote, app.principal.simulateur, z1
+  }
+  view composants-principal of app.principal {
+    title 'Niveau 3 : les services de l’ordinateur'
+    include *, app.page, app.machine
+    exclude app.donnees, app.journal, projet, echange, fusion360, pcb2gcode, sentry, github
+  }
+  view composants-outils of app.outils {
+    title 'Niveau 3 : le relevé complet, hors de l’application'
+    include *, agent, echange, app.page.domaine.scan, app.principal.revue, app.page.mesurer
+  }
+  view donnees-dossier of app.donnees {
+    title 'Niveau 3 : ce que l’app garde sur l’ordinateur'
+    include *, app.principal.stockage, app.principal.simulateur, app.principal.pcb, app.principal.fusion, app.principal.diagnostic, app.journal, app.machine
+  }
+}

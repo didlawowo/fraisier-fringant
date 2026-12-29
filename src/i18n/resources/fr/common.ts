@@ -28,12 +28,13 @@ export const frCommon: UiResources["common"] = {
   },
   referencePoint: {
     relativeTo: "Par rapport à",
-    relativeToAria: "Référence de {{label}}",
+    relativeToAria: "Référence : {{label}}",
   },
   toolCard: {
+    slot: "{{slot}} : {{tool}}",
     choose: "Choisir un outil",
     openLibrary: "Ouvrir la bibliothèque d’outils",
-    touchProbe: "Sonde de touch-off",
+    touchProbe: "Sonde",
     size_one: "Ø {{diameter}} mm · {{count}} goujure",
     size_other: "Ø {{diameter}} mm · {{count}} goujures",
     selected: "Outil sélectionné",
@@ -58,6 +59,7 @@ export const frCommon: UiResources["common"] = {
     fullscreenAria: "Caméra en plein écran",
     liveAlt: "Caméra de la machine en direct",
   },
+  machineMessage: "Message de la machine, non traduit : {{text}}",
   heightMap: {
     region: "Valeurs de la carte de hauteurs",
     relativeHeight: "Hauteur relative · mm",

@@ -19,9 +19,11 @@ import { BoundedMeasurementInput } from "@/components/workspace/coordinate-input
 import { DIMENSION_AXES } from "@/components/workspace/measurement-input"
 import { kitForSetup } from "@/domain/fixtures/catalog"
 import type { PlateSetup } from "@/domain/plate/plate"
+import { STOCK_TURN_LIMIT } from "@/domain/plate/stock-turn"
 import { STOCK_MATERIALS, UNSPECIFIED_STOCK_NAME } from "@/domain/stock/stock"
 import type { Stock } from "@/domain/stock/stock"
 import { openDialog } from "@/features/shell/dialogs"
+import { shownText } from "@/i18n/renderer"
 import { StockSwatch } from "../stock/stock-swatch"
 import { CutoutFields } from "../stock/cutout-fields"
 
@@ -142,7 +144,7 @@ export function StockFields({
             <StockSwatch />
           )}
           <span className="min-w-0 flex-1 truncate">
-            {stock?.name ?? t("stock.none")}
+            {shownText(stock?.name ?? t("stock.none"))}
           </span>
           <Button
             variant="ghost"
@@ -195,6 +197,22 @@ export function StockFields({
               />
             </Field>
           ))}
+          <Field orientation="horizontal">
+            <FieldLabel htmlFor="stock-turn" className="w-20 shrink-0">
+              {t("stock.turn")}
+            </FieldLabel>
+            <BoundedMeasurementInput
+              id="stock-turn"
+              axis="Z"
+              unit="°"
+              label={t("stock.dimensionAria", { dimension: t("stock.turn") })}
+              min={-STOCK_TURN_LIMIT}
+              max={STOCK_TURN_LIMIT}
+              disabled={disabled}
+              value={setup.stockTurn ?? 0}
+              onCommit={(value) => onChange({ stockTurn: value || undefined })}
+            />
+          </Field>
           <CutoutFields
             key={stock.id}
             stock={stock}

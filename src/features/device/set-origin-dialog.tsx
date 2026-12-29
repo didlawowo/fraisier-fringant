@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import type { TFunction } from "i18next"
-import { toast } from "sonner"
+import { toast } from "@/components/ui/toast"
 import { Undo2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
@@ -22,6 +22,7 @@ import { useWorkspaceViewerPlates } from "@/features/viewer/workspace-viewer-pla
 import { MachineCommandSchema, machineId } from "@/machine/contract"
 import type { MachineCommand } from "@/machine/contract"
 import { useMachineCommand, useMachineSnapshot } from "@/platform/machine"
+import { shownText } from "@/i18n/renderer"
 
 const NO_SELECTION = () => {}
 
@@ -228,7 +229,7 @@ export function SetOriginDialog({ onClose }: { onClose: () => void }) {
         )}
         {"reason" in fromPlate && (
           <p role="status" className="text-xs text-muted-foreground">
-            {fromPlate.reason}
+            {shownText(fromPlate.reason)}
           </p>
         )}
       </FieldGroup>

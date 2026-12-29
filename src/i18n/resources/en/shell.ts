@@ -2,11 +2,26 @@ export const enShell = {
   tabs: {
     workspace: "Workspace",
     prepare: "Prepare",
-    job: "Job",
+    measure: "Measure",
+    job: "Cut",
     device: "Device",
     panel: "Panel",
     running: "(running)",
   },
+  machine: {
+    states: {
+      disconnected: "No machine connected",
+      connecting: "Connecting",
+      ready: "Machine ready",
+      moving: "Machine moving",
+      paused: "Machine paused",
+      alarm: "Machine in alarm",
+      unknown: "Unknown state",
+    },
+    choose: "Choose the machine…",
+    simulation: "Simulation",
+  },
+  program: "G-code and console",
   panel: {
     region: "Machine panel, 480 × 320",
     follow: "Follow",
@@ -93,6 +108,10 @@ export const enShell = {
     saveAndStart: "Save and start new",
     leftOut_one: "{{count}} field left out",
     leftOut_other: "{{count}} fields left out",
+    photoNotSaved:
+      "The bed photo could not be written. The project is saved without it.",
+    photoUnreadable:
+      "The project’s bed photo could not be read. The rest of the project is open.",
     leftOutExplain_one:
       "This version of OpenSpindle does not use it, and saving the project does not keep it.",
     leftOutExplain_other:

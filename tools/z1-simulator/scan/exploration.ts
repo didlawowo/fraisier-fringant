@@ -4,6 +4,10 @@ import type { Sample } from "./bench.ts"
 import { field } from "./bench.ts"
 import { profile } from "./scenes.ts"
 import { blockage } from "../../../src/domain/probing/tasks/scan/geometry.ts"
+import {
+  clearest,
+  steps,
+} from "../../../src/domain/probing/tasks/scan/clearest.ts"
 import type {
   Pose,
   Box,
@@ -120,31 +124,31 @@ export function preview(d: BedDiscovery) {
       )
     let from = pose
     for (let n = 0; n < 2; n++) {
-      let best: XY | undefined
-      let score = margin
-      for (
-        let x = Math.ceil(Math.max(field.min, target.min[0]));
-        x <= Math.min(field.max, target.max[0]);
-        x++
-      )
-        for (
-          let y = Math.ceil(Math.max(field.min, target.min[1]));
-          y <= Math.min(field.max, target.max[1]);
-          y++
-        ) {
+      const start = from
+      const best = clearest(
+        steps(
+          Math.ceil(Math.max(field.min, target.min[0])),
+          Math.min(field.max, target.max[0])
+        ),
+        steps(
+          Math.ceil(Math.max(field.min, target.min[1])),
+          Math.min(field.max, target.max[1])
+        ),
+        ([x, y], score) => {
           const p: XY = [x, y]
           let gap = inner(p, target)
-          if (gap <= score) continue
+          if (gap <= score) return null
           for (const r of avoid) gap = Math.min(gap, -inner(p, r))
           if (
             gap <= score ||
             points.some((q) => Math.hypot(q[0] - x, q[1] - y) < 12) ||
-            !clear(from, p)
+            !clear(start, p)
           )
-            continue
-          best = p
-          score = gap
-        }
+            return null
+          return gap
+        },
+        margin
+      )?.point
       if (!best)
         return {
           id: b.id,

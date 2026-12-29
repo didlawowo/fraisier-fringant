@@ -14,6 +14,7 @@ import { ToolCard } from "@/components/workspace/tool-card"
 import type { Operation } from "@/domain/operations/operation"
 import type { Tool } from "@/domain/tools/tool"
 import { useMachineSnapshot } from "@/platform/machine"
+import { shownText } from "@/i18n/renderer"
 import type { MachineAction } from "./job-hooks"
 import { pauseKey } from "./job-view"
 import type { JobT, JobViewOf, ToolRequest } from "./job-view"
@@ -23,7 +24,7 @@ import { MachineActionButton, StageCard } from "./stage-card"
 function ToolDetails({ tool }: { tool: Tool }) {
   const { t } = useTranslation("job")
   const details = [
-    { label: t("details.kind"), value: tool.kind },
+    { label: t("details.kind"), value: shownText(tool.kind) },
     { label: t("details.vendor"), value: tool.vendor },
     { label: t("details.product"), value: tool.productId },
     { label: t("details.material"), value: tool.material },
@@ -35,7 +36,7 @@ function ToolDetails({ tool }: { tool: Tool }) {
     <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
       {details.map((detail) => (
         <div key={detail.label} className="contents">
-          <dt className="text-muted-foreground">{detail.label}</dt>
+          <dt className="text-muted-foreground">{shownText(detail.label)}</dt>
           <dd className="min-w-0 break-words">{detail.value}</dd>
         </div>
       ))}

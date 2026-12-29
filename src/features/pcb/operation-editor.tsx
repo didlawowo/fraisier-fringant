@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react"
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { RpcError } from "@openspindle/rpc"
-import { toast } from "sonner"
+import { toast } from "@/components/ui/toast"
 import { CircleAlert } from "lucide-react"
 import { useWorkspace } from "@/app/workspace/workspace-context"
 import { useHost } from "@/platform/host-context"
@@ -65,6 +65,7 @@ import {
   toolFields,
   toolValues,
 } from "@/domain/pcb/operation-settings"
+import { shownText } from "@/i18n/renderer"
 
 type Operation = OperationOf<"pcb">
 type Stock = NonNullable<Plate["setup"]["stock"]>
@@ -824,7 +825,7 @@ export function OperationEditor({
             <SelectGroup>
               {options.map((option) => (
                 <SelectItem key={option.value} value={option.value}>
-                  {option.label}
+                  {shownText(option.label)}
                 </SelectItem>
               ))}
             </SelectGroup>

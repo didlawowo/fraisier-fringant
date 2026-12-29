@@ -7,6 +7,11 @@ import { EntityIdSchema, TextSchema } from "@/domain/primitives"
 import { RuleSettingsSchema } from "@/domain/rules/settings"
 import type { WorkspaceState } from "@/domain/workspace/workspace"
 import {
+  PROJECT_VERSION_LIMIT,
+  ProjectVersionSchema,
+} from "@/domain/workspace/versions"
+import type { ProjectVersion } from "@/domain/workspace/versions"
+import {
   ProjectProfileSchema,
   projectProfileOf,
 } from "@/domain/workspace/project-profile"
@@ -18,6 +23,8 @@ import type { Tool } from "@/domain/tools/tool"
 import { StockSchema } from "@/domain/stock/stock"
 import { fromBase64 } from "../base64-json"
 import { upgradeTool } from "../tool-library/upgrade"
+import { ProjectBedPhotoSchema } from "./bed-photo"
+import type { ProjectBedPhoto } from "./bed-photo"
 import { PROJECT_LIMITS } from "./step-nc"
 
 /**
@@ -27,8 +34,11 @@ import { PROJECT_LIMITS } from "./step-nc"
  * Version 10: a probing operation's strategy is what it does, not who writes its NC.
  * Version 11: an operation can be suppressed, which an earlier version would run.
  * Version 12: stock can have through-cutouts.
+ * Version 13: the bed's photo is saved with the project.
+ * Version 14: saved project versions and the current version are kept with the plates.
+ * Version 15: a contour operation stores its machining parameters, not its NC.
  */
-export const PROJECT_SCHEMA_VERSION = 12
+export const PROJECT_SCHEMA_VERSION = 15
 
 /** The workspace fields a project stores exactly as the workspace holds them. */
 type WorkspaceData = Pick<
@@ -41,6 +51,8 @@ type WorkspaceData = Pick<
   | "defaultStockId"
   | "heightMaps"
   | "ruleSettings"
+  | "versions"
+  | "currentVersionId"
 >
 
 /** A model the project's fixtures use: its record and display mesh (base64), never its uploaded file. */
@@ -65,13 +77,24 @@ export type ProjectDocument = WorkspaceData & {
   readonly models: readonly ProjectModel[]
   /** Absent in earlier projects, whose first plate identifies their device. */
   readonly profile?: ProjectProfile
+  /** The bed's photo; absent when none was taken. */
+  readonly bedPhoto?: ProjectBedPhoto
 }
 
-/** The Models library models the plates' fixtures use, each once. */
-export function projectModelIds(plates: WorkspaceState["plates"]): ModelId[] {
+/**
+ * The Models library models the current plates' and saved versions' fixtures use, each once.
+ * The optional versions argument keeps the existing plate-only callers source-compatible.
+ */
+export function projectModelIds(
+  plates: WorkspaceState["plates"],
+  versions: readonly ProjectVersion[] = []
+): ModelId[] {
+  const allPlates = versions.length
+    ? [...plates, ...versions.flatMap((version) => version.plates)]
+    : plates
   return [
     ...new Set(
-      plates.flatMap((plate) =>
+      allPlates.flatMap((plate) =>
         plate.setup.fixtures.flatMap(
           (fixture) => libraryModelId(fixture.definition) ?? []
         )
@@ -140,13 +163,75 @@ function dangling(
   return [issue(`The ${label} is not in the project.`, path)]
 }
 
+/** Version ids, parents and the current pointer form one valid tree. */
+function versionConsistencyIssues(document: ProjectDocument): Issue[] {
+  const versions = document.versions ?? []
+  const ids = versions.map((version) => version.id)
+  const issues = duplicates(ids, "versions", "Version")
+  versions.forEach((version, index) => {
+    if (version.parentId !== null && !ids.includes(version.parentId))
+      issues.push(
+        issue(
+          `The parent version "${version.parentId}" is not in the project.`,
+          "versions",
+          index,
+          "parentId"
+        )
+      )
+    const seen = new Set<string>([version.id])
+    let parentId = version.parentId
+    while (parentId !== null) {
+      if (seen.has(parentId)) {
+        issues.push(
+          issue(
+            "A version cannot be its own ancestor.",
+            "versions",
+            index,
+            "parentId"
+          )
+        )
+        break
+      }
+      seen.add(parentId)
+      parentId = versions.find((held) => held.id === parentId)?.parentId ?? null
+    }
+    version.plates.forEach((plate, plateIndex) => {
+      if (
+        version.plates.slice(0, plateIndex).some((held) => held.id === plate.id)
+      )
+        issues.push(
+          issue(
+            `Plate id "${plate.id}" appears more than once in this version.`,
+            "versions",
+            index,
+            "plates",
+            plateIndex,
+            "id"
+          )
+        )
+    })
+  })
+  issues.push(
+    ...dangling(
+      document.currentVersionId ?? null,
+      ids,
+      "currentVersionId",
+      "current version"
+    )
+  )
+  return issues
+}
+
 /** Ids are unique, selections exist, height maps sit under their device, and models are used. */
 function consistencyIssues(document: ProjectDocument): Issue[] {
   const plateIds = document.plates.map((plate) => plate.id)
   const toolIds = document.tools.map((tool) => tool.id)
   const stockIds = document.stocks.map((stock) => stock.id)
-  const usedModels = new Set(projectModelIds(document.plates))
+  const usedModels = new Set(
+    projectModelIds(document.plates, document.versions ?? [])
+  )
   return [
+    ...versionConsistencyIssues(document),
     ...duplicates(plateIds, "plates", "Plate"),
     ...dangling(
       document.selectedPlateId,
@@ -210,7 +295,14 @@ export const ProjectDocumentSchema = z
       ),
     /** How it reports its rules, and their limits; a project saved without them sets none. */
     ruleSettings: RuleSettingsSchema.default(() => ({})),
+    /** Absent in projects saved before format 14. */
+    versions: z
+      .array(ProjectVersionSchema)
+      .max(PROJECT_VERSION_LIMIT)
+      .optional(),
+    currentVersionId: EntityIdSchema.nullable().optional(),
     models: z.array(ProjectModelSchema).max(PROJECT_LIMITS.models),
+    bedPhoto: ProjectBedPhotoSchema.optional(),
   })
   .superRefine((document, context) => {
     for (const found of consistencyIssues(document))
@@ -223,7 +315,8 @@ export const ProjectDocumentSchema = z
  */
 export function projectDocument(
   state: WorkspaceState,
-  models: readonly ProjectModel[]
+  models: readonly ProjectModel[],
+  bedPhoto?: ProjectBedPhoto
 ): ProjectDocument {
   const {
     plates,
@@ -234,6 +327,8 @@ export function projectDocument(
     defaultStockId,
     heightMaps,
     ruleSettings,
+    versions,
+    currentVersionId,
   } = state
   return {
     schemaVersion: PROJECT_SCHEMA_VERSION,
@@ -247,7 +342,10 @@ export function projectDocument(
     defaultStockId,
     heightMaps,
     ruleSettings,
+    versions: versions ?? [],
+    currentVersionId: currentVersionId ?? null,
     models,
+    ...(bedPhoto && { bedPhoto }),
   }
 }
 
@@ -260,11 +358,14 @@ export function projectWorkspace(
     schemaVersion: _schemaVersion,
     name,
     models: _models,
+    bedPhoto: _bedPhoto,
     profile,
     ...data
   } = document
   return {
     ...data,
+    versions: data.versions ?? [],
+    currentVersionId: data.currentVersionId ?? null,
     project: {
       name,
       fileName,

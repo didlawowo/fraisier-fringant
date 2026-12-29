@@ -3,6 +3,7 @@ import type { BedClamp, BedPiece } from "@/domain/fixtures/bed-pieces"
 import { turnedCorners } from "@/domain/fixtures/bed-obstacles"
 import type { TurnedArea } from "@/domain/fixtures/bed-obstacles"
 import type { BedPicture, PlanePoint } from "@/domain/fixtures/bed-photo"
+import { shownText } from "@/i18n/renderer"
 
 /** The size of the names drawn on the photo, in bed millimetres. */
 const NAME = 9
@@ -49,7 +50,7 @@ function Name({
           clamp ? "fill-warning-foreground" : "fill-primary-foreground"
         }
       >
-        {name}
+        {shownText(name)}
       </text>
     </>
   )

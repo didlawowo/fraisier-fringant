@@ -68,6 +68,19 @@ import {
   pruneTools,
   renumberTool,
 } from "../tools/tool-table"
+import {
+  keepVersion,
+  removeVersion,
+  renameVersion,
+  returnVersion,
+} from "./versions"
+import type {
+  KeepVersionCommand,
+  ProjectVersion,
+  RemoveVersionCommand,
+  RenameVersionCommand,
+  ReturnVersionCommand,
+} from "./versions"
 
 /** The project the workspace holds: its name and file. */
 export type WorkspaceProject = {
@@ -91,6 +104,9 @@ export type WorkspaceState = {
    * rules do by default; saved with the project.
    */
   readonly ruleSettings: RuleSettings
+  /** Saved plate snapshots and the one they are currently on. Absent means no versions yet. */
+  readonly versions?: readonly ProjectVersion[]
+  readonly currentVersionId?: string | null
 }
 
 type PlateTarget = { readonly plateId: string }
@@ -322,6 +338,10 @@ export type WorkspaceCommand =
    */
   | { readonly type: "ruleSettings.set"; readonly settings: RuleSettings }
   | { readonly type: "workspace.replace"; readonly state: WorkspaceState }
+  | KeepVersionCommand
+  | ReturnVersionCommand
+  | RenameVersionCommand
+  | RemoveVersionCommand
   /** Applies every command in order, or none of them: the first refusal refuses the batch. */
   | { readonly type: "batch"; readonly commands: readonly WorkspaceCommand[] }
 
@@ -479,6 +499,10 @@ export function applyCommand(
 ): Result<WorkspaceState> {
   const result = commandResult(state, command)
   if (!result.ok || result.value === state) return result
+  // Each command in a batch has already passed through this writer. A return restores the
+  // version's plates verbatim, so it must not rewrite their touched work origin either.
+  if (command.type === "batch" || command.type === "version.return")
+    return result
   const { plates } = result.value
   const kept = plates.map((plate) =>
     state.plates.includes(plate) ? plate : withTouchedWorkOrigin(plate)
@@ -1002,6 +1026,14 @@ function commandResult(
           : { ...state, ruleSettings: savedRuleSettings(command.settings) }
       )
     }
+    case "version.keep":
+      return keepVersion(state, command)
+    case "version.return":
+      return returnVersion(state, command)
+    case "version.rename":
+      return renameVersion(state, command)
+    case "version.remove":
+      return removeVersion(state, command)
     case "workspace.replace":
       return ok({
         ...command.state,

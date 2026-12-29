@@ -123,7 +123,7 @@ test.each([10, 11, 12])(
     )
     const result = decodeProject(text)
     if (!result.ok) throw new Error(result.error)
-    expect(result.value.document.schemaVersion).toBe(12)
+    expect(result.value.document.schemaVersion).toBe(PROJECT_SCHEMA_VERSION)
     const restored = result.value.document.plates[0].operations[0].source
     if (schemaVersion === 10) {
       expect(restored).toEqual({

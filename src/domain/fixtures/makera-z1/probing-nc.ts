@@ -108,11 +108,12 @@ export const Z1_PROBING_NC: ProbingNc = {
   }),
   /** Up to the clearance Makera configures, then over the start in machine coordinates. */
   travel: anchorTravel,
-  // The firmware's own 3D probing comes down on the top at the slow speed only.
-  touch: ({ profile }) =>
-    profile.touch === "xyz"
-      ? { ...TOUCH_OFF_MOTION, fastFeed: TOUCH_OFF_MOTION.slowFeed }
-      : TOUCH_OFF_MOTION,
+  /**
+   * A 3D probe's too: the firmware brings it down on the tool sensor at the fast speed at every
+   * change (`fill_cali_scripts`), and a touch stops the motors within about 0.03 mm at it
+   * (ZProbe::read_probe, every millisecond, debounced over one).
+   */
+  touch: TOUCH_OFF_MOTION,
 }
 
 /** The Z1's ranges and defaults for the generic methods. */

@@ -23,6 +23,7 @@ import type {
   SaveFileResult,
 } from "../../../src/platform/contract/files"
 import { writeFileAtomic } from "./atomic-write"
+import { nativeText } from "../native-text"
 
 /**
  * Reads a file of a kind as the app opens it: a file within the kind's size limit, of UTF-8
@@ -79,10 +80,11 @@ export class FileService {
   open(kind: FileKind): Promise<OpenFileResult> {
     return this.exclusive(async () => {
       const spec = FILE_KINDS[kind]
+      const title = nativeText(`files.kinds.${kind}`)
       const options: OpenDialogOptions = {
-        title: `Open ${spec.title}`,
+        title: nativeText("files.open", { kind: title }),
         properties: ["openFile"],
-        filters: [{ name: spec.title, extensions: [...spec.extensions] }],
+        filters: [{ name: title, extensions: [...spec.extensions] }],
       }
       const window = this.window()
       const result = window
@@ -97,10 +99,11 @@ export class FileService {
   save(request: SaveFileRequest): Promise<SaveFileResult> {
     return this.exclusive(async () => {
       const spec = FILE_KINDS[request.kind]
+      const title = nativeText(`files.kinds.${request.kind}`)
       const options: SaveDialogOptions = {
-        title: `Save ${spec.title}`,
+        title: nativeText("files.save", { kind: title }),
         defaultPath: request.suggestedName,
-        filters: [{ name: spec.title, extensions: [...spec.saveExtensions] }],
+        filters: [{ name: title, extensions: [...spec.saveExtensions] }],
       }
       const window = this.window()
       const result = window

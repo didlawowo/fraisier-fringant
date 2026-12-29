@@ -7,6 +7,7 @@ import type { UpdateInfo } from "electron-updater"
 import { log } from "./diagnostics/log"
 import { UPDATE_CHECK_ITEM, UPDATE_INSTALL_ITEM } from "./menu"
 import { releaseNotesText } from "./release-notes"
+import { nativeMessage, nativeText } from "./native-text"
 
 const FIRST_CHECK_DELAY_MS = 10_000
 const CHECK_INTERVAL_MS = 4 * 60 * 60_000
@@ -71,10 +72,10 @@ export class AppUpdates {
   async check(): Promise<void> {
     if (!this.enabled) {
       await this.inform({
-        message: "This copy of OpenSpindle does not update itself.",
+        message: nativeText("updates.disabled"),
         detail: app.isPackaged
-          ? "It was built without a release repository to check. Copies installed from OpenSpindle's releases update themselves."
-          : "Development runs do not check for updates. Copies installed from OpenSpindle's releases update themselves.",
+          ? nativeText("updates.disabledPackaged")
+          : nativeText("updates.disabledDev"),
       })
       return
     }
@@ -91,21 +92,24 @@ export class AppUpdates {
           this.offerWhenReady = false
         })
         await this.inform({
-          message: `OpenSpindle ${result.updateInfo.version} is downloading.`,
-          detail:
-            "You can keep working: OpenSpindle offers to restart once it has downloaded, and installs it when you quit.",
+          message: nativeText("updates.downloading", {
+            version: result.updateInfo.version,
+          }),
+          detail: nativeText("updates.downloadingDetail"),
         })
       } else {
         await this.inform({
-          message: "OpenSpindle is up to date.",
-          detail: `Version ${app.getVersion()} is the latest.`,
+          message: nativeText("updates.current"),
+          detail: nativeText("updates.currentDetail", {
+            version: app.getVersion(),
+          }),
         })
       }
     } catch (error) {
       await this.inform({
         type: "warning",
-        message: "OpenSpindle could not check for updates.",
-        detail: error instanceof Error ? error.message : String(error),
+        message: nativeText("updates.failed"),
+        detail: nativeMessage(error),
       })
     } finally {
       this.checking = false
@@ -122,14 +126,15 @@ export class AppUpdates {
     const notes = releaseNotesText(info.releaseNotes)
     const page = this.releasePage(info.version)
     const response = await this.inform({
-      message: `OpenSpindle ${info.version} is ready to install.`,
-      detail: [
-        notes,
-        "Restart now to install it, or it installs the next time you quit OpenSpindle.",
-      ]
+      message: nativeText("updates.ready", { version: info.version }),
+      detail: [notes, nativeText("updates.readyDetail")]
         .filter(Boolean)
         .join("\n\n"),
-      buttons: ["Restart Now", "Later", ...(page ? ["Release Notes"] : [])],
+      buttons: [
+        nativeText("updates.restart"),
+        nativeText("updates.later"),
+        ...(page ? [nativeText("updates.notes")] : []),
+      ],
       defaultId: 0,
       cancelId: 1,
     })
@@ -140,8 +145,8 @@ export class AppUpdates {
   private notify(info: UpdateInfo) {
     if (!Notification.isSupported()) return
     this.notification = new Notification({
-      title: `OpenSpindle ${info.version} is ready`,
-      body: "It installs when you quit. Click to see what's new, or to restart now.",
+      title: nativeText("updates.notifyTitle", { version: info.version }),
+      body: nativeText("updates.notifyBody"),
     })
     this.notification.on("click", () => void this.offerInstall(info))
     this.notification.show()

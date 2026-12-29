@@ -33,6 +33,7 @@ import {
   newData,
   operationName,
 } from "@/domain/pcb/operation-data"
+import { shownText } from "@/i18n/renderer"
 
 /** Import at most 50 PCB files in one selection. */
 const MAX_FILES = 50
@@ -220,7 +221,7 @@ export function ImporterView({
           {reading ? t("importer.importing") : t("importer.chooseFiles")}
         </Button>
       </div>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{shownText(error)}</p>}
     </div>
   )
 }

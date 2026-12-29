@@ -10,7 +10,7 @@ import {
   X,
 } from "lucide-react"
 import type { ReactNode } from "react"
-import { toast } from "sonner"
+import { toast } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
 import { Alert, AlertAction, AlertDescription } from "@/components/ui/alert"
 import { FieldDescription } from "@/components/ui/field"
@@ -23,6 +23,7 @@ import {
   useStopMachine,
 } from "@/platform/machine"
 import { ReasonButton } from "@/components/workspace/reason-button"
+import { machineText, shownText } from "@/i18n/renderer"
 import { DeviceAccessoriesCard } from "./device-accessories-card"
 import { DeviceCoordinatesCard } from "./device-coordinates-card"
 import { DeviceJogCard } from "./device-jog-card"
@@ -89,7 +90,7 @@ export function DevicePanel({
   }
 
   let actionStatus = notice
-  if (activity) actionStatus = `${activity.label}…`
+  if (activity) actionStatus = `${shownText(activity.label)}…`
   const failure = stop.error ?? reset.error ?? command.error
 
   return (
@@ -97,7 +98,7 @@ export function DevicePanel({
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex min-w-0 flex-col gap-1">
-            <h2>{name}</h2>
+            <h2>{shownText(name)}</h2>
             {device && <FieldDescription>{device.host}</FieldDescription>}
           </div>
           <Badge variant={variant}>{stateText}</Badge>
@@ -202,7 +203,9 @@ export function DevicePanel({
       )}
       {!failure && snapshot.connection.error && (
         <Alert variant="destructive" role="alert">
-          <AlertDescription>{snapshot.connection.error}</AlertDescription>
+          <AlertDescription>
+            {machineText(snapshot.connection.error)}
+          </AlertDescription>
         </Alert>
       )}
       <MachineDiagnosis />

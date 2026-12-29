@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next"
 import { useNavigate } from "@tanstack/react-router"
-import { toast } from "sonner"
+import { toast } from "@/components/ui/toast"
 import { useFixtureLibraryStore } from "@/app/fixtures/fixture-context"
 import { projectPlacement } from "@/app/fixtures/plate-profile"
 import {

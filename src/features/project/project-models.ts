@@ -2,17 +2,20 @@ import { projectModelIds } from "@/formats/project/document"
 import type { ProjectModel } from "@/formats/project/document"
 import { fromBase64, toBase64 } from "@/formats/base64-json"
 import type { Plate } from "@/domain/plate/plate"
+import type { ProjectVersion } from "@/domain/workspace/versions"
 import type { ModelStore } from "@/persistence/models/model-library"
 
 /**
- * The models a saved project embeds: those its plates' fixtures use that the library holds,
- * with their meshes but not their uploaded files. `missing` counts the ones it does not hold.
+ * The models a saved project embeds: those its current plates' and saved versions' fixtures use
+ * that the library holds, with their meshes but not their uploaded files. `missing` counts the
+ * ones it does not hold. The optional versions argument keeps plate-only callers compatible.
  */
 export async function projectModels(
   plates: readonly Plate[],
-  store: ModelStore
+  store: ModelStore,
+  versions: readonly ProjectVersion[] = []
 ): Promise<{ models: ProjectModel[]; missing: number }> {
-  const ids = projectModelIds(plates)
+  const ids = projectModelIds(plates, versions)
   if (!ids.length) return { models: [], missing: 0 }
   const records = new Map(
     (await store.list()).map((model) => [model.id, model])

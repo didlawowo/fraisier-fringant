@@ -3,6 +3,7 @@ import { fixturePointOnBed, namedFixtures } from "@/domain/fixtures/definitions"
 import { EntityIdSchema } from "@/domain/primitives"
 import type { Point3 } from "@/domain/primitives"
 import type { PlateSetup } from "./plate"
+import { stockCorners } from "./stock-turn"
 
 /** The sides of an item's top, by the item's own front, right, back and left. */
 export const EDGE_SIDES = ["front", "right", "back", "left"] as const
@@ -63,24 +64,23 @@ const liesFlat = ([x, y]: readonly number[]) => x % 360 === 0 && y % 360 === 0
 
 /**
  * The edges of the plate's stock's top and of each fixture on its bed with a model that lies
- * flat (turned about Z only): the stock's box, a fixture's model bounds at its position and turn,
+ * flat (turned about Z only): the stock's sides, turned with it, a fixture's model bounds at its position and turn,
  * so a turned fixture's sides are its own. Fixtures are named as the Fixtures panel lists them.
  */
 export function itemEdges(
-  setup: Pick<PlateSetup, "stock" | "stockAnchor" | "fixtures">
+  setup: Pick<PlateSetup, "stock" | "stockAnchor" | "stockTurn" | "fixtures">
 ): ItemEdge[] {
   const edges: ItemEdge[] = []
-  const { stock, stockAnchor } = setup
+  const { stock, stockAnchor, stockTurn } = setup
   if (stock) {
-    const [x, y, bottom] = stockAnchor
-    const top = bottom + stock.height
+    const top = stockAnchor[2] + stock.height
+    const corners = stockCorners({ stock, stockAnchor, stockTurn })
     edges.push(
-      ...sides({ kind: "stock" }, "Stock", [
-        [x, y, top],
-        [x + stock.width, y, top],
-        [x + stock.width, y + stock.depth, top],
-        [x, y + stock.depth, top],
-      ])
+      ...sides(
+        { kind: "stock" },
+        "Stock",
+        corners.map(([x, y]): Point3 => [x, y, top])
+      )
     )
   }
   const placed = setup.fixtures.filter((instance) => instance.enabled)

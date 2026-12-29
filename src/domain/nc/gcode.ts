@@ -522,6 +522,9 @@ export function parseGCode(
         if (g >= 81 && g <= 89) motion = null
       }
     }
+    // An M code with a subcode is a firmware's routine, and the axis words beside it what it is
+    // told: how far a probe searches, not where to go.
+    if (mCodes.some((m) => !Number.isInteger(m))) omitMotion = true
     // Where G0 has its own rate, a block starting with F is G1's, as Smoothieware reads it.
     if (
       seek !== null &&

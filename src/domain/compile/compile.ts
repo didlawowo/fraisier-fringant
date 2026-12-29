@@ -286,6 +286,7 @@ function compileUncached(plate: Plate, tools: readonly Tool[]): CompiledPlate {
     const result = kindOf(operation).resolve(operation, plate, context)
     if (result.ok) resolved.push({ operation, nc: result.value })
     else diagnostics.push(result.error)
+    diagnostics.push(...(result.diagnostics ?? []))
   }
   const lone =
     resolved.length === 1 && plate.operations.length === 1 ? resolved[0] : null
@@ -425,7 +426,7 @@ export function compileOperation(
       spans: [],
       sections: [],
       pausePoints: [],
-      diagnostics: [resolved.error],
+      diagnostics: [resolved.error, ...(resolved.diagnostics ?? [])],
     }
   const { nc, reviewLines } = resolved.value
   const program = parseGCode(nc, operation.name)
@@ -456,6 +457,6 @@ export function compileOperation(
         operationId: operation.id,
         reason: reviews.has(section.startLine) ? "review" : "program",
       })),
-    diagnostics: [],
+    diagnostics: resolved.diagnostics ?? [],
   }
 }

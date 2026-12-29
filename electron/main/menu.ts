@@ -43,16 +43,23 @@ function editMenu(
 ): MenuItemConstructorOptions {
   const extras: MenuItemConstructorOptions[] = isMac
     ? [
-        { role: "pasteAndMatchStyle" },
-        { role: "delete" },
-        { role: "selectAll" },
+        { role: "pasteAndMatchStyle", label: t("roles.pasteAndMatchStyle") },
+        { role: "delete", label: t("roles.delete") },
+        { role: "selectAll", label: t("roles.selectAll") },
         { type: "separator" },
         {
           label: t("speech"),
-          submenu: [{ role: "startSpeaking" }, { role: "stopSpeaking" }],
+          submenu: [
+            { role: "startSpeaking", label: t("roles.startSpeaking") },
+            { role: "stopSpeaking", label: t("roles.stopSpeaking") },
+          ],
         },
       ]
-    : [{ role: "delete" }, { type: "separator" }, { role: "selectAll" }]
+    : [
+        { role: "delete", label: t("roles.delete") },
+        { type: "separator" },
+        { role: "selectAll", label: t("roles.selectAll") },
+      ]
   return {
     label: t("edit"),
     submenu: [
@@ -65,9 +72,9 @@ function editMenu(
         accelerator: "Shift+CmdOrCtrl+Z",
       }),
       { type: "separator" },
-      { role: "cut" },
-      { role: "copy" },
-      { role: "paste" },
+      { role: "cut", label: t("roles.cut") },
+      { role: "copy", label: t("roles.copy") },
+      { role: "paste", label: t("roles.paste") },
       ...extras,
     ],
   }
@@ -125,20 +132,20 @@ export function buildApplicationMenu(
         {
           label: app.name,
           submenu: [
-            { role: "about" },
+            { role: "about", label: t("roles.about", { app: app.name }) },
             ...updateItems,
             { type: "separator" },
             settings,
             models,
             tools,
             { type: "separator" },
-            { role: "services" },
+            { role: "services", label: t("roles.services") },
             { type: "separator" },
-            { role: "hide" },
-            { role: "hideOthers" },
-            { role: "unhide" },
+            { role: "hide", label: t("roles.hide", { app: app.name }) },
+            { role: "hideOthers", label: t("roles.hideOthers") },
+            { role: "unhide", label: t("roles.unhide") },
             { type: "separator" },
-            { role: "quit" },
+            { role: "quit", label: t("roles.quit", { app: app.name }) },
           ],
         },
       ]
@@ -151,8 +158,18 @@ export function buildApplicationMenu(
         models,
         tools,
         { type: "separator" },
-        { role: "quit" },
+        { role: "quit", label: t("roles.quit", { app: app.name }) },
       ]
+  const windowItems: MenuItemConstructorOptions[] = [
+    { role: "minimize", label: t("roles.minimize") },
+    { role: "zoom", label: t("roles.zoom") },
+    ...(isMac
+      ? [
+          { type: "separator" } as const,
+          { role: "front", label: t("roles.front") } as const,
+        ]
+      : [{ role: "close", label: t("roles.close") } as const]),
+  ]
   return Menu.buildFromTemplate([
     ...appMenu,
     {
@@ -199,10 +216,25 @@ export function buildApplicationMenu(
         },
       ],
     },
-    { role: "viewMenu" },
-    { role: "windowMenu" },
+    {
+      role: "viewMenu",
+      label: t("view"),
+      submenu: [
+        { role: "reload", label: t("roles.reload") },
+        { role: "forceReload", label: t("roles.forceReload") },
+        { role: "toggleDevTools", label: t("roles.toggleDevTools") },
+        { type: "separator" },
+        { role: "resetZoom", label: t("roles.resetZoom") },
+        { role: "zoomIn", label: t("roles.zoomIn") },
+        { role: "zoomOut", label: t("roles.zoomOut") },
+        { type: "separator" },
+        { role: "togglefullscreen", label: t("roles.toggleFullScreen") },
+      ],
+    },
+    { role: "windowMenu", label: t("window"), submenu: windowItems },
     {
       role: "help",
+      label: t("help"),
       submenu: [
         {
           label: t("glossary"),
@@ -227,7 +259,10 @@ export function buildApplicationMenu(
                 label: t("licenses"),
                 click: () => about.openCredits(),
               },
-              { role: "about" } as const,
+              {
+                role: "about",
+                label: t("roles.about", { app: app.name }),
+              } as const,
             ]),
       ],
     },

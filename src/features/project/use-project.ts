@@ -1,15 +1,28 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import type { QueryClient } from "@tanstack/react-query"
-import { toast } from "sonner"
+import { toast } from "@/components/ui/toast"
 import { useFixtureLibraryStore } from "@/app/fixtures/fixture-context"
 import { profilePlacement } from "@/app/fixtures/fixture-library-store"
 import { useWorkspaceStore } from "@/app/workspace/workspace-context"
 import type { WorkspaceStore } from "@/app/workspace/store"
+import type { BedPicture } from "@/domain/fixtures/bed-photo"
 import { libraryOf, openInLibrary } from "@/domain/workspace/library"
 import { plural } from "@/domain/primitives"
 import { projectWorkspace } from "@/formats/project/document"
 import { decodeProject } from "@/formats/project/project"
 import type { OpenedProject } from "@/formats/project/project"
+import type { ProjectBedPhoto } from "@/formats/project/bed-photo"
+import {
+  clearBedPicture,
+  currentBedPicture,
+  restoreBedPicture,
+} from "@/features/bed-photo/bed-picture"
+import {
+  decodeBedPhoto,
+  encodeBedPhoto,
+} from "@/features/bed-photo/bed-photo-file"
+import { log } from "@/app/errors/log"
+import { i18n } from "@/i18n/renderer"
 import { openDialog } from "@/features/shell/dialogs"
 import { WORKSPACE_MUTATION, workspaceScope } from "@/features/shell/use-import"
 import { modelKeys } from "@/features/models/model-queries"
@@ -23,6 +36,7 @@ import { encodeWorkspace } from "./encode-project"
 import { addProjectModels } from "./project-models"
 import {
   hasUnsavedChanges,
+  markProjectEdited,
   markProjectSaved,
   startNewProject,
 } from "@/app/workspace/project-session"
@@ -60,7 +74,9 @@ export async function applyProject(
     libraryOf(workspace.state)
   )
   workspace.dispatch({ type: "workspace.replace", state: opened.state })
+  clearBedPicture()
   markProjectSaved(workspace.state)
+  await openBedPhoto(candidate.document.bedPhoto)
   const added = opened.added
     ? `Added ${plural(opened.added, "tool")} its plates use to your tool library.`
     : undefined
@@ -74,12 +90,35 @@ export async function applyProject(
     )
 }
 
+/** Shows an opened project's photo; the project opens without it when it cannot be read. */
+async function openBedPhoto(photo: ProjectBedPhoto | undefined) {
+  if (!photo) return
+  try {
+    restoreBedPicture(await decodeBedPhoto(photo))
+  } catch (error) {
+    log.error("Reading the project's bed photo failed", error)
+    toast.error(i18n.t("shell:project.photoUnreadable"))
+  }
+}
+
 /** Why a saved project lacks some of its fixtures' models; null when it has them all. */
 function missingModelsNote(missing: number): string | null {
   if (!missing) return null
   if (missing === 1)
     return "1 fixture model is not in your Models library, so the project does not include it."
   return `${missing} fixture models are not in your Models library, so the project does not include them.`
+}
+
+/** The bed's photo as the project saves it; without it, said so, when it cannot be written. */
+async function savedBedPhoto(picture: BedPicture | null) {
+  if (!picture) return undefined
+  try {
+    return await encodeBedPhoto(picture)
+  } catch (error) {
+    log.error("Writing the project's bed photo failed", error)
+    toast.error(i18n.t("shell:project.photoNotSaved"))
+    return undefined
+  }
 }
 
 /** Saves the workspace as a project file; resolves to whether it was written. */
@@ -91,21 +130,24 @@ export function useSaveProject() {
     scope: workspaceScope,
     mutationFn: async () => {
       const state = workspace.state
-      const { contents, missing } = await encodeWorkspace(state, host)
+      const picture = currentBedPicture()
+      const photo = await savedBedPhoto(picture)
+      const { contents, missing } = await encodeWorkspace(state, host, photo)
       const result = await host.files.save({
         kind: "project",
         suggestedName: suggestedProjectName(state.project.fileName),
         contents,
       })
-      return { result, state, missing }
+      return { result, state, missing, picture }
     },
-    onSuccess: ({ result, state, missing }) => {
+    onSuccess: ({ result, state, missing, picture }) => {
       if (result.status === "canceled") return
       workspace.dispatch({
         type: "project.saved",
         fileName: result.fileName,
       })
       markProjectSaved(state)
+      if (currentBedPicture() !== picture) markProjectEdited()
       const note = missingModelsNote(missing)
       toast.success(
         `Saved ${result.fileName}.`,
@@ -185,7 +227,8 @@ export function useStartNewProject() {
     mutationFn: async () =>
       startNewProject(workspace, profilePlacement(fixtures.state)),
     onSuccess: (result) => {
-      if (!result.ok) toast.error(result.error)
+      if (result.ok) clearBedPicture()
+      else toast.error(result.error)
     },
   })
 }

@@ -5,6 +5,7 @@ import { app, shell } from "electron"
 import { showErrorMessage } from "./diagnostics/diagnostics.ts"
 import { log } from "./diagnostics/log.ts"
 import { ThirdPartyNoticesSchema, creditsText } from "./third-party-notices.ts"
+import { nativeText } from "./native-text.ts"
 
 /** Production builds keep it in build/; packaged apps carry it among their resources. */
 const noticesFile = () =>
@@ -55,8 +56,8 @@ export async function openCredits(): Promise<void> {
   const text = await credits()
   if (text === undefined) {
     showErrorMessage(
-      "The open-source licenses could not be read",
-      "OpenSpindle's log has the details."
+      nativeText("errors.licenses"),
+      nativeText("errors.licensesDetail")
     )
     return
   }

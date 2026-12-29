@@ -6,6 +6,7 @@ import {
   resolveLanguage,
 } from "./languages"
 import type { LanguagePreference } from "./languages"
+import { createShownText } from "./shown-text"
 
 /** The saved language preference, or System when nothing was saved. */
 export function readLanguagePreference(): LanguagePreference {
@@ -24,3 +25,19 @@ export const rendererLanguage = () =>
 
 /** The page's translations; components read them through react-i18next. */
 export const i18n = createI18n(rendererLanguage(), [initReactI18next])
+
+/**
+ * A message or a name the domain, the machine or the main process gave in English, in the
+ * language the page shows. Use it only where the text is shown: never save its result.
+ */
+export const shownText = createShownText(i18n)
+
+/**
+ * `shownText` for what the machine itself may have written: a line the app does not know is
+ * said to be the machine's own, with its exact words after.
+ */
+export function machineText(text: string): string {
+  const shown = shownText(text)
+  if (i18n.language === "en" || shown !== text) return shown
+  return i18n.t("common:machineMessage", { text })
+}

@@ -1,0 +1,20 @@
+views {
+  dynamic view flux-basique {
+    title 'Séquence : de la photo au lancement'
+    variant sequence
+    utilisateur -[appel]-> app.page.preparer 'demande une photo du plateau'
+    app.page.preparer -[appel]-> app.page.photo 'photographie et reconnaît' { navigateTo flux-photo-plateau }
+    app.page.photo -[donnees]-> app.page.etat 'ajoute les pièces et brides retenues'
+    loop 'pour chaque coin ou hauteur à mesurer' {
+      utilisateur -[appel]-> app.page.preparer 'ajoute et règle un palpage'
+      utilisateur -[appel]-> app.page.travail 'lance ce palpage' { navigateTo flux-palpage-coin }
+      app.page.travail -[donnees]-> app.page.etat 'coin mesuré : recale la matière'
+    }
+    utilisateur -[appel]-> app.page.preparer 'pose les usinages'
+    app.page.preparer -[donnees]-> app.page.etat 'modifie le projet'
+    utilisateur -[appel]-> app.page.travail 'vérifie l’aperçu, puis Lancer'
+    app.page.travail -[appel]-> app.machine 'programme de la plaque' { navigateTo flux-lancement }
+    app.machine -[appel]-> z1 'lance, sans jamais réessayer'
+    app.page.travail <- app.machine 'avancement et fin'
+  }
+}

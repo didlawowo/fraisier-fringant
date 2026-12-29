@@ -1,0 +1,31 @@
+views {
+  dynamic view flux-mesurer-plateau {
+    title 'Séquence : mesurer tout le plateau en un clic'
+    variant sequence
+    utilisateur -[appel]-> app.page.preparer 'Mesurer le plateau'
+    app.page.preparer -[appel]-> app.page.mesurer 'ouvre la mesure'
+    app.page.mesurer -[appel]-> app.page.domaine.palpage 'quels points toucher ?'
+    alt {
+      when 'bride à confirmer ou mal placée' {
+        utilisateur <- app.page.mesurer 'rien ne part, la bride est nommée'
+      }
+      else 'prêt à mesurer, points et durée affichés' {
+        utilisateur -[appel]-> app.page.travail 'un seul clic : Mesurer le plateau'
+        app.page.travail -[appel]-> app.page.mesurer 'approuve toute la suite'
+        loop 'programme après programme, douze au plus' {
+          app.page.mesurer -[appel]-> app.page.travail 'vérifie et lance'
+          app.page.travail -[appel]-> app.machine 'envoie, relit, démarre' { navigateTo flux-lancement }
+          app.page.mesurer <- app.machine 'contacts et fin du travail'
+          opt 'alarme, contact imprévu, coupure ou Arrêter' {
+            utilisateur <- app.page.mesurer 'tout s’arrête, rien ne repart' { navigateTo flux-arret-panne }
+          }
+          app.page.mesurer -[appel]-> app.page.domaine.palpage 'resserre les bords, choisit la suite'
+        }
+        utilisateur <- app.page.mesurer 'cotes, bords pas mesurés et pourquoi'
+        opt 'Appliquer au projet' {
+          app.page.mesurer -[donnees]-> app.page.etat 'une étape annulable'
+        }
+      }
+    }
+  }
+}

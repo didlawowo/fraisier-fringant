@@ -1,5 +1,6 @@
 import { dialog } from "electron"
 import type { BrowserWindow } from "electron"
+import { nativeText } from "../native-text"
 import type { MenuBus } from "./menu-bus"
 
 /**
@@ -47,12 +48,15 @@ export class UnsavedChanges {
     if (!this.pending) return true
     const { response } = await dialog.showMessageBox(window, {
       type: "warning",
-      buttons: ["Save…", "Don't Save", "Cancel"],
+      buttons: [
+        nativeText("unsaved.save"),
+        nativeText("unsaved.discard"),
+        nativeText("unsaved.cancel"),
+      ],
       defaultId: 0,
       cancelId: 2,
-      message: `Do you want to save the changes to “${this.name}”?`,
-      detail:
-        "OpenSpindle starts with a new project next time, so changes you don't save are lost.",
+      message: nativeText("unsaved.message", { name: this.name }),
+      detail: nativeText("unsaved.detail"),
     })
     if (response === 1) return true
     if (response === 0) this.menu.emit("project.saveAndClose")

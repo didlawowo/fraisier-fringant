@@ -467,7 +467,11 @@ export function PrepareViewer() {
         onSurvey={plate ? setSurveyOpen : undefined}
       />
       {surveyOpen && plate ? (
-        <SurveyView key={plate.surveys?.at(0)?.run ?? plate.id} plate={plate} />
+        <SurveyView
+          key={plate.surveys?.at(0)?.run ?? plate.id}
+          plate={plate}
+          onClose={() => setSurveyOpen(false)}
+        />
       ) : null}
       <DesignRuleResults />
       <ViewerToolbar camera={camera} />

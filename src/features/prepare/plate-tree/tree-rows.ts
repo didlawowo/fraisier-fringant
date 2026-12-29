@@ -14,6 +14,7 @@ import type { ToolpathPart } from "@/domain/operations/toolpath-parts"
 import { numberedPlate, plateLabel } from "@/domain/plate/plate"
 import type { Group, Plate } from "@/domain/plate/plate"
 import type { Tool } from "@/domain/tools/tool"
+import { shownText } from "@/i18n/renderer"
 import { pathRowId, sectionRowId } from "../selection"
 
 type RowBase = {
@@ -84,7 +85,7 @@ const phaseLabels = (t: TFunction<"prepare">): Record<Phase, string> => ({
 
 /** Names from files end in their extension (".nc", ".ngc", …); the tree shows them without it. */
 const treeLabel = (name: string) =>
-  isProgramFileName(name) ? name.replace(/\.[a-z0-9]+$/i, "") : name
+  isProgramFileName(name) ? name.replace(/\.[a-z0-9]+$/i, "") : shownText(name)
 
 const errorsOf = (diagnostics: readonly Diagnostic[], operationId?: string) =>
   diagnostics.filter(
@@ -106,7 +107,7 @@ function sectionRow(
     plate,
     section,
     label,
-    search: `${parent} ${label}`,
+    search: `${parent} ${label} ${section.name}`,
     subRows: [],
   }
 }
@@ -146,8 +147,8 @@ function operationChildren(
   for (const section of sections) {
     const group = groups.find((item) => item.sectionIds[0] === section.id)
     if (group) {
-      const label = group.name
-      const search = `${parent} ${label}`
+      const label = shownText(group.name)
+      const search = `${parent} ${label} ${group.name}`
       rows.push({
         kind: "group",
         id: `group:${plate.id}:${group.id}`,
@@ -230,8 +231,8 @@ function fixturesRow(
       id: `fixture:${plate.id}:${instance.id}`,
       plate,
       instance,
-      label: name,
-      search: `${search} ${name}`,
+      label: shownText(name),
+      search: `${search} ${shownText(name)} ${name}`,
       subRows: [],
     })),
   }
@@ -255,9 +256,9 @@ export function buildTreeRows(
       compiled.sections.map((section) => [section.id, section])
     )
     const groups = liveGroups(plate, compiled)
-    const label = plateLabel(plate, index)
+    const label = shownText(plateLabel(plate, index))
     // A named plate is still found by its number.
-    const plateSearch = `${numberedPlate(index)} ${plate.name}`
+    const plateSearch = `${shownText(numberedPlate(index))} ${numberedPlate(index)} ${plate.name}`
     const operationsSearch = `${plateSearch} ${t("tree.operations")}`
     const operations = plate.operations.map((operation, position): TreeRow => {
       const phase = operationPhase(operation)
@@ -305,7 +306,7 @@ export function buildTreeRows(
           plate,
           owner: label,
           label: t("tree.stock"),
-          search: `${plateSearch} ${t("tree.stock")} ${plate.setup.stock?.name ?? ""}`,
+          search: `${plateSearch} ${t("tree.stock")} ${shownText(plate.setup.stock?.name ?? "")} ${plate.setup.stock?.name ?? ""}`,
           subRows: [],
         },
         fixturesRow(t, plate, label, plateSearch),

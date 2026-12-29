@@ -1,5 +1,6 @@
 import { bedAt } from "@/domain/fixtures/machine-bed"
 import type { MachineBed } from "@/domain/fixtures/machine-bed"
+import { stockShape } from "@/domain/plate/bed-conflicts"
 import { itemEdges } from "@/domain/plate/item-edges"
 import type { ItemEdge } from "@/domain/plate/item-edges"
 import { setupPoints } from "@/domain/plate/setup-items"
@@ -83,15 +84,14 @@ export function lineInRanges(line: number, ranges: readonly LineRange[]) {
 
 export function plateStockBounds(plate: ViewerPlate): ViewerBounds | null {
   if (!plate.stock) return null
-  const { stockAnchor } = plate
-  return {
-    min: [...stockAnchor],
-    max: [
-      stockAnchor[0] + plate.stock.width,
-      stockAnchor[1] + plate.stock.depth,
-      stockAnchor[2] + plate.stock.height,
-    ],
-  }
+  const { stock, stockAnchor, stockTurn } = plate
+  const { width, depth, height } = stock
+  const { min, max } = stockShape(
+    { width, depth, height },
+    stockAnchor,
+    stockTurn
+  )
+  return { min: [...min], max: [...max] }
 }
 
 /** The kit of the machine a viewer plate is set up for: its bed and its probing (`kitForSetup`). */
@@ -143,6 +143,7 @@ export function plateAnchorPoints(
 const viewerSetup = (plate: ViewerPlate): SetupSubject => ({
   stock: plate.stock,
   stockAnchor: plate.stockAnchor,
+  stockTurn: plate.stockTurn,
   workOrigin: plate.workOrigin,
   fixtures: plate.fixtures,
   anchors: plate.anchorSetup,
@@ -169,6 +170,7 @@ export function plateItemEdges(plate: ViewerPlate): ItemEdge[] {
   const edges = itemEdges({
     stock: plate.stock,
     stockAnchor: plate.stockAnchor,
+    stockTurn: plate.stockTurn,
     fixtures: plate.fixtures ?? [],
   })
   edgeLists.set(plate, edges)

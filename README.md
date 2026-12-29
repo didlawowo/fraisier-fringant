@@ -2,7 +2,7 @@
 
 OpenSpindle is a desktop app for preparing, checking and running jobs on a Makera Z1 CNC machine. Nothing moves the machine until you run a job or use a control, and every command is checked against what the machine reports.
 
-![The Job tab running a PCB job on a Z1: the run's stages, the 3D view with the machine's camera feed, the G-code as the machine receives it and the console](docs/images/job.webp)
+![The Cut tab running a PCB job on a Z1: the run's stages, the 3D view with the machine's camera feed, the G-code as the machine receives it and the console](docs/images/job.webp)
 
 > [!WARNING]
 > OpenSpindle is early ALPHA software for a machine that can hurt you and itself. Some features have not run on a real Z1 yet: see [Status and safety](#status-and-safety). Review every program before you run it, and keep the machine's emergency stop within reach.
@@ -16,9 +16,10 @@ OpenSpindle is a desktop app for preparing, checking and running jobs on a Maker
 - Discover NC programs in Fusion 360, import them directly through the installable Python add-in, and update imported operations from them
 - Probing chosen by what it does, each strategy pictured as it probes, with a probe from your tool library that can do it: Z surface sets work Z on the stock top, Height map compensates later cuts for an uneven surface, and Outline trace traces where the plate cuts, or the edges you choose, with the probe's laser
 - The work origin found with the Makera 3D Probe: Outside corner, Inside corner, Pocket center or Boss center, on the stock or on a bracket or anything else on the bed, from a start picked in the 3D view that snaps to the corners, holes and centres there
+- Every piece on the bed measured in one run with the 3D probe: place, turn, sizes, cut-outs and height, with what could not be touched and why
 - Design rules that catch what the Z1 would not run as written, with fixes, checked before Run and marked where they are in the 3D view
 - Playback of the program as the firmware runs it, timed as the Z1's planner would move it by the machine's own limits, with how long it takes and the depth and width of cut
-- The G-code exactly as the machine receives it, and a glossary of the Z1's codes (**Help › G-code Glossary**)
+- The G-code exactly as the machine receives it, behind **G-code and console** on the Measure and Cut tabs, and a glossary of the Z1's codes (**Help › G-code Glossary**)
 - A run checklist, upload read-back and large programs sent in parts
 - The job followed live in the 3D view, with the moves ahead, where the probe touches next and the time left
 - Machine controls, a console to send the machine one line at a time, the machine's camera, its height map and its stored anchors
@@ -27,7 +28,7 @@ OpenSpindle is a desktop app for preparing, checking and running jobs on a Maker
 - A simulated Z1 to try jobs on without a machine, moving as the Z1's planner moves it, its camera picture drawn as the Z1's camera sees the bed (**Settings › General › Z1 Simulator device**)
 - A firmware configuration editor with verified saves, a saved vacuum-power default, and work-light brightness for each appearance with an inactivity timer; the machine's own light timer, which darkens a dimmed light as a job starts, turned off from the Device page
 - A tool library with Fusion 360 import and Makera, Genmitsu, SpeTool, Dreanique and FoxAlien catalogs
-- STEP-NC project files, and NC export with the plate's setup
+- STEP-NC project files, a version history with branches and variants, and NC export with the plate's setup
 - Built-in PCB preparation from KiCad Gerber and Excellon files, using your local pcb2gcode installation
 - An interface in English or French, following your computer's language until you choose one (**Settings › General › Language**)
 - Error reports and logs under your control; no account or cloud service
@@ -43,11 +44,11 @@ OpenSpindle is a desktop app for preparing, checking and running jobs on a Maker
 
 ## Quick start
 
-1. **Connect:** click the device card in **Prepare** and choose your Z1, or enter its IP address.
+1. **Connect:** click the machine button at the top right, then **Choose the machine…**, and choose your Z1, or enter its IP address.
 2. **Import:** drop your CAM's NC files on the window, open them with OpenSpindle from Finder or Explorer, or choose **File › Import…** or **File › Import from Fusion 360**. When a program splits into operations, or holds what the Z1 would not run as written, OpenSpindle asks first: which plate it goes to, how to split it and how to fix it.
 3. **Set up:** place the stock, set the work origin and assign the tools that were not matched from your library.
-4. **Check:** play the program back on the **Job** tab.
-5. **Run:** once the run checklist passes. **Machine › Stop** (⌘. on macOS, Ctrl+. on Windows) stops at any time.
+4. **Check:** play the program back on the **Cut** tab.
+5. **Run:** once the run checklist passes on **Cut**. **Machine › Stop** (⌘. on macOS, Ctrl+. on Windows) stops at any time.
 
 ## Status and safety
 
@@ -59,13 +60,14 @@ Machine behaviour follows the source of [Makera's Z1 firmware](https://github.co
 - Stop ending in Alarm
 - programs sent in parts
 
-Importing, previewing and saving projects never send anything to the machine, and Run lives only on the Job tab. The Device tab explicitly saves firmware configuration and vacuum defaults; startup settings take effect after a separate restart. Work-light preferences can adjust brightness while idle and turn the light off after the configured inactivity period. Controls the machine's state does not allow are refused, and a command whose outcome is unknown is never retried. Stop does not replace the machine's emergency stop.
+Importing, previewing and saving projects never send anything to the machine. Run lives only on the Cut tab; the bed measure has its own launch on Measure. The Device page explicitly saves firmware configuration and vacuum defaults; startup settings take effect after a separate restart. Work-light preferences can adjust brightness while idle and turn the light off after the configured inactivity period. Controls the machine's state does not allow are refused, and a command whose outcome is unknown is never retried. Stop does not replace the machine's emergency stop.
 
 If something behaves differently, **Help › Export Protocol Trace…** saves the recent exchange with the machine. Please open an issue with what you saw and the trace.
 
 ## Documentation
 
 - [Probing](docs/probing.md): [Z surface](docs/touch-off.md), [height map](docs/height-map.md), [outline trace](docs/outline-trace.md), and [corners and centres](docs/3d-probing.md) with the 3D probe
+- [Measuring the bed](docs/measure-bed.md): every piece found in one run with the 3D probe
 - [PCB operations](docs/pcb.md) from KiCad Gerber and Excellon files, and setting up pcb2gcode
 - [Fusion 360](docs/fusion360.md): install the add-in, connect, and import and update NC programs
 - [Stored anchors](docs/stored-anchors.md), [models](docs/models.md) and [design rules](docs/design-rules.md)

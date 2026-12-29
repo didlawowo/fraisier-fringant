@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 import type { TFunction } from "i18next"
-import { toast } from "sonner"
+import { toast } from "@/components/ui/toast"
 import { useFixtureLibraryStore } from "@/app/fixtures/fixture-context"
 import { projectPlacement } from "@/app/fixtures/plate-profile"
 import {

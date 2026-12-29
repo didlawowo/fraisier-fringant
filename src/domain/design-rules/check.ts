@@ -19,6 +19,7 @@ import { keptNcContext, kindOf } from "../operations/kinds"
 import type { Operation } from "../operations/operation"
 import { ownLine } from "../operations/toolpath-parts"
 import type { Plate } from "../plate/plate"
+import { stockTurned } from "../plate/stock-turn"
 import { capitalize } from "../primitives"
 import { rulesOf } from "../rules/rules"
 import { programSubject } from "../rules/stages"
@@ -66,7 +67,8 @@ const SHOWN_RANGES = 200
 
 /**
  * Where the plate is cut, in the program's coordinates (from the work origin): the stock's box,
- * or without stock, below Z0 over the extent of the cutting moves.
+ * or without stock, below Z0 over the extent of the cutting moves. A stock turned on the bed is
+ * taken square to it, and the moves over it with it (`square`).
  */
 type Region = {
   readonly min: readonly [number, number]
@@ -74,6 +76,13 @@ type Region = {
   readonly top: number
   /** The stock's bottom; null without stock. */
   readonly bottom: number | null
+  /** Where the stock is cut out through its thickness: a tool wholly in one meets nothing. */
+  readonly cutouts: readonly {
+    readonly min: readonly [number, number]
+    readonly max: readonly [number, number]
+  }[]
+  /** Takes a point of the program to where it is on the stock once that is square to the bed. */
+  readonly square: (point: Point3) => Point3
 }
 
 /** Feed moves cut, except the probes' (T0, and the 3D probe's slot). */
@@ -84,16 +93,28 @@ function stockRegion(
   plate: Plate,
   segments: readonly GCodeSegment[]
 ): Region | null {
-  const { stock, stockAnchor, workOrigin } = plate.setup
+  const { stock, stockAnchor, stockTurn, workOrigin } = plate.setup
   if (stock) {
     const [x, y, z] = [0, 1, 2].map(
       (axis) => stockAnchor[axis] - workOrigin[axis]
     )
+    const back = stockTurned({
+      stock,
+      stockAnchor: [x, y, z],
+      stockTurn: -(stockTurn ?? 0),
+    })
     return {
       min: [x, y],
       max: [x + stock.width, y + stock.depth],
       top: z + stock.height,
       bottom: z,
+      cutouts: (stock.cutouts ?? []).map((cut) => ({
+        min: [x + cut.x, y + cut.y],
+        max: [x + cut.x + cut.width, y + cut.y + cut.depth],
+      })),
+      square: stockTurn
+        ? ([px, py, pz]) => [...back([px, py]), pz]
+        : (point) => point,
     }
   }
   const min: [number, number] = [Infinity, Infinity]
@@ -106,7 +127,9 @@ function stockRegion(
         max[axis] = Math.max(max[axis], point[axis])
       }
   }
-  return min[0] <= max[0] ? { min, max, top: 0, bottom: null } : null
+  return min[0] <= max[0]
+    ? { min, max, top: 0, bottom: null, cutouts: [], square: (point) => point }
+    : null
 }
 
 /** Radii of the plate's tools by their table numbers; the program's tool under null. */
@@ -129,6 +152,18 @@ function liftLines(lines: readonly string[]): number[] {
     if (line.includes("53") && machineRetract(readNcBlock(line)))
       lifts.push(index + 1)
   return lifts
+}
+
+/** Lines that travel in X or Y in machine coordinates: after one, work X and Y are not known. */
+function machineTravelLines(lines: readonly string[]): number[] {
+  return lines.flatMap((line, index) => {
+    if (!line.includes("53")) return []
+    const { words } = readNcBlock(line)
+    return words.some(({ letter, value }) => letter === "G" && value === 53) &&
+      words.some(({ letter }) => letter === "X" || letter === "Y")
+      ? [index + 1]
+      : []
+  })
 }
 
 /**
@@ -161,6 +196,21 @@ function lowestOver(
   return Math.min(z(from), z(to))
 }
 
+/** Whether a move stays in one of the stock's cut-outs, a tool of this radius with it. */
+const inCutout = (
+  [x0, y0]: Point3,
+  [x1, y1]: Point3,
+  { cutouts }: Region,
+  radius: number
+) =>
+  cutouts.some(
+    ({ min, max }) =>
+      Math.min(x0, x1) - radius >= min[0] &&
+      Math.max(x0, x1) + radius <= max[0] &&
+      Math.min(y0, y1) - radius >= min[1] &&
+      Math.max(y0, y1) + radius <= max[1]
+  )
+
 /**
  * The moves of a plate's compiled program that reach below the region's top over its footprint,
  * widened by the tool's radius where its side reaches, as the move rules test them. Moves straight
@@ -182,6 +232,9 @@ function* moveSubjects(
   }
   const lifts = liftLines(compiled.program.lines)
   let liftIndex = 0
+  const travels = machineTravelLines(compiled.program.lines)
+  let travelIndex = 0
+  let adrift = false
   // Where the program starts is the preview's assumption, not a position it moves to: like a
   // lift, it leaves the tool above everything until a move sets Z.
   let lifted = true
@@ -190,9 +243,18 @@ function* moveSubjects(
       lifted = true
       liftIndex++
     }
-    const [x0, y0] = segment.start
-    const [x1, y1, z1] = segment.end
-    let z0 = segment.start[2]
+    while (
+      travelIndex < travels.length &&
+      travels[travelIndex] < segment.line
+    ) {
+      adrift = true
+      travelIndex++
+    }
+    const start = region.square(segment.start)
+    const end = region.square(segment.end)
+    const [x0, y0] = start
+    const [x1, y1, z1] = end
+    let z0 = start[2]
     if (lifted) {
       // Moves that keep Z travel at the clearance; the first that sets it comes down from there.
       if (Math.abs(z1 - z0) < EPSILON) continue
@@ -200,15 +262,18 @@ function* moveSubjects(
       z0 = region.top + CLEARANCE
     }
     const travel = Math.hypot(x1 - x0, y1 - y0)
+    // A probe goes down where a machine move left it: the preview has it somewhere else.
+    if (adrift && travel < EPSILON && isProbeSlot(segment.tool)) continue
+    adrift = false
     // Straight up leaves through what the tool has cut: a retract cuts nothing.
     if (travel < EPSILON && z1 > z0) continue
-    const lowest = lowestOver(
-      [x0, y0, z0],
-      segment.end,
-      region,
-      radius(segment.tool)
-    )
+    const lowest = lowestOver([x0, y0, z0], end, region, radius(segment.tool))
     if (lowest === null || lowest >= region.top - EPSILON) continue
+    // Below the stock, a cut-out has what the stock lies on.
+    const overBottom =
+      region.bottom === null || lowest >= region.bottom - EPSILON
+    if (overBottom && inCutout(start, end, region, radius(segment.tool)))
+      continue
     yield {
       segment,
       operationId: operationAt(segment.line),

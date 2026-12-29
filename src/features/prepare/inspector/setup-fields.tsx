@@ -14,10 +14,12 @@ import { OptionSelect } from "@/components/option-select"
 import { Hint } from "@/components/workspace/hint"
 import { ASSIST_KEYS, ASSIST_LABELS } from "@/machine/contract"
 import type { PlateSetup } from "@/domain/plate/plate"
+import { stockTurned } from "@/domain/plate/stock-turn"
 import { COORDINATE_LIMIT } from "@/domain/primitives"
 import type { Point3 } from "@/domain/primitives"
 import type { MachineAction } from "@/features/job/job-hooks"
 import { MachineActionButton } from "@/features/job/stage-card"
+import { shownText } from "@/i18n/renderer"
 import {
   AnchorPlacementFields,
   RelativePointFields,
@@ -78,15 +80,21 @@ export function StockPlacementFields({
 
 function stockOrigins(setup: PlateSetup): Partial<Record<StockOrigin, Point3>> {
   if (!setup.stock) return {}
-  const [x, y, z] = setup.stockAnchor
-  const { width, depth, height } = setup.stock
+  const { stock, stockAnchor, stockTurn } = setup
+  const [x, y, z] = stockAnchor
+  const { width, depth, height } = stock
+  const turned = stockTurned({ stock, stockAnchor, stockTurn })
+  const at = (px: number, py: number, pz: number): Point3 => [
+    ...turned([px, py]),
+    pz,
+  ]
   return {
-    "front-left-top": [x, y, z + height],
-    "front-right-top": [x + width, y, z + height],
-    "back-left-top": [x, y + depth, z + height],
-    "back-right-top": [x + width, y + depth, z + height],
+    "front-left-top": at(x, y, z + height),
+    "front-right-top": at(x + width, y, z + height),
+    "back-left-top": at(x, y + depth, z + height),
+    "back-right-top": at(x + width, y + depth, z + height),
     "center-top": [x + width / 2, y + depth / 2, z + height],
-    "front-left-bottom": [x, y, z],
+    "front-left-bottom": at(x, y, z),
     "center-bottom": [x + width / 2, y + depth / 2, z],
   }
 }
@@ -201,7 +209,7 @@ export function AssistFields({ setup, disabled, onChange }: SetupFieldsProps) {
             data-disabled={disabled}
           >
             <FieldLabel htmlFor={`${id}-${key}`}>
-              {ASSIST_LABELS[key]}
+              {shownText(ASSIST_LABELS[key])}
             </FieldLabel>
             <OptionSelect
               id={`${id}-${key}`}

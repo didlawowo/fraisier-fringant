@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next"
 import { useMutation } from "@tanstack/react-query"
 import { TriangleAlert } from "lucide-react"
-import { toast } from "sonner"
+import { toast } from "@/components/ui/toast"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,6 +18,7 @@ import type { TFunction } from "i18next"
 import type { PersistedDocument } from "@/persistence/document"
 import { useDocumentState, usePersistence } from "@/persistence/persistence"
 import { useHost } from "@/platform/host-context"
+import { shownText } from "@/i18n/renderer"
 
 const TITLES = {
   library: "storage.libraryTitle",
@@ -117,7 +118,7 @@ export function LoadIssuesDialog() {
                 <dt>{t(TITLES[entry.key])}</dt>
                 {entry.state.issues.map((issue, index) => (
                   <dd key={index} className="text-muted-foreground">
-                    {issue.message}
+                    {shownText(issue.message)}
                   </dd>
                 ))}
               </div>

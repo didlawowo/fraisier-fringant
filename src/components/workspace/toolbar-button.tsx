@@ -8,6 +8,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { shownText } from "@/i18n/renderer"
 
 type ToolbarControlProps = {
   /** The control's visible and accessible name. */
@@ -83,7 +84,7 @@ export function ToolbarButton({
   return (
     <ToolbarTooltip
       id={id}
-      label={label}
+      label={shownText(label)}
       text={reason ?? description}
       unavailable={reason !== null}
       control={
@@ -91,12 +92,12 @@ export function ToolbarButton({
           variant="ghost"
           size="lg"
           {...props}
-          aria-label={label}
+          aria-label={shownText(label)}
           disabled={reason !== null}
           aria-describedby={id}
         >
           {children}
-          <span className="font-sans">{label}</span>
+          <span className="font-sans">{shownText(label)}</span>
         </Button>
       }
     />
@@ -122,7 +123,7 @@ export function ToolbarToggle({
   return (
     <ToolbarTooltip
       id={id}
-      label={label}
+      label={shownText(label)}
       text={reason ?? description}
       unavailable={reason !== null}
       control={
@@ -130,12 +131,12 @@ export function ToolbarToggle({
           size="lg"
           className="shrink-0"
           {...props}
-          aria-label={label}
+          aria-label={shownText(label)}
           disabled={reason !== null}
           aria-describedby={id}
         >
           {children}
-          <span className="font-sans">{label}</span>
+          <span className="font-sans">{shownText(label)}</span>
         </Toggle>
       }
     />

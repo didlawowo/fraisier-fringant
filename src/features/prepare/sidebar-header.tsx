@@ -1,14 +1,7 @@
-import { ChevronRight, Cpu, Plus, RotateCcw } from "lucide-react"
-import { toast } from "sonner"
+import { Plus, RotateCcw } from "lucide-react"
+import { toast } from "@/components/ui/toast"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardTitle,
-} from "@/components/ui/card"
-import { EmptyMedia } from "@/components/ui/empty"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { OptionSelect } from "@/components/option-select"
 import {
@@ -22,47 +15,8 @@ import {
   useSelectedPlate,
   useWorkspaceStore,
 } from "@/app/workspace/workspace-context"
-import { kitForDevice } from "@/domain/fixtures/catalog"
 import { WORKSPACE_PROFILE, bedSetupOf } from "@/domain/fixtures/profiles"
 import { newId } from "@/domain/primitives"
-import { openDialog } from "@/features/shell/dialogs"
-import { useMachineSnapshot } from "@/platform/machine"
-
-/** The connected machine at a glance; opens the device picker. */
-export function DeviceCard() {
-  const { t } = useTranslation("prepare")
-  const { device, restarting } = useMachineSnapshot().connection
-  const imageUrl = device ? kitForDevice(device.model)?.imageUrl : undefined
-  return (
-    <Card className="gap-0 py-0">
-      <CardContent className="p-0">
-        <Button
-          variant="ghost"
-          className="h-auto w-full justify-start gap-3 p-3 text-left"
-          onClick={() => openDialog({ kind: "device" })}
-        >
-          <EmptyMedia variant="icon" className="mb-0 size-12">
-            {imageUrl ? (
-              <img src={imageUrl} alt="" className="size-full object-contain" />
-            ) : (
-              <Cpu className="size-7" />
-            )}
-          </EmptyMedia>
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <CardTitle>
-              {device?.name ??
-                (restarting
-                  ? t("sidebar.restarting")
-                  : t("sidebar.connectDevice"))}
-            </CardTitle>
-            {device && <CardDescription>{device.host}</CardDescription>}
-          </div>
-          <ChevronRight />
-        </Button>
-      </CardContent>
-    </Card>
-  )
-}
 
 /**
  * The bed setup of its device the selected plate is set up on: choosing another sets it up on

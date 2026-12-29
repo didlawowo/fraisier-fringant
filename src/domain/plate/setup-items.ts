@@ -20,6 +20,7 @@ import { bedAt } from "../fixtures/machine-bed"
 import { fail, ok } from "../primitives"
 import type { Point3, Result } from "../primitives"
 import type { PlateSetup } from "./plate"
+import { stockTurned } from "./stock-turn"
 
 /** Something on a plate's bed that can be selected; fixtures are told apart by their id. */
 export type SetupItemRef =
@@ -36,6 +37,7 @@ export const sameSetupItem = (a: SetupItemRef | null, b: SetupItemRef | null) =>
 export type SetupSubject = {
   readonly stock: Stock | null
   readonly stockAnchor: Point3
+  readonly stockTurn?: number
   readonly workOrigin: Point3
   readonly fixtures?: readonly FixtureInstance[]
   readonly anchors?: StoredAnchorSetup | null
@@ -217,8 +219,9 @@ export function ownMountPoints(
       }))
     }
     case "stock": {
-      const { stock, stockAnchor } = subject
+      const { stock, stockAnchor, stockTurn } = subject
       if (!stock) return []
+      const turned = stockTurned({ stock, stockAnchor, stockTurn })
       return boxMountPoints({
         min: stockAnchor,
         max: [
@@ -226,7 +229,10 @@ export function ownMountPoints(
           stockAnchor[1] + stock.depth,
           stockAnchor[2] + stock.height,
         ],
-      })
+      }).map(({ position: [x, y, z], ...point }) => ({
+        ...point,
+        position: [...turned([x, y]), z] as Point3,
+      }))
     }
     case "design":
       return designMountPoints(subject.workOrigin, design)

@@ -344,14 +344,13 @@ export function knownShapes(plates: readonly Plate[]): KnownShape[] {
   const fixtures = plates.flatMap(({ setup }) =>
     restingOn(fixtureSolids(setup.fixtures), stocks)
   )
-  return [
-    ...stocks.map(({ min, max }) => ({ name: "", min, max })),
-    ...fixtures,
-  ].map((solid) => ({
-    outline: solidOutline(solid),
-    bottom: solid.min[2],
-    top: solid.max[2],
-  }))
+  return [...stocks.map((stock) => ({ name: "", ...stock })), ...fixtures].map(
+    (solid) => ({
+      outline: solidOutline(solid),
+      bottom: solid.min[2],
+      top: solid.max[2],
+    })
+  )
 }
 
 /** What the photo shows on the bed besides the shapes the project knows. */

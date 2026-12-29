@@ -5,6 +5,7 @@ import type { Result } from "../primitives"
 import { withStockChange } from "./plate"
 import type { PlateSetup } from "./plate"
 import { moveSetupItem } from "./setup-items"
+import { stockTurned } from "./stock-turn"
 
 /**
  * The setup with its stock where a 3D probing routine found its `corner`, at bed X and Y `at`,
@@ -17,15 +18,17 @@ export function withProbedStock(
   at: readonly [number, number],
   height: number | null
 ): Result<PlateSetup> {
-  const { stock, stockAnchor } = setup
+  const { stock, stockAnchor, stockTurn } = setup
   if (!stock) return fail("The plate has no stock to place.")
   const [inX, inY] = cornerInward(corner)
   // The corner is the stock's minimum where the stock lies towards plus from it.
-  const minX = inX === 1 ? at[0] : at[0] - stock.width
-  const minY = inY === 1 ? at[1] : at[1] - stock.depth
+  const [x, y] = stockTurned({ stock, stockAnchor, stockTurn })([
+    inX === 1 ? stockAnchor[0] : stockAnchor[0] + stock.width,
+    inY === 1 ? stockAnchor[1] : stockAnchor[1] + stock.depth,
+  ])
   const moved = moveSetupItem(setup, { kind: "stock" }, [
-    toMicrometre(minX - stockAnchor[0]),
-    toMicrometre(minY - stockAnchor[1]),
+    toMicrometre(at[0] - x),
+    toMicrometre(at[1] - y),
     0,
   ])
   // A thickness at or under what the stock rests on is no measurement of it: the place stays.

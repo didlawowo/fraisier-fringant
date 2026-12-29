@@ -26,6 +26,9 @@ import { buildPreviewTimeline, stepForLine } from "./preview-timeline"
 import type { PreviewTimeline } from "./preview-timeline"
 import type { FollowTarget, JobSubject } from "./job-view"
 
+/** How fast the preview plays until the user chooses: a probing takes minutes at its real speed. */
+const DEFAULT_SPEED = 10
+
 const EMPTY_TIMELINE: PreviewTimeline = { steps: [], ticks: [], probePoints: 0 }
 
 /**
@@ -252,7 +255,7 @@ export function useJobTimeline(
   const index = usePlanIndex(subject)
   const implicitMoves = useImplicitMoves(subject, index)
   const count = timeline.steps.length
-  const [speed, setSpeed] = useState(1)
+  const [speed, setSpeed] = useState(DEFAULT_SPEED)
   const [stored, setPlayback] = useState(() => initialPlayback(program))
   // The frames and the clock move every animation frame, apart from the Job tab's state.
   const [frames] = useState(() => new FrameStore())

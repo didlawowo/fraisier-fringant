@@ -175,8 +175,8 @@ export type ProbingNc = {
   }
   /** Travel to an anchored start in machine coordinates, at the height the probe travels at. */
   travel: (start: AnchorStart) => readonly string[]
-  /** A probe's touch-off: its fast and slow feeds (mm/min) and the back-off between them (mm). */
-  touch: (probe: BoundProbe) => {
+  /** A touch-off's fast and slow feeds (mm/min) and the back-off between them (mm). */
+  readonly touch: {
     readonly fastFeed: number
     readonly slowFeed: number
     readonly backOff: number
@@ -209,6 +209,15 @@ export interface MachineProbing {
    * its probe met the tool sensor at in the same job; absent where the machine cannot tell.
    */
   readonly routineTop?: (touched: number, atSensor: number) => number
+  /**
+   * How long its 3D probing takes, s, as timed on one: a routine, what starting a program adds,
+   * and measuring the probe at the tool sensor. Tells the user how long a measure takes.
+   */
+  readonly pace?: {
+    readonly routine: number
+    readonly program: number
+    readonly calibration: number
+  }
   /** How its NC reads as probing in a program's sections. */
   readonly sections: ProbingSections
   /**

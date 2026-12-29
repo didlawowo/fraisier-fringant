@@ -5,7 +5,7 @@ import { collectSurvey } from "./survey"
 import { useEffect, useRef } from "react"
 import { useTranslation } from "react-i18next"
 import type { TFunction } from "i18next"
-import { toast } from "sonner"
+import { toast } from "@/components/ui/toast"
 import { useWorkspaceStore } from "@/app/workspace/workspace-context"
 import { log } from "@/app/errors/log"
 import { formatMillimetres } from "@/domain/geometry/millimetres"
@@ -66,7 +66,8 @@ export function ProbedStockPlacer() {
     if (!result.ok) toast.error(result.error)
   }, [view, workspace, host, connection])
   const pending =
-    view.kind !== "idle" && view.session?.supervised
+    // A bed measure's stock is a part of the piece at times: the measure itself applies.
+    view.kind !== "idle" && (view.session?.supervised || view.session?.measure)
       ? []
       : pendingProbedCorners(view, placed)
   useEffect(() => {

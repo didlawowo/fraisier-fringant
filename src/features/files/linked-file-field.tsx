@@ -18,6 +18,7 @@ import type { FileLink } from "@/domain/file-link"
 import type { FileKind, LinkedFileRead } from "@/platform/contract/files"
 import type { Host } from "@/platform/host"
 import { useHost } from "@/platform/host-context"
+import { shownText } from "@/i18n/renderer"
 
 /** The link to a file the page was given where it is on disk; null for one that is not on disk. */
 export function linkOf(host: Host, file: File): FileLink | null {
@@ -195,7 +196,7 @@ export function LinkedFileField({
       />
       <div className="flex items-center justify-between gap-2">
         <FieldDescription title={link?.path} role="status">
-          {update.error ? update.error.message : status}
+          {update.error ? shownText(update.error.message) : status}
         </FieldDescription>
         {state.kind === "changed" && link && (
           <Button

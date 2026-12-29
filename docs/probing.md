@@ -11,11 +11,13 @@ Probing operations measure with a probe from the tool library: they probe a heig
 
 Each strategy does one task, which decides the operation's settings.
 
+[Measuring the bed](measure-bed.md) chooses and chains the 3D routines itself, to find every piece on the bed in one run.
+
 ## Probes
 
 A probe is a library tool whose **Tool type** is Probe. Besides its dimensions it has a profile, which decides the probing it can do: **Touches**, Z only or X, Y and Z (a 3D touch probe), and **Laser pointer**, whether it carries one, which traces without touching. Both are in the tool library's editor; a tool that becomes a probe starts as Z only without a pointer. A probe whose profile is unknown probes nothing until the tool library says what it touches. The starter library has the Makera Wired Probe 2.0 (Z only, with a laser pointer) and the Makera 3D Probe (X, Y and Z, with its Ø2 mm ball). Tools from earlier library versions gain a profile when they are read: the bundled Makera probes their catalog's, another probe numbered 9999 a 3D probe's, any other probe Z only without a pointer.
 
-A probe is bound in the plate's tool table like any tool, and the operation's NC changes to it with `M6`, so tool changes work as for cutters: the Plates list and the Job timeline show the change, and the Job tab asks to install it ([device-jobs.md](device-jobs.md)).
+A probe is bound in the plate's tool table like any tool, and the operation's NC changes to it with `M6`, so tool changes work as for cutters: the Plates list and the Job timeline show the change, and the Cut tab asks to install it ([device-jobs.md](device-jobs.md)).
 
 ## Adding a probing operation
 
@@ -81,7 +83,7 @@ How a machine probes is its fixture kit's `MachineProbing` (`FixtureKit.probing`
 
 - **Which probes may do which task** (`probes`): on the Z1, a 3D probe finds origins, either probe touches off, and a probe that touches along Z does everything else.
 - **The probe's slot** (`slot`): T0 for a Z probe and T9999 for a 3D probe on the Z1.
-- **The NC OpenSpindle's methods are made of** (`nc`): readying a probe (on the Z1 `M5`, `G21 G90` and `M6 T…`), switching its pointer on (`M494.0`; a machine without one does not support Outline trace), the indicator around a touch (`M494.1` and `M494.2`), the travel to an anchored start (`G53 G0 Z-3`, then `G53 G0 X… Y…`; a corner or centre then waits for it with `M400`), and the touch-off's feeds and back-off (500 and 100 mm/min, 1 mm, as the Z1's configuration has them; 100 mm/min for both touches of a 3D probe).
+- **The NC OpenSpindle's methods are made of** (`nc`): readying a probe (on the Z1 `M5`, `G21 G90` and `M6 T…`), switching its pointer on (`M494.0`; a machine without one does not support Outline trace), the indicator around a touch (`M494.1` and `M494.2`), the travel to an anchored start (`G53 G0 Z-3`, then `G53 G0 X… Y…`; a corner or centre then waits for it with `M400`), and the touch-off's feeds and back-off (500 and 100 mm/min, 1 mm, as the Z1's configuration has them).
 - **The ranges and defaults of OpenSpindle's methods on it** (`specs`, by method): one of them runs only on a machine that gives its ranges.
 - **Its firmware's cycles** (`cycles`): on the Z1, the auto-leveling for Height map, the Z probe for Z surface, and the 3D probing routines for Outside corner, Inside corner, Pocket center and Boss center.
 - **How its NC reads as probing in any file** (`sections`, `readers`): sections and previews.
@@ -92,7 +94,7 @@ A machine supports a strategy where it has a method for it: its cycles, then Ope
 
 ## Previews
 
-The 3D view draws probing from the NC, as the plate's machine reads it, in any program: a probing operation's or an imported file's. Planned grid samples are yellow dots on the stock top, never measured heights; a touch point is a red dot; the probe's path is green, as the machine's firmware moves, its touches and searches meeting the stock and the plate's fixtures where the plate places them ([firmware-preview.md](firmware-preview.md)). Anchored starts are drawn on the bed through the plate's anchor snapshot; starts at the probe position where the program has left the probe, which a plate's program starts from where its machine waits once homed, and a job's from where the machine was at Run ([firmware-preview.md](firmware-preview.md)). In the Job tab, a glowing magenta dot marks where the probe touches next ([device-jobs.md](device-jobs.md#the-job-tab)). The Plates list, the G-code list and the Job timeline name the probing's sections: **Height map probing** for a grid, **Z-height probing** for a touch-off along Z, **3D probing** for the 3D probe's routines and touches, **Touch-off** for a touch that moves in X or Y, and **Probe scan** for feed moves with a probe in a probe slot.
+The 3D view draws probing from the NC, as the plate's machine reads it, in any program: a probing operation's or an imported file's. Planned grid samples are yellow dots on the stock top, never measured heights; a touch point is a red dot; the probe's path is green, as the machine's firmware moves, its touches and searches meeting the stock and the plate's fixtures where the plate places them ([firmware-preview.md](firmware-preview.md)). Anchored starts are drawn on the bed through the plate's anchor snapshot; starts at the probe position where the program has left the probe, which a plate's program starts from where its machine waits once homed, and a job's from where the machine was at Run ([firmware-preview.md](firmware-preview.md)). In the Cut tab, a glowing magenta dot marks where the probe touches next ([device-jobs.md](device-jobs.md#the-job-tab)). The Plates list, the G-code list and the Job timeline name the probing's sections: **Height map probing** for a grid, **Z-height probing** for a touch-off along Z, **3D probing** for the 3D probe's routines and touches, **Touch-off** for a touch that moves in X or Y, and **Probe scan** for feed moves with a probe in a probe slot.
 
 ## Checks
 

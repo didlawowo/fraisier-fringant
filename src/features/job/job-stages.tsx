@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next"
 import type { TFunction } from "i18next"
 import { usePlateIndex } from "@/app/workspace/workspace-context"
 import { plateLabel } from "@/domain/plate/plate"
+import { machineText, shownText } from "@/i18n/renderer"
 import { JobFaults, JobProgressDetails } from "./job-details"
 import { partLabel } from "./job-view"
 import type {
@@ -129,7 +130,7 @@ export function EndedStage({ view }: { view: JobViewOf<"ended"> }) {
     >
       {error && (
         <Alert variant="destructive">
-          <AlertDescription>{error}</AlertDescription>
+          <AlertDescription>{machineText(error)}</AlertDescription>
         </Alert>
       )}
       <JobProgressDetails job={view.job} subject={view.session} />
@@ -152,13 +153,17 @@ export function JobSummary({
     return (
       <div className="flex min-w-0 flex-col gap-0.5">
         <h2 className="truncate">
-          {subject ? plateLabel(subject.plate, index) : t("summary.noPlate")}
+          {subject
+            ? shownText(plateLabel(subject.plate, index))
+            : t("summary.noPlate")}
         </h2>
       </div>
     )
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
-      <h2 className="truncate">{view.session?.label ?? view.job.name}</h2>
+      <h2 className="truncate">
+        {shownText(view.session?.label ?? view.job.name)}
+      </h2>
       <FieldDescription className="font-numeric">
         {view.session
           ? t("summary.runAt", {

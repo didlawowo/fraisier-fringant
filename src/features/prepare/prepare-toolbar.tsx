@@ -1,6 +1,9 @@
+import { useNavigate } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
+import type { TFunction } from "i18next"
 import {
   History,
+  Ruler,
   Camera,
   CircleStop,
   CircuitBoard,
@@ -37,9 +40,18 @@ import {
 } from "./add-operation/probing-picker"
 import { ArrangeTools } from "./arrange/arrange-tools"
 
+/** What photographing the bed is doing now: parking, one of its photos, or putting them together. */
+function photoStep(
+  { done, total }: { readonly done: number; readonly total: number },
+  t: TFunction<"prepare">
+): string {
+  if (done >= total) return t("toolbar.photoAssembling")
+  return t("toolbar.photoStep", { number: done + 1, total })
+}
+
 /**
  * Named tools over the viewer, with descriptions or unavailable reasons on hover: moving and
- * locking the selection, Probing and PCB, photographing the bed and taking its stock from the photo, checking
+ * locking the selection, Probing, measuring the bed and PCB, photographing the bed and taking its stock from the photo, checking
  * design rules and workspace settings.
  */
 export function PrepareToolbar({
@@ -49,6 +61,8 @@ export function PrepareToolbar({
   const { t } = useTranslation("prepare")
   const probingDescription = useProbingDescription()
   const probingReason = useProbingReason()
+  const { t: mt } = useTranslation("measure")
+  const navigate = useNavigate()
   const workspace = useWorkspaceStore()
   const hasPlate = useWorkspace((state) => selectedPlate(state) !== null)
   const photo = usePhotographBed()
@@ -77,6 +91,14 @@ export function PrepareToolbar({
           >
             <Crosshair data-icon="inline-start" />
           </ToolbarButton>
+          <ToolbarButton
+            label={mt("title")}
+            description={mt("description")}
+            reason={probingReason}
+            onClick={() => void navigate({ to: "/measure" })}
+          >
+            <Ruler data-icon="inline-start" />
+          </ToolbarButton>
           {onSurvey && (
             <ToolbarToggle
               label={t("survey.title")}
@@ -97,11 +119,15 @@ export function PrepareToolbar({
           </ToolbarButton>
           <ToolbarButton
             label={
-              photo.shooting
-                ? t("toolbar.stopPhotographing")
+              photo.progress
+                ? photoStep(photo.progress, t)
                 : t("toolbar.photographBed")
             }
-            description={t("toolbar.photographBedDescription")}
+            description={
+              photo.shooting
+                ? t("toolbar.stopPhotographing")
+                : t("toolbar.photographBedDescription")
+            }
             reason={photo.reason}
             onClick={photo.run}
           >

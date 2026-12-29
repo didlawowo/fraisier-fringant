@@ -1,6 +1,6 @@
 import { useMemo } from "react"
 import { useTranslation } from "react-i18next"
-import { toast } from "sonner"
+import { toast } from "@/components/ui/toast"
 import { limitsFor, planFor } from "@/app/job/plan-store"
 import {
   programPositionOf,
@@ -49,7 +49,12 @@ import type { RunChecklist } from "./run-checklist"
 export function useRunChecklist(
   plate: Plate | null,
   compiled: CompiledPlate | null,
-  check: ProgramCheck
+  check: ProgramCheck,
+  /**
+   * A bed measure's program: it cuts nothing into another plate's stock, and its paths were
+   * planned around every piece, so stocks that touch in the project do not stop it.
+   */
+  measuring = false
 ): RunChecklist {
   const { t } = useTranslation("job")
   const snapshot = useMachineSnapshot()
@@ -86,7 +91,7 @@ export function useRunChecklist(
       designRules,
       snapshot,
       check,
-      stockConflict,
+      stockConflict: measuring ? null : stockConflict,
       probeReach,
     },
     t
@@ -192,8 +197,17 @@ export function useRunJob() {
     library: readonly Tool[],
     keptTool: number | null = null,
     supervised?: JobSession["supervised"],
-    discovery?: JobSession["discovery"]
+    discovery?: JobSession["discovery"],
+    /** The bed measure it is a program of, told when it could not be sent. */
+    measure?: {
+      readonly id: string
+      readonly failed: (error: Error) => void
+    }
   ) => {
+    const failed = (error: Error) => {
+      report(error)
+      measure?.failed(error)
+    }
     const label = plateLabel(plate, plateIndex(workspace.state, plate.id))
     // Planned from where the machine is, as it starts the program there with what it holds.
     const plan = planFor(
@@ -214,6 +228,7 @@ export function useRunJob() {
         surveySource: source(),
         ...(discovery ? { discovery } : {}),
         ...(supervised ? { supervised } : {}),
+        ...(measure ? { measure: measure.id } : {}),
       })
       run.mutate(
         {
@@ -223,7 +238,7 @@ export function useRunJob() {
           assists: plate.setup.assists,
           ...(keptTool !== null && { keepTool: true }),
         },
-        { onError: report }
+        { onError: failed }
       )
     }
     // The simulator first takes what the plate positions on its bed, to probe against it.
@@ -232,7 +247,7 @@ export function useRunJob() {
       runPlate()
       return
     }
-    simulateBed.mutate(bed, { onSuccess: runPlate, onError: report })
+    simulateBed.mutate(bed, { onSuccess: runPlate, onError: failed })
   }
   return { start, pending: run.isPending || simulateBed.isPending }
 }

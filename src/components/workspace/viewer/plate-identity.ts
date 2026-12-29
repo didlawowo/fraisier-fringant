@@ -96,6 +96,7 @@ const PLATE_EQUALITY: FieldEquality<ViewerPlate> = {
   toolpathBounds: sameBounds,
   stock: Object.is,
   stockAnchor: samePoint,
+  stockTurn: Object.is,
   workOrigin: samePoint,
   storedAnchors: sameList<StoredAnchor>(
     (a, b) =>

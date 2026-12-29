@@ -1,4 +1,11 @@
-import { along, axes, blockage, validBox, validProfile } from "./geometry.ts"
+import {
+  along,
+  axes,
+  blockage,
+  validBox,
+  validProfile,
+  wallContact,
+} from "./geometry.ts"
 import type { Axis, Box, Pose, Profile, Segment } from "./geometry.ts"
 
 /** One hypothesised face on a prism. min/max already include the uncertainty
@@ -229,11 +236,7 @@ export function scan(
       reading.residual = deviation
       reading.normal = deviation < 0.01 ? normal : undefined
       if (reading.normal)
-        reading.contact = along(
-          along(reading.at, axis, reading.at[axis] - r * normal[axis]),
-          across,
-          reading.at[across] - r * normal[across]
-        )
+        reading.contact = wallContact(reading.at, axis, sign, slope, r)
       else
         reading.contact = along(reading.at, axis, reading.at[axis] - sign * r)
     }

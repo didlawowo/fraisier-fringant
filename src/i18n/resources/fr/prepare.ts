@@ -11,8 +11,9 @@ export const frPrepare: UiResources["prepare"] = {
     ring: "Alésage de la bague étalon (mm, centrage XY uniquement)",
     effective: "Ø apparent de bille X {{x}} / Y {{y}} mm · diagnostic seul",
     invalid: "Vérifier la référence et les deux étendues.",
-    title: "Relevés 3D",
-    description: "Revoir les contacts dans le repère machine",
+    title: "Historique des palpages",
+    description:
+      "Revoit les palpages déjà faits, contact par contact. Ne lance aucune mesure.",
     yaw: "Rotation",
     pitch: "Inclinaison",
     step: "Contact",
@@ -33,6 +34,7 @@ export const frPrepare: UiResources["prepare"] = {
     stopped: "Arrêté",
     unverified: "Non vérifié",
     lost: "Liaison perdue",
+    close: "Fermer",
     older: "Précédent",
     newer: "Suivant",
     copy: "Copier le JSON",
@@ -48,7 +50,10 @@ export const frPrepare: UiResources["prepare"] = {
     pcbDescription:
       "Créer des opérations à partir de fichiers Gerber et Excellon KiCad.",
     photographBed: "Photographier le plateau",
-    stopPhotographing: "Arrêter les photos",
+    stopPhotographing:
+      "Cliquez pour arrêter après le mouvement en cours. Rien n’est palpé ni usiné.",
+    photoStep: "Photo {{number}} sur {{total}}… · Arrêter",
+    photoAssembling: "Lecture des photos…",
     photographBedDescription:
       "Range la broche, déplace le plateau sous la caméra de la machine et dessine ce qu’elle voit sur le plateau, vu de dessus.",
     addPieces: "Matière de la photo",
@@ -69,7 +74,7 @@ export const frPrepare: UiResources["prepare"] = {
   bedPhoto: {
     placeNoPhoto: "Photographiez d’abord le plateau.",
     unavailable: "La machine ne peut pas déplacer le plateau maintenant.",
-    otherDevice: "La plaque est réglée pour un autre périphérique.",
+    otherDevice: "La plaque est réglée pour une autre machine.",
     noCamera: "Cette machine n’a pas de caméra qui photographie le plateau.",
     noPosition: "La machine n’indique pas où se trouve sa broche.",
     drifted: "La broche a bougé en X ou en Z pendant les photos du plateau.",
@@ -84,11 +89,16 @@ export const frPrepare: UiResources["prepare"] = {
       "Les positions et les tailles sont lues sur la photo, à quelques millimètres près.",
     piece: "Pièce {{number}}",
     place: "{{size}} mm, à X {{x}} Y {{y}}",
+    photoSize: "Photo : {{size}} mm",
+    material: "Matière",
+    width: "Largeur (mm)",
+    depth: "Profondeur (mm)",
     thickness: "Épaisseur (mm)",
     cutout: "{{name}} · Découpe {{size}} mm",
     clamps: "Brides",
     askew: "De travers sur le plateau : redressez-la pour l’utiliser.",
-    cropped: "La photo s’arrête dessus : elle peut être plus grande.",
+    cropped:
+      "La photo s’arrête dessus : elle peut être plus grande. Complétez sa taille.",
     already: "La matière d’une plaque est déjà ici.",
     failed: "Les pièces n’ont pas pu être appliquées.",
     use: "Utiliser comme",
@@ -99,6 +109,10 @@ export const frPrepare: UiResources["prepare"] = {
     turn: "Tourner de 180°",
     turnClamp: "Tourner la bride {{letter}} de 180°",
     takeOne: "Cochez au moins une pièce.",
+    giveSize_one:
+      "Saisissez une largeur et une profondeur valables pour la pièce {{pieces}}.",
+    giveSize_other:
+      "Saisissez une largeur et une profondeur valables pour les pièces {{pieces}}.",
     giveThickness_one:
       "Saisissez une épaisseur valable pour la pièce {{pieces}}.",
     giveThickness_other:
@@ -148,11 +162,9 @@ export const frPrepare: UiResources["prepare"] = {
     searching: "Recherche en cours…",
   },
   sidebar: {
-    connectDevice: "Connecter le périphérique",
-    restarting: "Redémarrage…",
     bedSetup: "Configuration du plateau",
     bedSetupHint:
-      "L'une des configurations du plateau du périphérique de la plaque (Périphérique → Configuration du plateau) : son plateau, ses montages et ses ancrages, que la plaque suit. En choisir une configure la plaque dessus.",
+      "L'une des configurations du plateau de la machine de la plaque (Machine → Configuration du plateau) : son plateau, ses montages et ses repères, que la plaque suit. En choisir une configure la plaque dessus.",
     plateBedSetup: "Configuration du plateau de la plaque",
     notOnThisComputer: "Absent de cet ordinateur",
     reapply: "Appliquer à nouveau la configuration du plateau",
@@ -160,7 +172,7 @@ export const frPrepare: UiResources["prepare"] = {
       "Appliquer à nouveau la configuration du plateau : ses montages tels qu'ils sont maintenant",
     addBedSetup: "Ajouter une configuration du plateau",
     addBedSetupTitle:
-      "Ajouter la configuration du plateau de la plaque à son périphérique",
+      "Ajouter la configuration du plateau de la plaque à sa machine",
   },
   tree: {
     title: "Plaques",
@@ -262,7 +274,7 @@ export const frPrepare: UiResources["prepare"] = {
     selectToLock: "Sélectionnez un montage pour le verrouiller.",
     onlyFixturesLock: "Seuls les montages se verrouillent.",
     noAnchors:
-      "La plaque n'a pas d'ancrages de départ : lisez les ancrages du périphérique.",
+      "La plaque n'a pas de repères de départ : lisez les repères de la machine.",
     traceEdges: "Le tracé suit autant de bords que possible.",
     menu: {
       move: "Déplacer",
@@ -314,9 +326,9 @@ export const frPrepare: UiResources["prepare"] = {
     toggleAria: "{{label}} {{name}}",
   },
   rack: {
-    configure: "Configurer un rack d'outils d'exemple",
+    configure: "Configurer un râtelier d'outils d'exemple",
     empty: "Vide",
-    title: "Rack d'outils (coordonnées machine, mm)",
+    title: "Râtelier d'outils (coordonnées machine, mm)",
     size: "Dimensions de l'enveloppe",
     approach: "Z d'approche",
     safeTravel: "Z de déplacement sûr",
@@ -324,32 +336,32 @@ export const frPrepare: UiResources["prepare"] = {
     slot: "Emplacement {{number}}",
     position: "Position de l'emplacement {{number}}",
     tool: "Outil de l'emplacement {{number}}",
-    remove: "Retirer le rack du modèle",
+    remove: "Retirer le râtelier du modèle",
   },
   quickFix: {
-    assignRack: "Modifier le rack d'outils",
+    assignRack: "Modifier le râtelier d'outils",
     assignTool: "Attribuer un outil",
-    readAnchors: "Lire les ancrages",
+    readAnchors: "Lire les repères",
     showHeightMap: "Afficher la carte de hauteurs",
     edit: "Modifier",
     apply: "Appliquer",
     unavailable: "Indisponible.",
-    anchorsUpdated: "Ancrages enregistrés mis à jour.",
+    anchorsUpdated: "Repères enregistrés mis à jour.",
   },
   probing: {
     title: "Palpage",
     description:
-      "Palper la surface supérieure, cartographier les hauteurs, tracer le contour ou trouver l'origine pièce avec un palpeur.",
+      "Palper la surface supérieure, cartographier les hauteurs, tracer le contour ou trouver l'origine pièce avec une sonde.",
     allSources: "Toutes les sources",
     setup: "Réglages",
     strategy: "Stratégie",
-    probe: "Palpeur",
-    noProbe: "Aucun palpeur",
+    probe: "Sonde",
+    noProbe: "Aucune sonde",
     noProbing: "Le {{kit}} n'a pas de palpage.",
-    noProbeInLibrary: "La bibliothèque d'outils n'a pas de palpeur.",
-    noProbeForThis: "La bibliothèque d'outils n'a pas de palpeur pour cela.",
+    noProbeInLibrary: "La bibliothèque d'outils n'a pas de sonde.",
+    noProbeForThis: "La bibliothèque d'outils n'a pas de sonde pour cela.",
     usesReplaces: "Utilise {{tool}}, qui remplace {{entry}}.",
-    noBallDiameter: "Sans diamètre de boule",
+    noBallDiameter: "Sans diamètre de bille",
     ball: "Boule Ø {{diameter}} mm",
   },
   addOperation: {
@@ -358,14 +370,14 @@ export const frPrepare: UiResources["prepare"] = {
   editor: {
     updating: "Mise à jour…",
     updateFromFusion: "Mettre à jour depuis Fusion 360",
-    linesTools: "{{lines}} lignes · {{tools}} outils",
+    linesTools: "{{lines}} lignes · outils : {{tools}}",
     fromFusion: "Depuis Fusion 360 : {{origin}}",
     viewSource: "Voir la source",
     parkLabel: "Se mettre en dégagement après usinage",
     parkHint:
       "Se déplacer en position de dégagement de la machine à la fin, avec les {{codes}} du programme lui-même.",
     pickNeedsAnchors:
-      "Lisez les ancrages du périphérique : un départ sélectionné en est conservé.",
+      "Lisez les repères de la machine : un départ sélectionné en est conservé.",
     unsupported:
       "Cette opération n'a pas de programme généré. Remplacez-la par une opération prise en charge avant de lancer.",
   },
@@ -375,7 +387,7 @@ export const frPrepare: UiResources["prepare"] = {
     problems: "Problèmes",
     show: "Afficher",
     showIn3d: "Afficher dans la vue 3D",
-    readingAnchors: "Lecture des ancrages…",
+    readingAnchors: "Lecture des repères…",
     plateSettings: "Réglages de la plaque",
     tabSetup: "Réglages",
     tabStock: "Matière",
@@ -386,12 +398,12 @@ export const frPrepare: UiResources["prepare"] = {
   },
   setup: {
     anchorsNotDevice:
-      "Les ancrages de la plaque ne sont pas ceux du périphérique connecté, son origine pièce n'a donc pas été modifiée.",
-    originRead: "Origine lue depuis le périphérique.",
-    noWorkZero: "Le périphérique n'a pas communiqué son zéro pièce.",
+      "Les repères de la plaque ne sont pas ceux de la machine connectée, son origine pièce n'a donc pas été modifiée.",
+    originRead: "Origine lue depuis la machine.",
+    noWorkZero: "La machine n'a pas communiqué son zéro pièce.",
     touchOffLock:
-      "Le touch-off définit le Z0 pièce sur le dessus de la matière.",
-    assistDevice: "Réglage du périphérique",
+      "La mesure par contact définit le Z0 pièce sur le dessus de la matière.",
+    assistDevice: "Réglage de la machine",
     assistOn: "Activé",
     assistOff: "Désactivé",
     assists: "Aides",
@@ -409,18 +421,18 @@ export const frPrepare: UiResources["prepare"] = {
     originFrontLeftBottom: "Avant-gauche · bas",
     originCenterBottom: "Centre · bas",
     setOriginFromStock: "Définir l'origine depuis la matière",
-    readDevice: "Lire le périphérique",
-    readingDevice: "Lecture du périphérique…",
+    readDevice: "Lire la machine",
+    readingDevice: "Lecture de la machine…",
     stockAnchorHint:
-      "Où se trouve la matière : son coin avant-gauche en bas, en coordonnées du plateau depuis l'ancrage 1 ou par rapport à un autre ancrage enregistré.",
+      "Où se trouve la matière : son coin avant-gauche en bas, en coordonnées du plateau depuis le repère avant gauche ou par rapport à un autre repère enregistré.",
     workOriginHint:
-      "Le zéro NC de la plaque, à partir duquel chaque opération usine. L'exécution définit son X et son Y une fois les ancrages de la plaque lus depuis son périphérique ; jusque-là, réglez le zéro pièce physique sur Périphérique. Sur Origine machine, l'exécution laisse X et Y là où la machine les garde. Lire le périphérique place son X et son Y là où le périphérique connecté garde son zéro pièce.",
+      "Le zéro NC de la plaque, à partir duquel chaque opération usine. L'exécution définit son X et son Y une fois les repères de la plaque lus depuis sa machine ; jusque-là, réglez le zéro pièce physique sur Machine. Sur Origine machine, l'exécution laisse X et Y là où la machine les garde. Lire la machine place son X et son Y là où la machine connectée garde son zéro pièce.",
     machineOriginLock:
-      "Le zéro pièce de la machine elle-même : l'exécution ne le définit pas. Utilisez Lire le périphérique pour voir où il est maintenant.",
+      "Le zéro pièce de la machine elle-même : l'exécution ne le définit pas. Utilisez Lire la machine pour voir où il est maintenant.",
   },
   placement: {
-    anchor: "Ancrage",
-    anchorLabel: "Ancrage {{name}}",
+    anchor: "Repère",
+    anchorLabel: "Repère {{name}}",
     bed: "Plateau",
     bedOrigin: "{{name}} (origine du plateau)",
     machineOrigin: "Origine machine",
@@ -445,6 +457,7 @@ export const frPrepare: UiResources["prepare"] = {
     width: "Largeur",
     depth: "Profondeur",
     height: "Hauteur",
+    turn: "Rotation",
     dimensionAria: "{{dimension}} de la matière",
     materialColour: "Matière et couleur",
     materialField: "Type de matière",
@@ -505,11 +518,11 @@ export const frPrepare: UiResources["prepare"] = {
       "Son modèle n'est pas dans votre bibliothèque de modèles, il s'affiche donc comme un cube.",
     replacesBed: "Remplace le plateau de {{label}}",
     noneToAdd: "Aucun montage à ajouter",
-    definedOnDevice: "Les montages sont définis dans l'onglet Périphérique.",
+    definedOnDevice: "Les montages sont définis dans l'onglet Machine.",
     notOnThisComputer: "Absent de cet ordinateur",
     noneOnBed: "Rien sur le plateau de cette plaque pour l'instant.",
     anchorHint:
-      "Où se trouve le montage : son origine, le point de son modèle choisi à côté, en coordonnées du plateau depuis l'ancrage 1 ou par rapport à un autre ancrage enregistré.",
+      "Où se trouve le montage : son origine, le point de son modèle choisi à côté, en coordonnées du plateau depuis le repère avant gauche ou par rapport à un autre repère enregistré.",
     removeTitle: "Retirer de la plaque",
     removeAria: "Retirer {{name}} de la plaque",
     rotation: "Rotation",

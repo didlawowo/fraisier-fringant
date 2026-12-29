@@ -28,18 +28,18 @@ export const frSettings: UiResources["settings"] = {
     hint: "La police du G-code et des chiffres des valeurs affichées.",
   },
   simulator: {
-    label: "Périphérique Z1 simulé",
+    label: "Machine Z1 simulée",
     hint: "Un Makera Z1 simulé qu’OpenSpindle fait tourner sur {{host}}:{{port}}, pour essayer des travaux sans machine. On s’y connecte comme à une machine.",
     notRunning: "Le simulateur ne tourne pas. {{error}}",
   },
   privacy: {
     debugLevel: "Niveau de journal",
     debugLevelHint:
-      "Ce que le journal enregistre (Aide › Exporter le journal…). Debug enregistre le plus, pour remonter à un problème.",
+      "Ce que le journal enregistre (Aide › Exporter le journal…). Débogage enregistre le plus, pour remonter à un problème.",
     levelError: "Erreur",
     levelWarning: "Avertissement",
     levelInfo: "Info",
-    levelDebug: "Debug",
+    levelDebug: "Débogage",
     autoReports: "Envoyer les rapports d’erreur automatiquement",
     autoReportsHint:
       "Les erreurs partent vers les développeurs d’OpenSpindle au moment où elles surviennent, avec la version de l’application, votre système et ce qui les a déclenchées, jamais vos projets. Sinon vous choisissez dans la boîte de dialogue d’erreur.",

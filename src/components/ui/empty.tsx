@@ -1,5 +1,6 @@
 import { cva } from "class-variance-authority"
 import type { VariantProps } from "class-variance-authority"
+import { shownNode } from "@/i18n/shown-node"
 import { cn } from "cn"
 
 function Empty({ className, ...props }: React.ComponentProps<"div">) {
@@ -55,7 +56,11 @@ function EmptyMedia({
   )
 }
 
-function EmptyTitle({ className, ...props }: React.ComponentProps<"div">) {
+function EmptyTitle({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="empty-title"
@@ -64,11 +69,17 @@ function EmptyTitle({ className, ...props }: React.ComponentProps<"div">) {
         className
       )}
       {...props}
-    />
+    >
+      {shownNode(children)}
+    </div>
   )
 }
 
-function EmptyDescription({ className, ...props }: React.ComponentProps<"p">) {
+function EmptyDescription({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<"p">) {
   return (
     <div
       data-slot="empty-description"
@@ -77,7 +88,9 @@ function EmptyDescription({ className, ...props }: React.ComponentProps<"p">) {
         className
       )}
       {...props}
-    />
+    >
+      {shownNode(children)}
+    </div>
   )
 }
 

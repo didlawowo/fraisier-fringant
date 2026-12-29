@@ -34,6 +34,7 @@ import {
   isFocused,
   useProblemFocus,
 } from "@/features/viewer/problem-focus"
+import { shownText } from "@/i18n/renderer"
 import {
   checkPlateDesignRules,
   closeDesignRuleResults,
@@ -98,7 +99,7 @@ export function DesignRuleResults() {
     const index = result
       ? state.plates.findIndex((plate) => plate.id === result.plate.id)
       : -1
-    return index < 0 ? null : plateLabel(state.plates[index], index)
+    return index < 0 ? null : shownText(plateLabel(state.plates[index], index))
   })
   const outOfDate = useWorkspace((state) =>
     result ? isOutOfDate(result, state) : false
@@ -181,7 +182,7 @@ export function DesignRuleResults() {
                           checkPlateDesignRules(workspace.state, plateId)
                         }}
                       >
-                        {QUICK_FIX_LABELS[fix.kind]}
+                        {shownText(QUICK_FIX_LABELS[fix.kind])}
                       </Button>
                     )
                   }
@@ -209,7 +210,7 @@ export function DesignRuleResults() {
         })}
         {notes.map((note) => (
           <p key={note} className="text-muted-foreground">
-            {note}
+            {shownText(note)}
           </p>
         ))}
       </CardContent>

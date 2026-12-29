@@ -1,0 +1,45 @@
+// Charte commune des schémas (source : continuous-delivery/skills/likec4/assets/spec.c4).
+// Copier tel quel, ne pas modifier dans un dépôt : un besoin propre va dans spec-local.c4.
+// Forme = nature du composant. Couleur = rôle. Trait : plein = attend la réponse,
+// tirets = asynchrone, pointillés = pas encore construit.
+specification {
+  // Couleurs propres : les noms fournis par LikeC4 (secondary, muted, amber) se confondent au rendu.
+  color violet #7C3AED
+  color orange #D97706
+  color externe #94A3B8
+  color projet #E2E8F0
+
+  // Qui utilise
+  element actor     { notation 'Personne ou agent';        style { shape person;    color slate } }
+  // Ce que nous développons
+  element system    { notation 'Système du projet';        style { shape rectangle; color primary } }
+  element container { notation 'Service ou processus';     style { shape rectangle; color primary } }
+  element component { notation 'Module interne';           style { shape component; color sky } }
+  element webapp    { notation 'Interface web';            style { shape browser;   color indigo } }
+  element mobileapp { notation 'Application mobile';       style { shape mobile;    color indigo } }
+  // Ce qui garde ou transporte la donnée
+  element database  { notation 'Base de données';          style { shape storage;   color green } }
+  element storage   { notation 'Fichiers et objets';       style { shape bucket;    color green } }
+  element dataset   { notation 'Table ou famille de clés'; style { shape document;  color green } }
+  element queue     { notation 'File de messages';         style { shape queue;     color orange } }
+  // Ce qui est particulier au homelab
+  element model     { notation 'Modèle IA';                style { shape component; color violet } }
+  element device    { notation 'Matériel (capteur, GPU…)'; style { shape rectangle; color gray; border solid } }
+  // Ce que nous ne maîtrisons pas
+  element external  { notation 'Système externe';          style { shape rectangle; color externe; border dashed } }
+
+  // Flux : appel simple par défaut (trait plein gris)
+  relationship appel       { color gray;      line solid }
+  relationship donnees     { color green;     line solid }
+  relationship ia          { color violet; line solid }
+  relationship evenement   { color orange;     line dashed }
+  relationship deploiement { color sky;       line dashed }
+  relationship supervision { color externe;     line dashed }
+  relationship incident    { color red;       line solid }
+  relationship prevu       { color slate;    line dotted }
+
+  // États, cumulables avec tout type d'élément
+  tag a-verifier
+  tag prevu
+  tag a-retirer
+}

@@ -1,0 +1,26 @@
+views {
+  dynamic view flux-photo-plateau {
+    title 'Séquence : photographier le plateau'
+    variant sequence
+    utilisateur -[appel]-> app.page.photo 'Photographier'
+    app.page.photo -[appel]-> app.machine 'la caméra répond-elle ?'
+    app.page.photo -[appel]-> app.machine 'range la broche en position de dégagement'
+    loop 'à chaque arrêt de la caméra' {
+      app.page.photo -[appel]-> app.machine 'avance le plateau'
+      app.machine -[appel]-> z1 'déplace, sans réessai'
+      app.page.photo <- app.machine 'position vérifiée et image'
+    }
+    app.page.photo -[appel]-> app.machine 'range de nouveau la broche'
+    app.page.photo -[appel]-> app.page.domaine.reconnaissance 'assemble et cherche les pièces'
+    alt {
+      when 'pièces ou brides trouvées' {
+        app.page.photo <- app.page.domaine.reconnaissance 'positions approximatives'
+        utilisateur -[appel]-> app.page.photo 'choisit, épaisseur des nouvelles pièces'
+        app.page.photo -[donnees]-> app.page.etat 'une plaque par nouvelle pièce, ou plaque déplacée'
+      }
+      else 'rien de reconnu' {
+        app.page.photo -[incident]-> app.page.photo 'garde la photo seule' { color red }
+      }
+    }
+  }
+}

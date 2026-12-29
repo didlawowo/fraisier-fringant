@@ -1,6 +1,6 @@
 # Design rules
 
-Design rules are what a plate's program is checked against, as a PCB editor checks a board against its design rules. **Check design rules** (the shield on the Prepare toolbar) checks the selected plate, and the Job tab checks the plate before Run. **Workspace settings** (beside the shield) sets the rules. The rules belong to the project: they are saved in the project file, kept when the window reloads, and changing them is an unsaved change. A project keeps only what it sets differently from a rule's default, so a rule it does not set takes its default; a setting for a rule this version does not know, saved by a newer one, is kept as it is and not checked.
+Design rules are what a plate's program is checked against, as a PCB editor checks a board against its design rules. **Check design rules** (the shield on the Prepare toolbar) checks the selected plate, and the Cut tab checks the plate before Run. **Workspace settings** (beside the shield) sets the rules. The rules belong to the project: they are saved in the project file, kept when the window reloads, and changing them is an unsaved change. A project keeps only what it sets differently from a rule's default, so a rule it does not set takes its default; a setting for a rule this version does not know, saved by a newer one, is kept as it is and not checked.
 
 Each rule is reported as an **Error** or a **Warning**, or not at all (**Ignore**). An error blocks Run (**Design rules met** in the run checklist); a warning does not. Nothing blocks NC export, and checking sends nothing to a machine.
 
@@ -21,7 +21,7 @@ Limits are from 1 to 100,000 mm/min for feeds and from 0 to 1,000 mm for depths.
 
 ## Program rules
 
-Program rules find what the plate's machine would not run as written in each operation's own NC, or should not run from a program at all, and suggest a fix that keeps the program's line numbers. Each operation starts with the spindle speed the operations before it leave set. Importing a program asks how to resolve what they find ([importing](step-nc-projects.md#usage)); a rule set to Ignore is not asked about. The Job tab's console holds a typed line to the connected machine's program rules the project reports as errors, as they block Run: a line that breaks one is not sent, and the field says why.
+Program rules find what the plate's machine would not run as written in each operation's own NC, or should not run from a program at all, and suggest a fix that keeps the program's line numbers. Each operation starts with the spindle speed the operations before it leave set. Importing a program asks how to resolve what they find ([importing](step-nc-projects.md#usage)); a rule set to Ignore is not asked about. The Cut tab's console holds a typed line to the connected machine's program rules the project reports as errors, as they block Run: a line that breaks one is not sent, and the field says why.
 
 | Rule                                     | Id                     | Machine   | Default | Suggested fix                                                   |
 | ---------------------------------------- | ---------------------- | --------- | ------- | --------------------------------------------------------------- |
@@ -48,7 +48,9 @@ The move rules are checked on the plate's program as it runs: every operation co
 - **Without stock**, the stock is taken to reach down from the program's Z0 over the area the program cuts, and Max depth under the stock is not checked; the results say so.
 - **Cutting moves** are feed moves (`G1`, `G2`, `G3`) that reach below the stock top. The probes' moves (T0, and the 3D probe's T9999) do not cut, and a move straight up (a retract) leaves through what the tool has cut, so none of these count.
 - **Rapid moves** count when they end below the stock top or travel sideways below it; a rapid straight up out of a cut does not.
-- **Lifts to the clearance.** A move in machine coordinates is not in the program's work coordinates. After one that moves Z alone (`G53 G0 Z…`, which the combined program makes between operations and before it ends), and at the start of the program, the tool is taken to be at the machine's clearance: moves that keep Z travel above the stock, and the first move that sets Z comes down from there.
+- **Cut-outs** of the stock hold no material: a move that stays in one, with the tool's radius, is not checked unless it goes under the stock.
+- **A turned stock.** Moves are checked against the stock and its cut-outs as they lie on the bed, turned as the project has them.
+- **Lifts to the clearance.** A move in machine coordinates is not in the program's work coordinates. After one that moves Z alone (`G53 G0 Z…`, which the combined program makes between operations and before it ends), and at the start of the program, the tool is taken to be at the machine's clearance: moves that keep Z travel above the stock, and the first move that sets Z comes down from there. After one that moves X or Y, a probe's moves straight down are not checked, since the program does not say where the probe is; a cutting tool's are.
 - **Operations that do not compile** (for example a PCB operation that has not generated its NC) are not in the program. The results say their moves are not checked; the program rules still read their NC.
 
 The check does not model material already removed: a move into a pocket that an earlier move cleared counts as a move into the stock.

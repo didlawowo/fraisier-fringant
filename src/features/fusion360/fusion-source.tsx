@@ -35,6 +35,7 @@ import {
 } from "@/features/shell/use-import"
 import { useHost } from "@/platform/host-context"
 import { fusionKeys, useFusionConnection } from "@/platform/fusion"
+import { shownText } from "@/i18n/renderer"
 import { useFusionLifetime } from "./use-fusion-lifetime"
 import { ArrowUpRightIcon, Link2 } from "lucide-react"
 
@@ -126,7 +127,11 @@ export function FusionSource({ onDone }: { onDone: () => void }) {
         {(connection.error || connection.data?.discoveryError) && (
           <Alert variant="destructive">
             <AlertDescription>
-              {connection.error?.message ?? connection.data?.discoveryError}
+              {shownText(
+                connection.error?.message ??
+                  connection.data?.discoveryError ??
+                  ""
+              )}
             </AlertDescription>
           </Alert>
         )}

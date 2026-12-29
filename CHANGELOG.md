@@ -4,6 +4,62 @@ Every notable change to OpenSpindle, newest first. The project follows
 [semantic versioning](https://semver.org/) and
 [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [0.26.0] — 2026-12-29
+
+### Features
+
+- *(history)* Voir les étapes du travail, y revenir et en tirer une variante (#165)
+- *(shell)* La machine et son état sont à droite, le G-code et la console s'ouvrent à la demande (#166)
+
+## [0.25.0] — 2026-12-29
+
+### Features
+
+- *(probing)* Un contrôle rapide touche un coin par pièce et dit lesquelles ont bougé (#139)
+- *(job)* Le temps restant et l'heure de fin se calculent (#140)
+- *(measure)* La mesure montre les hauteurs du dessus et si la plaque est bancale (#158)
+
+## [0.24.0] — 2026-12-29
+
+### Features
+
+- *(viewer)* Un seul plateau dans toutes les vues (#149)
+- *(bed-photo)* Choisir la matière et confirmer la taille du commerce après la photo (#154)
+- *(cutting)* Une découpe se range dans le projet et suit la plaque mesurée (#157)
+
+## [0.23.0] — 2026-12-29
+
+### Features
+
+- *(project)* Un projet garde ses versions et permet d'y revenir ou d'en tirer des variantes (#143)
+- *(cutting)* Refuser une découpe qui sort de la matière ou passe trop près d'une bride ou d'une vis (#144) (#147)
+- *(shell)* Trois phases séparées, Préparer, Mesurer et Usiner (#148)
+
+## [0.22.0] — 2026-12-29
+
+### Features
+
+- *(i18n)* Toute l'interface, les alarmes et les messages s'affichent en français (#126)
+- *(cutting)* Le trajet d'une découpe ronde ou rectangulaire se calcule avec ses attaches (#136)
+- *(probing)* Une mesure arrêtée garde ses points et reprend à la pièce interrompue (#138)
+
+## [0.21.0] — 2026-12-28
+
+### Features
+
+- *(probing)* Un seul clic mesure toutes les pièces du plateau (#127)
+
+
+### Fixes
+
+- *(project)* Un projet garde la photo du plateau et un projet neuf repart vide (#125)
+
+## [0.20.1] — 2026-12-28
+
+### Performance
+
+- *(probing)* La hauteur se relève en une vingtaine de secondes par point avec la sonde 3D (#122)
+
 ## [0.20.0] — 2026-12-28
 
 ### Features
