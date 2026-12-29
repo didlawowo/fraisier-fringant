@@ -14,7 +14,8 @@ import type { ContourClearanceInput } from "./clearance"
 import type { ContourShape } from "./contour"
 import type { contourFrame } from "./contour-frame"
 
-type Obstacle = ContourClearanceInput["obstacles"][number]
+export type ContourObstacle = ContourClearanceInput["obstacles"][number]
+type Obstacle = ContourObstacle
 type Contact = ContourClearanceInput["clampContacts"][number]
 
 // The same conservative screw envelope as the probing world: the exact screw is not persisted.
@@ -83,23 +84,27 @@ function screws(
     : [envelope(slot)]
 }
 
-export function contourObstacles(
+/** Fixture solids and contacts of one owner, expressed in the target plate's frame.
+ * A shared clamp rests on all the actual material underneath it, not just its owner. */
+export function fixtureObstacles(
+  owner: Plate,
   plate: Plate,
   kit: FixtureKit,
-  frame: ReturnType<typeof contourFrame>
+  frame: ReturnType<typeof contourFrame>,
+  supports: readonly Plate[]
 ) {
-  const stock = plateStockShape(plate)
-  const solids = restingOn(
-    fixtureSolids(plate.setup.fixtures),
-    stock?.parts ?? (stock ? [stock] : [])
-  )
+  const stocks = supports.flatMap((support) => {
+    const stock = plateStockShape(support)
+    return stock?.parts ?? (stock ? [stock] : [])
+  })
+  const solids = restingOn(fixtureSolids(owner.setup.fixtures), stocks)
   const fixtures = new Map(
-    namedFixtures(plate.setup.fixtures).map(({ instance, name }) => [
+    namedFixtures(owner.setup.fixtures).map(({ instance, name }) => [
       name,
       instance,
     ])
   )
-  const holes = kit.screwHoles(plate.setup.fixtures)
+  const holes = kit.screwHoles(owner.setup.fixtures)
   const obstacles: Obstacle[] = solids.map((solid) => ({
     ...solid,
     kind:
@@ -124,34 +129,57 @@ export function contourObstacles(
     }
     obstacles.push(...screws(instance, name, own, holes))
   }
-  if (kit.toolSensor)
-    obstacles.push({
-      kind: "other",
-      name: "Tool sensor",
-      min: [...kit.toolSensor.min] as Point3,
-      max: [...kit.toolSensor.max] as Point3,
-    })
   return {
     clampContacts,
-    obstacles: obstacles.map((solid) => {
-      const outline = solidOutline(solid).map(frame.local)
-      const extent = boundsOf(outline)!
-      // The photo places a fixture roughly: it may stand anywhere within its margin.
-      const grow = solid.fromPhoto ? PHOTO_MARGIN : 0
-      const bounds = {
-        min: [extent.min[0] - grow, extent.min[1] - grow] as const,
-        max: [extent.max[0] + grow, extent.max[1] + grow] as const,
-      }
-      const footprint = grow ? rectCorners(bounds) : outline
-      const originZ = plate.setup.workOrigin[2]
-      return {
-        ...solid,
-        footprint,
-        min: [bounds.min[0], bounds.min[1], solid.min[2] - originZ] as Point3,
-        max: [bounds.max[0], bounds.max[1], solid.max[2] - originZ] as Point3,
-      }
-    }),
+    obstacles: obstacles.map((solid) => obstacleInFrame(solid, plate, frame)),
   }
+}
+
+/** Apply the same stock-local transform and photo uncertainty to every obstacle. */
+export function obstacleInFrame(
+  solid: Obstacle,
+  plate: Plate,
+  frame: ReturnType<typeof contourFrame>
+): Obstacle {
+  const outline = solidOutline(solid).map(frame.local)
+  const extent = boundsOf(outline)!
+  // The photo places a fixture roughly: it may stand anywhere within its margin.
+  const grow = solid.fromPhoto ? PHOTO_MARGIN : 0
+  const bounds = {
+    min: [extent.min[0] - grow, extent.min[1] - grow] as const,
+    max: [extent.max[0] + grow, extent.max[1] + grow] as const,
+  }
+  const footprint = grow ? rectCorners(bounds) : outline
+  const originZ = plate.setup.workOrigin[2]
+  return {
+    ...solid,
+    footprint,
+    min: [bounds.min[0], bounds.min[1], solid.min[2] - originZ],
+    max: [bounds.max[0], bounds.max[1], solid.max[2] - originZ],
+  }
+}
+
+export function contourObstacles(
+  plate: Plate,
+  kit: FixtureKit,
+  frame: ReturnType<typeof contourFrame>,
+  supports: readonly Plate[] = [plate]
+) {
+  const result = fixtureObstacles(plate, plate, kit, frame, supports)
+  if (kit.toolSensor)
+    result.obstacles.push(
+      obstacleInFrame(
+        {
+          kind: "other",
+          name: "Tool sensor",
+          min: [...kit.toolSensor.min] as Point3,
+          max: [...kit.toolSensor.max] as Point3,
+        },
+        plate,
+        frame
+      )
+    )
+  return result
 }
 
 /** Outer envelope of a prior or subsequent contour's removed area. Rounded corners are
