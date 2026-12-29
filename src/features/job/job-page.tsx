@@ -9,8 +9,9 @@ import {
   useSelectedPlate,
   useWorkspace,
 } from "@/app/workspace/workspace-context"
-import { activePlate } from "@/domain/plate/active"
-import { firstToolChange } from "@/machine/contract"
+import { runPlate } from "./run-plate"
+import type { Diagnostic } from "@/domain/diagnostics"
+import { firstToolChange, isSimulator } from "@/machine/contract"
 import { useFreshTelemetry, useMachineSnapshot } from "@/platform/machine"
 import {
   Empty,
@@ -29,6 +30,7 @@ import { MachineDiagnosis } from "@/features/device/machine-diagnosis"
 import { MachineConsole } from "./machine-console"
 import { CutFacts } from "./cut-facts"
 import { GCodeListing } from "./gcode-listing"
+import { RunEstimate, RunMonitor } from "./run-monitor"
 import { JobCamera } from "./job-camera"
 import { useJobActions, useRunChecklist, useRunJob } from "./job-hooks"
 import type { MachineAction } from "./job-hooks"
@@ -64,6 +66,8 @@ import { useProbingReason } from "@/features/prepare/add-operation/probing-picke
  */
 function JobPanel({
   camera,
+  neighbours,
+  eta,
   view,
   elsewhere,
   underMeasure,
@@ -71,6 +75,8 @@ function JobPanel({
   check,
   mode,
 }: {
+  eta: JobTimeline["eta"]
+  neighbours: readonly Diagnostic[]
   camera: ReturnType<typeof useCameraSurvey>
   view: JobView
   /** The other tab's job while it is under way: this panel only offers to stop it. */
@@ -94,7 +100,8 @@ function JobPanel({
     subject?.plate ?? null,
     subject?.compiled ?? null,
     check,
-    measuring
+    measuring,
+    neighbours
   )
   // The machine holds the program's first tool: Run may keep it rather than change to it.
   const held = useFreshTelemetry()?.tool ?? null
@@ -202,6 +209,12 @@ function JobPanel({
             : null
         }
       />
+      {!measuring && !elsewhere && view.kind === "idle" && (
+        <RunEstimate subject={subject} eta={eta} />
+      )}
+      {!measuring && view.kind !== "idle" && view.kind !== "ended" && (
+        <RunMonitor view={view} />
+      )}
       <ScrollArea className="min-h-0 flex-1">
         <div className="flex flex-col gap-3 p-3">
           {!measuring && review.failed && (
@@ -301,13 +314,20 @@ export function JobPage({
 }) {
   const { t } = useTranslation("job")
   const view = useJobView()
-  const selectedPlate = useSelectedPlate()
+  const selection = useSelectedPlate()
+  const plates = useWorkspace((state) => state.plates)
+  const tools = useWorkspace((state) => state.tools)
+  const prepared = useMemo(
+    () => selection && runPlate(selection, plates, tools),
+    [selection, plates, tools]
+  )
+  const selectedPlate = prepared?.plate ?? null
   const selectedCompiled = useCompiledPlate(selectedPlate)
   // The plate as it machines: what Run checks, sends and follows.
   const selected = useMemo(
     () =>
       selectedPlate && selectedCompiled
-        ? { plate: activePlate(selectedPlate), compiled: selectedCompiled }
+        ? { plate: selectedPlate, compiled: selectedCompiled }
         : null,
     [selectedPlate, selectedCompiled]
   )
@@ -341,7 +361,22 @@ export function JobPage({
   const [cameraSmall, setCameraSmall] = useStoredFlag(
     "openspindle:job-camera-small"
   )
-  const cameraLarge = measureRunning && cameraAvailable && !cameraSmall
+  const cutting =
+    !isMeasure && displayView.kind !== "idle" && displayView.kind !== "ended"
+  const [smallFor, setSmallFor] = useState<string | null>(null)
+  const swapCamera = measureRunning || cutting
+  const small = cutting ? smallFor === displayView.job.id : cameraSmall
+  const cameraLarge = swapCamera && cameraAvailable && !small
+  const simulator =
+    snapshot.connection.device && isSimulator(snapshot.connection.device)
+  const preview =
+    !isMeasure &&
+    !tab.measuring &&
+    (view.kind === "idle" || view.kind === "ended" || simulator)
+  function toggleCamera() {
+    if (cutting) setSmallFor(small ? null : displayView.job.id)
+    else setCameraSmall(!cameraSmall)
+  }
   const layout = useDefaultLayout({
     id: "openspindle-job",
     panelIds: [
@@ -377,6 +412,8 @@ export function JobPage({
       >
         <JobPanel
           camera={camera}
+          eta={timeline.eta}
+          neighbours={subject === selected ? (prepared?.neighbours ?? []) : []}
           view={displayView}
           elsewhere={tab.elsewhere}
           underMeasure={tab.measuring}
@@ -391,6 +428,19 @@ export function JobPage({
           className="relative flex h-full min-h-0 min-w-0 flex-col"
           aria-label={t("jobPage.jobPreview")}
         >
+          {preview && subject && (
+            <p role="status" className="bg-muted px-3 py-2 text-sm">
+              {t("monitor.simulation")}
+            </p>
+          )}
+          {!isMeasure && !simulator && view.kind === "running" && (
+            <p
+              role="status"
+              className="bg-primary px-3 py-2 text-sm text-primary-foreground"
+            >
+              {t("monitor.moving")}
+            </p>
+          )}
           {/* The same tree whichever is large: a swap changes places, it remounts neither. */}
           <div className="relative flex min-h-0 flex-1 flex-col">
             <div
@@ -411,22 +461,24 @@ export function JobPage({
               shown={subject}
               frames={timeline.live ? timeline.frames : undefined}
               swap={
-                measureRunning
+                swapCamera
                   ? {
                       large: cameraLarge,
-                      toggle: () => setCameraSmall(!cameraSmall),
+                      toggle: toggleCamera,
                     }
                   : null
               }
             />
           </div>
-          {measureRunning && !cameraAvailable && (
+          {swapCamera && !cameraAvailable && (
             <p className="px-3 py-2 text-sm text-muted-foreground">
               {t("camera.none")}
             </p>
           )}
           <JobTimelineBar
-            timeline={timeline}
+            timeline={
+              cutting && timeline.live ? { ...timeline, eta: null } : timeline
+            }
             details={
               <CutFacts
                 subject={subject}

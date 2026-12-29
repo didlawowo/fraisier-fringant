@@ -83,6 +83,7 @@ export type RunContext = {
   readonly designRules: DesignRuleCheck | null
   readonly snapshot: MachineSnapshot
   readonly check: ProgramCheck
+  readonly neighbours: readonly Diagnostic[]
   /**
    * The plate whose stock touches this plate's, as the Plates list names it: two plates on one
    * bed cannot overlap. Null when the plate is clear of the others.
@@ -217,10 +218,35 @@ export const deviceConnected: RunCheckRow = {
   },
 }
 
-/**
- * The plate chain's failure (no plate, or one without operations: Prepare reports nothing for an
- * empty plate, but there is nothing to run yet), else what the plate's program reports.
- */
+export const neighboursClear: RunCheckRow = {
+  id: "neighbours",
+  label: "check.neighbours",
+  show: ({ plate, neighbours }, t) => {
+    if (!plate) return pending(t("check.waitsForPlate"))
+    const collision = diagnosticsResult(neighbours, t)
+    if (collision.status !== "pass") return collision
+    // A project without dry-run confirmation metadata has no centre verdict.
+    const cut = plate.operations.find(
+      ({ source, suppressed }) =>
+        !suppressed &&
+        source.kind === "contour" &&
+        "centerConfirmed" in source &&
+        source.centerConfirmed === false
+    )
+    if (!cut) return collision
+    return {
+      status: "pass",
+      warning: true,
+      reason: t("check.centerUnconfirmed", { operation: shownText(cut.name) }),
+      fix: {
+        kind: "prepare",
+        label: t("fix.openOperation"),
+        search: { operation: cut.id },
+      },
+    }
+  },
+}
+
 export const platesClear: RunCheckRow = {
   id: "plates-clear",
   label: "check.platesClear",
@@ -346,6 +372,10 @@ export const probeClear: RunCheckRow = {
   },
 }
 
+/**
+ * The plate chain's failure (no plate, or one without operations: Prepare reports nothing for an
+ * empty plate, but there is nothing to run yet), else what the plate's program reports.
+ */
 export const plateCompiles: RunCheckRow = {
   id: "program",
   label: "check.program",
@@ -453,7 +483,7 @@ export const programTransfers: RunCheckRow = {
       case "checking":
         return pending(t("check.checkingProgram"))
       case "rejected":
-        return fail(check.error)
+        return fail(check.error, openPrepare(t))
       case "ready": {
         const { changeCount, parts } = check.program
         const notes = [
@@ -488,6 +518,7 @@ export const RUN_CHECKLIST: readonly RunCheckRow[] = [
   deviceConnected,
   plateCompiles,
   platesClear,
+  neighboursClear,
   probeClear,
   toolsAssigned,
   operationsCurrent,

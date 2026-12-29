@@ -15,10 +15,15 @@ import type { Operation } from "@/domain/operations/operation"
 import type { Tool } from "@/domain/tools/tool"
 import { useMachineSnapshot } from "@/platform/machine"
 import { shownText } from "@/i18n/renderer"
-import type { MachineAction } from "./job-hooks"
+import type { JobActions } from "./job-hooks"
 import { pauseKey } from "./job-view"
 import type { JobT, JobViewOf, ToolRequest } from "./job-view"
-import { MachineActionButton, StageCard } from "./stage-card"
+import {
+  MachineActionButton,
+  StageCard,
+  StopButton,
+  PauseButton,
+} from "./stage-card"
 
 /** Product details worth checking against the tool in hand. */
 function ToolDetails({ tool }: { tool: Tool }) {
@@ -71,13 +76,13 @@ function ToolChangeDialog({
   slot,
   note,
   operation,
-  confirm,
+  actions,
 }: {
   view: JobViewOf<"waiting-tool">
   slot: string | null
   note: string | null
   operation: Operation | null
-  confirm: MachineAction
+  actions: JobActions
 }) {
   const key = pauseKey(view.job, view.wait)
   const dismissed = useSelector(dismissedAtom) === key
@@ -90,25 +95,35 @@ function ToolChangeDialog({
         if (!open) dismissedAtom.set(() => key)
       }}
     >
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{t("toolChange.dialogTitle")}</AlertDialogTitle>
-        </AlertDialogHeader>
-        {tool && <ToolCard tool={tool} slotLabel={slot ?? undefined} />}
-        {note && (
-          <Alert>
-            <AlertDescription>{note}</AlertDescription>
-          </Alert>
-        )}
-        <AlertDialogDescription>
-          {operation
-            ? t("toolChange.resumesWith", { name: operation.name })
-            : t("toolChange.resumes")}
-        </AlertDialogDescription>
+      <AlertDialogContent className="max-h-[95vh] grid-rows-[auto_minmax(0,1fr)_auto]">
+        <div className="flex flex-wrap gap-2">
+          {actions.pause.reason ? (
+            <AlertDialogCancel>{t("controls.pause")}</AlertDialogCancel>
+          ) : (
+            <PauseButton action={actions.pause} />
+          )}
+          <StopButton action={actions.stop} />
+        </div>
+        <div className="flex min-h-0 flex-col gap-3 overflow-y-auto">
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("toolChange.dialogTitle")}</AlertDialogTitle>
+          </AlertDialogHeader>
+          {tool && <ToolCard tool={tool} slotLabel={slot ?? undefined} />}
+          {note && (
+            <Alert>
+              <AlertDescription>{note}</AlertDescription>
+            </Alert>
+          )}
+          <AlertDialogDescription>
+            {operation
+              ? t("toolChange.resumesWith", { name: operation.name })
+              : t("toolChange.resumes")}
+          </AlertDialogDescription>
+        </div>
         <AlertDialogFooter>
           <AlertDialogCancel>{t("toolChange.dismiss")}</AlertDialogCancel>
           <MachineActionButton
-            action={confirm}
+            action={actions.confirmToolChange}
             label={t("toolChange.confirm")}
             pendingLabel={t("toolChange.confirming")}
             variant="default"
@@ -127,12 +142,12 @@ function ToolChangeDialog({
 export function ToolChangePrompt({
   view,
   operation,
-  confirm,
+  actions,
 }: {
   view: JobViewOf<"waiting-tool">
   /** The operation the job goes on with after the change; null when unknown. */
   operation: Operation | null
-  confirm: MachineAction
+  actions: JobActions
 }) {
   const { t } = useTranslation("job")
   const { features } = useMachineSnapshot()
@@ -169,7 +184,7 @@ export function ToolChangePrompt({
           slot={slot}
           note={note}
           operation={operation}
-          confirm={confirm}
+          actions={actions}
         />
       )}
     </>
