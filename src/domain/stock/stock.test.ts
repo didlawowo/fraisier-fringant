@@ -45,6 +45,13 @@ describe("stock cut-outs", () => {
     )
   })
 
+  test("accepts a cut ending on the stock's edge despite floating-point error", () => {
+    const cutouts = [{ x: 53.395, y: 0, width: 23.732, depth: 10 }]
+    expect(
+      StockSchema.safeParse({ ...stock, width: 77.127, cutouts }).success
+    ).toBe(true)
+  })
+
   test("rejects the union of cuts covering the stock, including overlap", () => {
     const cutouts = [
       { x: 0, y: 0, width: 80, depth: 100 },

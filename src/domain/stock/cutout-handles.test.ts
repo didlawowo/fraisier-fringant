@@ -72,14 +72,11 @@ describe("dragCutoutHandle", () => {
     ).toEqual({ x: 10, y: 10, width: 10, depth: 20 })
   })
 
-  test("stops at contact even when the target is beyond a neighbour", () => {
-    const neighbour = { x: 30, y: 10, width: 10, depth: 20 }
+  test("may overlap another cutout, as an L-shaped opening does", () => {
+    const other = { x: 25, y: 10, width: 10, depth: 40 }
     expect(
-      dragCutoutHandle(stock([cut, neighbour]), 0, "right", {
-        x: 90,
-        y: 20,
-      })
-    ).toEqual({ x: 10, y: 10, width: 20, depth: 20 })
+      dragCutoutHandle(stock([cut, other]), 0, "right", { x: 32, y: 20 })
+    ).toEqual({ x: 10, y: 10, width: 22, depth: 20 })
   })
 
   test("returns the original cutout for a non-finite target", () => {
@@ -133,21 +130,6 @@ describe("moveCutout", () => {
       width: 20,
       depth: 20,
     })
-  })
-
-  test("stops at a neighbour and permits separation of an overlap", () => {
-    const neighbour = { x: 40, y: 10, width: 10, depth: 20 }
-    expect(moveCutout(stock([cut, neighbour]), 0, { dx: 50, dy: 0 })).toEqual({
-      x: 20,
-      y: 10,
-      width: 20,
-      depth: 20,
-    })
-    const overlapping = { x: 20, y: 10, width: 20, depth: 20 }
-    const other = { x: 30, y: 10, width: 10, depth: 20 }
-    expect(
-      moveCutout(stock([overlapping, other]), 0, { dx: -10, dy: 0 })
-    ).toEqual({ x: 10, y: 10, width: 20, depth: 20 })
   })
 
   test("returns the original cutout for a non-finite offset", () => {

@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { COORDINATE_LIMIT } from "@/domain/primitives"
+import { COORDINATE_LIMIT, toMicrometre } from "@/domain/primitives"
 import { stockFootprint } from "./footprint"
 
 /** Persisted library shapes shared by the UI and its runtime validators. */
@@ -42,7 +42,11 @@ export const StockSchema = z
     const cuts = stock.cutouts
     if (!cuts) return
     for (const [index, cut] of cuts.entries()) {
-      if (cut.x + cut.width > stock.width || cut.y + cut.depth > stock.depth) {
+      // To the micrometre, as the footprint is: adding a corner and a size leaves a rounding error.
+      if (
+        toMicrometre(cut.x + cut.width) > toMicrometre(stock.width) ||
+        toMicrometre(cut.y + cut.depth) > toMicrometre(stock.depth)
+      ) {
         context.addIssue({
           code: "custom",
           path: ["cutouts", index],

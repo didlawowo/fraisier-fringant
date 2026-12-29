@@ -19,13 +19,7 @@ type Edges = {
   back: number
 }
 
-type Interval = {
-  enter: number
-  exit: number
-}
-
 const MINIMUM_SIZE = 1
-const EPSILON = 1e-10
 
 /** The eight handles and their position in the stock coordinate system. */
 export function cutoutHandles(
@@ -92,15 +86,13 @@ function minimumSize(size: number): number {
   return MINIMUM_SIZE
 }
 
-function snapToStock(
-  value: number,
-  edge: "minimum" | "maximum",
-  limit: number
-): number {
-  if (edge === "minimum" && value < MINIMUM_SIZE) return 0
-  if (edge === "maximum" && value > limit - MINIMUM_SIZE) return limit
-  return value
-}
+/** A minimum side at a position, brought onto the stock's edge when it comes within reach. */
+const lowSide = (value: number, maximum: number) =>
+  clamp(value < MINIMUM_SIZE ? 0 : value, 0, maximum)
+
+/** The same for a maximum side, whose edge is the size of the stock. */
+const highSide = (value: number, minimum: number, limit: number) =>
+  clamp(value > limit - MINIMUM_SIZE ? limit : value, minimum, limit)
 
 function draggedEdges(
   stock: StockOutline,
@@ -108,89 +100,17 @@ function draggedEdges(
   handle: CutoutHandle,
   to: { x: number; y: number }
 ): Edges {
-  const start = edges(cut)
+  const next = edges(cut)
   const minWidth = minimumSize(cut.width)
   const minDepth = minimumSize(cut.depth)
-  let left = start.left
-  let right = start.right
-  let front = start.front
-  let back = start.back
-
-  switch (handle) {
-    case "left": {
-      const target = snapToStock(to.x, "minimum", stock.width)
-      left = clamp(target, 0, right - minWidth)
-      break
-    }
-    case "right": {
-      const target = snapToStock(to.x, "maximum", stock.width)
-      right = clamp(target, left + minWidth, stock.width)
-      break
-    }
-    case "front": {
-      const target = snapToStock(to.y, "minimum", stock.depth)
-      front = clamp(target, 0, back - minDepth)
-      break
-    }
-    case "back": {
-      const target = snapToStock(to.y, "maximum", stock.depth)
-      back = clamp(target, front + minDepth, stock.depth)
-      break
-    }
-    case "front-left": {
-      left = clamp(
-        snapToStock(to.x, "minimum", stock.width),
-        0,
-        right - minWidth
-      )
-      front = clamp(
-        snapToStock(to.y, "minimum", stock.depth),
-        0,
-        back - minDepth
-      )
-      break
-    }
-    case "front-right": {
-      right = clamp(
-        snapToStock(to.x, "maximum", stock.width),
-        left + minWidth,
-        stock.width
-      )
-      front = clamp(
-        snapToStock(to.y, "minimum", stock.depth),
-        0,
-        back - minDepth
-      )
-      break
-    }
-    case "back-left": {
-      left = clamp(
-        snapToStock(to.x, "minimum", stock.width),
-        0,
-        right - minWidth
-      )
-      back = clamp(
-        snapToStock(to.y, "maximum", stock.depth),
-        front + minDepth,
-        stock.depth
-      )
-      break
-    }
-    case "back-right": {
-      right = clamp(
-        snapToStock(to.x, "maximum", stock.width),
-        left + minWidth,
-        stock.width
-      )
-      back = clamp(
-        snapToStock(to.y, "maximum", stock.depth),
-        front + minDepth,
-        stock.depth
-      )
-      break
-    }
-  }
-  return { left, right, front, back }
+  const sides = handle.split("-")
+  if (sides.includes("left")) next.left = lowSide(to.x, next.right - minWidth)
+  if (sides.includes("right"))
+    next.right = highSide(to.x, next.left + minWidth, stock.width)
+  if (sides.includes("front")) next.front = lowSide(to.y, next.back - minDepth)
+  if (sides.includes("back"))
+    next.back = highSide(to.y, next.front + minDepth, stock.depth)
+  return next
 }
 
 function movedEdges(
@@ -219,100 +139,7 @@ function movedEdges(
   }
 }
 
-function overlaps(a: Edges, b: Edges): boolean {
-  return (
-    a.left < b.right && a.right > b.left && a.front < b.back && a.back > b.front
-  )
-}
-
-/** The part of the path where two intervals on one axis overlap. */
-function axisOverlap(
-  startMinimum: number,
-  startMaximum: number,
-  endMinimum: number,
-  endMaximum: number,
-  otherMinimum: number,
-  otherMaximum: number
-): Interval | null {
-  let enter = 0
-  let exit = 1
-  const minimumDelta = endMinimum - startMinimum
-  if (minimumDelta > 0) {
-    exit = Math.min(exit, (otherMaximum - startMinimum) / minimumDelta)
-  } else if (minimumDelta < 0) {
-    enter = Math.max(enter, (otherMaximum - startMinimum) / minimumDelta)
-  } else if (startMinimum >= otherMaximum) {
-    return null
-  }
-
-  const maximumDelta = endMaximum - startMaximum
-  if (maximumDelta > 0) {
-    enter = Math.max(enter, (otherMinimum - startMaximum) / maximumDelta)
-  } else if (maximumDelta < 0) {
-    exit = Math.min(exit, (otherMinimum - startMaximum) / maximumDelta)
-  } else if (startMaximum <= otherMinimum) {
-    return null
-  }
-  if (exit <= enter) return null
-  return { enter, exit }
-}
-
-function pathOverlap(start: Edges, end: Edges, other: Edges): Interval | null {
-  const x = axisOverlap(
-    start.left,
-    start.right,
-    end.left,
-    end.right,
-    other.left,
-    other.right
-  )
-  const y = axisOverlap(
-    start.front,
-    start.back,
-    end.front,
-    end.back,
-    other.front,
-    other.back
-  )
-  if (!x || !y) return null
-  const enter = Math.max(x.enter, y.enter)
-  const exit = Math.min(x.exit, y.exit)
-  if (exit - enter <= EPSILON) return null
-  return { enter, exit }
-}
-
-/** The first contact on the path, or the end when the path is clear. */
-function collisionTime(start: Edges, end: Edges, others: Edges[]): number {
-  let stop = 1
-  for (const other of others) {
-    if (overlaps(start, other)) {
-      if (overlaps(end, other)) return 0
-      continue
-    }
-    const interval = pathOverlap(start, end, other)
-    if (!interval) continue
-    stop = Math.min(stop, interval.enter)
-    if (stop <= 0) return 0
-  }
-  return stop
-}
-
-function alongPath(start: Edges, end: Edges, time: number): Edges {
-  return {
-    left: start.left + (end.left - start.left) * time,
-    right: start.right + (end.right - start.right) * time,
-    front: start.front + (end.front - start.front) * time,
-    back: start.back + (end.back - start.back) * time,
-  }
-}
-
-function othersAt(stock: StockOutline, index: number): Edges[] {
-  return (stock.cutouts ?? [])
-    .filter((_, candidate) => candidate !== index)
-    .map(edges)
-}
-
-/** The cutout after bringing one handle to the requested point. */
+/** The cutout after bringing one handle to the requested point. Cutouts may overlap. */
 export function dragCutoutHandle(
   stock: StockOutline,
   index: number,
@@ -321,13 +148,10 @@ export function dragCutoutHandle(
 ): StockCutout {
   const cut = cutAt(stock, index)
   if (!Number.isFinite(to.x) || !Number.isFinite(to.y)) return cut
-  const start = edges(cut)
-  const end = draggedEdges(stock, cut, handle, to)
-  const stop = collisionTime(start, end, othersAt(stock, index))
-  return roundedCutout(alongPath(start, end, stop))
+  return roundedCutout(draggedEdges(stock, cut, handle, to))
 }
 
-/** The cutout after translating it by the requested offset. */
+/** The cutout after translating it by the requested offset. Cutouts may overlap. */
 export function moveCutout(
   stock: StockOutline,
   index: number,
@@ -335,10 +159,7 @@ export function moveCutout(
 ): StockCutout {
   const cut = cutAt(stock, index)
   if (!Number.isFinite(by.dx) || !Number.isFinite(by.dy)) return cut
-  const start = edges(cut)
-  const end = movedEdges(stock, cut, by)
-  const stop = collisionTime(start, end, othersAt(stock, index))
-  const moved = roundedCutout(alongPath(start, end, stop))
+  const moved = roundedCutout(movedEdges(stock, cut, by))
   return {
     ...moved,
     width: toMicrometre(cut.width),
