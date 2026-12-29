@@ -125,6 +125,8 @@ function JobPanel({
       } else start()
     },
   }
+  // Without a program of a measure, there is nothing to check yet: the plates are not at fault.
+  const prepared = !measuring || subject !== null
   const run = measuring ? measureRun() : plateRun
   /** The Measure tab's one launch, or the reason it cannot launch yet. */
   function measureRun(): MachineAction | null {
@@ -209,20 +211,22 @@ function JobPanel({
           )}
           {!measuring && !measure && review.panel}
           {measuring && <MeasurePanel emptyReason={probingReason} />}
-          <JobSummary view={view} subject={subject} />
+          {prepared && <JobSummary view={view} subject={subject} />}
           <MachineDiagnosis />
-          <RunStageList
-            view={view}
-            subject={subject}
-            tools={
-              view.kind !== "idle" && view.session
-                ? view.session.tools
-                : library
-            }
-            actions={actions}
-            checklist={checklist}
-            parts={Math.max(1, preparedProgram(check)?.parts.length ?? 1)}
-          />
+          {prepared && (
+            <RunStageList
+              view={view}
+              subject={subject}
+              tools={
+                view.kind !== "idle" && view.session
+                  ? view.session.tools
+                  : library
+              }
+              actions={actions}
+              checklist={checklist}
+              parts={Math.max(1, preparedProgram(check)?.parts.length ?? 1)}
+            />
+          )}
         </div>
       </ScrollArea>
     </aside>
