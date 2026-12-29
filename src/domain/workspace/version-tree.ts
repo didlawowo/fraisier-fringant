@@ -93,6 +93,7 @@ export const PLATE_CHANGES = [
   "material",
   "cutouts",
   "position",
+  "origin",
   "fixtures",
   "operations",
   "surveys",
@@ -133,8 +134,8 @@ function changesOf(kept: Plate, shown: Plate): PlateChange[] {
     cutouts: same(cutoutsOf(was), cutoutsOf(is)),
     position:
       same(was.stockAnchor, is.stockAnchor) &&
-      same(was.workOrigin, is.workOrigin) &&
       (was.stockTurn ?? 0) === (is.stockTurn ?? 0),
+    origin: same(was.workOrigin, is.workOrigin),
     fixtures: same(was.fixtures, is.fixtures),
     operations:
       same(kept.operations, shown.operations) &&

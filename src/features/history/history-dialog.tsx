@@ -131,7 +131,7 @@ function Branch({
               {version.id === currentId && (
                 <Badge variant="outline">{t("current")}</Badge>
               )}
-              <span className="ml-auto font-numeric text-muted-foreground">
+              <span className="ml-auto text-muted-foreground">
                 {date(version)}
               </span>
             </Button>
