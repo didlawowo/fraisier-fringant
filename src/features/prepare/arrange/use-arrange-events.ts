@@ -25,6 +25,7 @@ import {
   currentPicking,
   dragAtom,
   isArrangeSelection,
+  selectCutout as selectCutoutState,
   selectSetupItem,
   setMoving,
   setPicking,
@@ -128,6 +129,30 @@ export function useArrangeEvents(handlers: {
   const selection = usePrepareSelection()
   return {
     select,
+    selectCutout: (next) => {
+      if (next) {
+        clearSectionSelection()
+        selection.showPlateSetup(next.plateId, "stock")
+      }
+      selectCutoutState(next)
+    },
+    changeCutout: (plateId, index, cut) => {
+      const plate = workspace.state.plates.find(({ id }) => id === plateId)
+      const stock = plate?.setup.stock
+      const cuts = stock?.cutouts
+      if (!stock || !cuts?.[index]) return false
+      const cutouts = cuts.map((item, i) => (i === index ? cut : item))
+      const result = workspace.dispatch({
+        type: "plate.setup",
+        plateId,
+        patch: {
+          stock: { ...stock, cutouts },
+          stockSource: "assigned",
+        },
+      })
+      if (!result.ok) toast.error(result.error)
+      return result.ok
+    },
     move: (plateId, item, delta) => {
       const result = workspace.dispatch({
         type: "plate.moveItem",

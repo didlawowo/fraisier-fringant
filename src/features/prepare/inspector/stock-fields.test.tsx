@@ -23,7 +23,7 @@ test("the inspector assigns the edited shape to the plate", async () => {
   fireEvent.click(screen.getByText("Add cut-out"))
   await waitFor(() =>
     expect(change).toHaveBeenCalledWith({
-      stock: { ...stock, cutouts: [{ x: 0, y: 0, width: 40, depth: 25 }] },
+      stock: { ...stock, cutouts: [{ x: 20, y: 12.5, width: 40, depth: 25 }] },
       stockSource: "assigned",
     })
   )

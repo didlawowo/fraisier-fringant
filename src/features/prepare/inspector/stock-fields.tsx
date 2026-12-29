@@ -26,6 +26,7 @@ import { openDialog } from "@/features/shell/dialogs"
 import { shownText } from "@/i18n/renderer"
 import { StockSwatch } from "../stock/stock-swatch"
 import { CutoutFields } from "../stock/cutout-fields"
+import { selectCutout, useCutoutSelection } from "../arrange/arrange-state"
 
 /** The stock's size, each at most the machine's work area along its axis. */
 const DIMENSIONS = [
@@ -127,6 +128,8 @@ export function StockFields({
 }) {
   const { t } = useTranslation("prepare")
   const stock = setup.stock
+  const cutout = useCutoutSelection()
+  const selectedIndex = cutout?.plateId === plateId ? cutout.index : null
   const { workArea } = kitForSetup(setup)
   return (
     <FieldSet aria-label={t("inspector.tabStock")}>
@@ -217,6 +220,10 @@ export function StockFields({
             key={stock.id}
             stock={stock}
             disabled={disabled}
+            selectedIndex={selectedIndex}
+            onSelect={(index) =>
+              selectCutout(index === null ? null : { plateId, index })
+            }
             onChange={(next) =>
               onChange({ stock: next, stockSource: "assigned" })
             }

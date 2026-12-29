@@ -418,6 +418,7 @@ export function PrepareViewer() {
         .map((held) => held.id),
       hiddenFixtures,
       picking: picked(),
+      cutout: arrange.cutout,
       // Clicks select paths unless they move a setup item.
       paths:
         plate && !moving && selectableParts.length
