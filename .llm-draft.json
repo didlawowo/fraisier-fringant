@@ -8,6 +8,12 @@
   ],
   "corrections": 2,
   "chemins_exclus": [
+    "CHANGELOG.md",
+    "SECURITY.md",
+    "electron*",
+    "eslint*",
+    "integrations/",
+    "vite*",
     "src/machine/",
     "src/domain/cutting/",
     "src/domain/compile/",
@@ -34,7 +40,6 @@
     "src/platform/",
     "packages/",
     "tools/",
-    "electron/",
     "scripts/"
   ],
   "publish_checks": [
