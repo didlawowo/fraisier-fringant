@@ -4,6 +4,14 @@ Every notable change to OpenSpindle, newest first. The project follows
 [semantic versioning](https://semver.org/) and
 [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [0.25.0] — 2026-12-29
+
+### Features
+
+- *(probing)* Un contrôle rapide touche un coin par pièce et dit lesquelles ont bougé (#139)
+- *(job)* Le temps restant et l'heure de fin se calculent (#140)
+- *(measure)* La mesure montre les hauteurs du dessus et si la plaque est bancale (#158)
+
 ## [0.24.0] — 2026-12-29
 
 ### Features
