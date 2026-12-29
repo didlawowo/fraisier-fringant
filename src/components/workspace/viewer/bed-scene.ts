@@ -1,3 +1,4 @@
+import { ContourView } from "./contour-view"
 import * as THREE from "three"
 import { OrbitControls } from "three/addons/controls/OrbitControls.js"
 import { bloom } from "three/addons/tsl/display/BloomNode.js"
@@ -225,6 +226,7 @@ export class BedScene {
     /** A right click, or a Control-click (the Mac's secondary click). */
     secondary: boolean
   } | null = null
+  private readonly contour: ContourView
   private readonly arranger: SetupArranger | null
   /** The anchor hover raycast runs at most once per frame, from the latest pointer position. */
   private hoverAnchorFrame = 0
@@ -334,6 +336,7 @@ export class BedScene {
     }
     this.stage.resize()
     const canvas = renderer.domElement
+    this.contour = new ContourView(this.stage.scene, this.stage.invalidate)
     this.arranger = events.arrange
       ? new SetupArranger(
           {
@@ -487,6 +490,10 @@ export class BedScene {
 
   /** The selected setup item, move mode and its options. */
   arrange(view: ArrangeView) {
+    this.contour.set(
+      view.contour ?? null,
+      view.contour ? (this.offsetOf(view.contour.plate.id) ?? 0) : 0
+    )
     this.arranger?.set(view)
   }
 
@@ -620,6 +627,7 @@ export class BedScene {
 
   dispose() {
     cancelAnimationFrame(this.hoverAnchorFrame)
+    this.contour.set(null, 0)
     this.arranger?.dispose()
     const canvas = this.stage.canvas
     canvas.removeEventListener("pointerdown", this.pointerDown, {
@@ -854,6 +862,8 @@ export class BedScene {
   }
 
   private readonly pointerMove = (event: PointerEvent) => {
+    if (this.contour.dragging) this.aim(event)
+    if (this.contour.move(event, this.raycaster.ray)) return
     if (this.arranger?.pointerMove(event)) return
     // Hovering looks for an anchor under the pointer once per frame, as the arranger does.
     this.hoverAnchorEvent = event
@@ -869,6 +879,8 @@ export class BedScene {
   }
 
   private readonly pointerDown = (event: PointerEvent) => {
+    if (this.contour.active) this.aim(event)
+    if (this.contour.down(event, this.raycaster.ray)) return
     this.pointerStart = {
       x: event.clientX,
       y: event.clientY,
@@ -881,6 +893,7 @@ export class BedScene {
   private readonly pointerUp = (event: PointerEvent) => {
     const start = this.pointerStart
     this.pointerStart = null
+    if (this.contour.end(event)) return
     if (this.arranger?.pointerUp(event)) return
     // A press that travelled orbited or panned the view; it was not a click.
     if (
@@ -903,6 +916,7 @@ export class BedScene {
 
   private readonly pointerCancel = () => {
     this.pointerStart = null
+    this.contour.end()
     this.arranger?.cancel()
   }
 

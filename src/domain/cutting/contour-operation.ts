@@ -1,3 +1,4 @@
+import { nesting } from "./contour-setup"
 import { error, operationSubject, warning } from "../diagnostics"
 import type { Diagnostic } from "../diagnostics"
 import { PLAIN_NC } from "../compile/nc-unit"
@@ -164,6 +165,7 @@ export const contourKind: OperationKind<"contour"> = {
       return fail(report("contour-plan", PLAN_MESSAGES[planned.error]))
     const holder = holderGeometry(tool, diameter)
     const actual = contourObstacles(plate, kit, frame)
+    const orderErrors: Diagnostic[] = []
     const problems = checkContour({
       ...actual,
       plan: planned.value,
@@ -185,7 +187,7 @@ export const contourKind: OperationKind<"contour"> = {
           })
         ),
       },
-      otherCuts: plate.operations.flatMap((other) => {
+      otherCuts: plate.operations.flatMap((other, index) => {
         if (
           other.id === operation.id ||
           other.suppressed ||
@@ -193,6 +195,28 @@ export const contourKind: OperationKind<"contour"> = {
         )
           return []
         const otherTool = boundTool(other, other.source.tool, plate, tools)
+        if (otherTool?.diameter) {
+          const order = nesting(
+            source,
+            other.source,
+            diameter,
+            otherTool.diameter,
+            plate.operations.findIndex((op) => op.id === operation.id) < index
+          )
+          if (order === "allowed") return []
+          if (order === "reversed") {
+            orderErrors.push({
+              ...report(
+                "contour-order",
+                "Cut the inner contour before the outer contour."
+              ),
+              places: [
+                { kind: "point", at: frame.pointOnBed(planned.value.start) },
+              ],
+            })
+            return []
+          }
+        }
         const extra =
           other.source.keep === "inside"
             ? (otherTool?.diameter ?? COORDINATE_LIMIT)
@@ -215,6 +239,7 @@ export const contourKind: OperationKind<"contour"> = {
         places: [{ kind: "point", at: frame.pointOnBed(problem.at) }],
       }),
     }))
+    diagnostics.unshift(...orderErrors)
     if (!holder.known)
       diagnostics.push(
         warning(

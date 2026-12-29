@@ -203,7 +203,11 @@ export function OperationInspector({
   const kindLabel = useOperationKindLabel(operation)
   return (
     <Tabs
-      value={panel === "tools" ? "tools" : "operation"}
+      value={
+        panel === "tools" && operation.source.kind !== "contour"
+          ? "tools"
+          : "operation"
+      }
       onValueChange={(value) =>
         onPanel(value === "tools" ? "tools" : undefined)
       }
@@ -215,12 +219,14 @@ export function OperationInspector({
         aria-label={t("op.settingsAria")}
       >
         <TabsTrigger value="operation">{kindLabel}</TabsTrigger>
-        <TabsTrigger value="tools">
-          {t("inspector.tabTools")}
-          <Badge variant="secondary" className="font-numeric">
-            {operation.tools.length}
-          </Badge>
-        </TabsTrigger>
+        {operation.source.kind !== "contour" && (
+          <TabsTrigger value="tools">
+            {t("inspector.tabTools")}
+            <Badge variant="secondary" className="font-numeric">
+              {operation.tools.length}
+            </Badge>
+          </TabsTrigger>
+        )}
       </TabsList>
       <TabsContent
         value="operation"
