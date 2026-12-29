@@ -4,6 +4,13 @@ Every notable change to OpenSpindle, newest first. The project follows
 [semantic versioning](https://semver.org/) and
 [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [0.26.0] — 2026-12-29
+
+### Features
+
+- *(history)* Voir les étapes du travail, y revenir et en tirer une variante (#165)
+- *(shell)* La machine et son état sont à droite, le G-code et la console s'ouvrent à la demande (#166)
+
 ## [0.25.0] — 2026-12-29
 
 ### Features
