@@ -132,12 +132,20 @@ export function photoCommands(
     const [x, y] = plate.setup.stockAnchor
     const plateId = plate.id
     return [
-      {
-        type: "plate.moveItem",
-        plateId,
-        item: { kind: "stock" },
-        delta: [toMicrometre(place[0] - x), toMicrometre(place[1] - y), 0],
-      },
+      ...(plate.setup.stockLocked
+        ? []
+        : [
+            {
+              type: "plate.moveItem" as const,
+              plateId,
+              item: { kind: "stock" as const },
+              delta: [
+                toMicrometre(place[0] - x),
+                toMicrometre(place[1] - y),
+                0,
+              ] as [number, number, number],
+            },
+          ]),
       ...clampsOf(index)
         .filter((clamp) => !has(plate, clamp))
         .map((fixture) => ({ type: "fixture.add", plateId, fixture }) as const),

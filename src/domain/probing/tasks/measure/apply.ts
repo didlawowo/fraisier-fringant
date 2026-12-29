@@ -75,6 +75,7 @@ export function applyMeasure(
             type: "plate.moveItem",
             item: { kind: "stock" },
             delta: delta as [number, number, number],
+            measured: true,
           },
         ]
       : []

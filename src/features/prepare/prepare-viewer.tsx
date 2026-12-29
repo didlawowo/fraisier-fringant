@@ -341,6 +341,7 @@ function usePickTargets(
 export function PrepareViewer() {
   const [surveyOpen, setSurveyOpen] = useState(false)
   const plates = useWorkspaceViewerPlates()
+  const workspacePlates = useWorkspace((state) => state.plates)
   const plate = useSelectedPlate()
   const selection = usePrepareSelection()
   const camera = useViewerCamera()
@@ -412,6 +413,10 @@ export function PrepareViewer() {
       moving,
       axes: arrange.axes,
       snap: arrange.snap,
+      lockedStocks: workspacePlates
+        .filter((held) => held.setup.stockLocked)
+        .map((held) => held.id),
+      hiddenFixtures,
       picking: picked(),
       // Clicks select paths unless they move a setup item.
       paths:
@@ -427,6 +432,8 @@ export function PrepareViewer() {
     pickableParts,
     selectableParts,
     plate,
+    workspacePlates,
+    hiddenFixtures,
   ])
   useArrangeShortcuts(target)
   return (

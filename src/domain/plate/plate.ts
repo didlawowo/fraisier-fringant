@@ -63,6 +63,8 @@ export type StockSource = z.infer<typeof StockSourceSchema>
 export const PlateSetupSchema = z
   .object({
     stock: StockSchema.nullable(),
+    /** Whether manual moves leave the stock where it is; measurements may still place it. */
+    stockLocked: z.boolean().optional(),
     stockSource: StockSourceSchema,
     stockAnchor: Point3Schema,
     /**

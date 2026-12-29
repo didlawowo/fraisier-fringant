@@ -45,7 +45,7 @@ function panelOf(item: SetupItemRef): PrepareSearch["panel"] {
   }
 }
 
-/** What a fixture's lock control needs of the item it locks or unlocks. */
+/** What a stock or fixture's lock control needs of the item it locks or unlocks. */
 type LockTarget = { plate: Plate; item: Pick<SetupItem, "ref" | "locked"> }
 
 /** What a lock control says: the same wording wherever a fixture can be locked or unlocked. */
@@ -57,13 +57,24 @@ export function lockToggleCopy(t: TFunction<"prepare">, locked: boolean) {
 }
 
 /**
- * Locks or unlocks a fixture; locking ends move mode when the fixture was the one selected and
+ * Locks or unlocks a fixture or the stock; locking ends move mode when the item was selected and
  * moving.
  */
 export function toggleLock(workspace: WorkspaceStore, target: LockTarget) {
   const { plate, item } = target
-  if (item.ref.kind !== "fixture" || item.locked === null) return
+  if (item.locked === null) return
   const locked = !item.locked
+  if (item.ref.kind === "stock") {
+    const result = workspace.dispatch({
+      type: "stock.lock",
+      plateId: plate.id,
+      locked,
+    })
+    if (!result.ok) toast.error(result.error)
+    else if (locked && isArrangeSelection(plate.id, item.ref)) setMoving(false)
+    return
+  }
+  if (item.ref.kind !== "fixture") return
   const result = workspace.dispatch({
     type: "fixture.lock",
     plateId: plate.id,

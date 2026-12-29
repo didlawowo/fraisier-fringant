@@ -257,8 +257,8 @@ export const enPrepare = {
       "Drag the selected fixture, stock or design, or click one of its points and then another.",
     lockLabel: "{{label}} (L)",
     selectToMove: "Select a fixture, the stock or the design to move it.",
-    selectToLock: "Select a fixture to lock it.",
-    onlyFixturesLock: "Only fixtures lock.",
+    selectToLock: "Select the stock or a fixture to lock it.",
+    onlyFixturesLock: "Only the stock and fixtures lock.",
     noAnchors:
       "The plate has no anchors to start from: read the device's anchors.",
     traceEdges: "The trace follows as many edges as it can.",
@@ -271,6 +271,7 @@ export const enPrepare = {
       snapToPoints: "Snap to points",
     },
     hint: {
+      dragStock: "Drag it, or use the Move tool (M).",
       moveTool: "Move it with the move tool (M).",
       drag: "{{moved}} mm",
       dragSnapped: "{{moved}} mm, on {{snappedTo}}",
