@@ -86,7 +86,10 @@ export const frMeasure: UiResources["measure"] = {
     point: "X {{x}}, Y {{y}} : {{height}} mm",
     insufficient:
       "Points trop peu nombreux ou trop alignés pour juger le dessus : il faut au moins quatre hauteurs, avec une pente et une planéité connues.",
-    flat: "Le dessus est à plat : ses hauteurs varient de {{range}} mm ou moins.",
+    unevenTitle: "Les hauteurs diffèrent",
+    uneven:
+      "Le dessus varie de {{range}} mm entre les points touchés. Il y a peut-être un copeau sous la plaque.",
+    flat: "Le dessus est à plat : ses hauteurs varient de {{range}} mm.",
     tiltedTitle: "La plaque semble bancale",
     tilted:
       "Côté le plus haut : {{side}}, avec {{range}} mm d'un bout à l'autre des points touchés.",

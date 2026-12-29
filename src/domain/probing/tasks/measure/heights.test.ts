@@ -5,6 +5,7 @@ import {
   DEFAULT_HEIGHT_MAGNIFICATION,
   classifyHeights,
   projectHeights,
+  projectOutline,
 } from "./heights"
 import type { HeightTouch } from "./heights"
 
@@ -117,6 +118,27 @@ describe("classifyHeights", () => {
 })
 
 describe("projectHeights", () => {
+  test("a tilted top's outline goes through the touches on its corners", () => {
+    const touches = plane(0.002, 0.001)
+    const size = { value: 100, measured: true }
+    const report = {
+      ...reportOfTouches(touches),
+      estimate: {
+        centre: [50, 50],
+        corner: [0, 0],
+        turn: 0,
+        width: size,
+        depth: size,
+      },
+    } as unknown as PieceReport
+    const [frontLeft, frontRight, backLeft, backRight] = projectHeights(touches)
+    projectOutline(report).top?.forEach(([x, y], index) => {
+      const { point } = [frontLeft, frontRight, backRight, backLeft][index]
+      expect(x).toBeCloseTo(point[0])
+      expect(y).toBeCloseTo(point[1])
+    })
+  })
+
   test("magnifies only the relief and keeps every touch and its height", () => {
     const touches = [touch(0, 0, 10), touch(100, 50, 10.2)]
     const one = projectHeights(touches, 1)

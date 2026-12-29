@@ -83,7 +83,10 @@ export const enMeasure = {
     point: "X {{x}}, Y {{y}}: {{height}} mm",
     insufficient:
       "Not enough spread points to judge the top: at least four heights, with a known slope and flatness, are needed.",
-    flat: "The top is flat: its heights vary by {{range}} mm or less.",
+    unevenTitle: "The heights differ",
+    uneven:
+      "The top varies by {{range}} mm between the points touched. Maybe a chip under the plate.",
+    flat: "The top is flat: its heights vary by {{range}} mm.",
     tiltedTitle: "The plate seems crooked",
     tilted:
       "Highest at the {{side}}, with {{range}} mm from one end of the touched points to the other.",

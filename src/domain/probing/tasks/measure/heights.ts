@@ -3,6 +3,8 @@
  * This module is pure: it only reads a report and never changes the workspace.
  */
 import type { Vec2 } from "../../../geometry/frame"
+import { rectCorners } from "../../../geometry/rect"
+import type { Estimate } from "./estimate"
 import type { PieceReport, Slope } from "./report"
 import type { Piece } from "./walls"
 
@@ -97,6 +99,20 @@ export type ProjectedHeight = {
   readonly relative: number
 }
 
+/** Seen from the front and above; Y goes towards the back, while the drawing's Y goes down. */
+const oblique = ([x, y]: Vec2, raised = 0): Vec2 => [
+  x - y * 0.35,
+  -y * 0.5 - raised,
+]
+
+const magnified = (magnification: number) =>
+  Number.isFinite(magnification)
+    ? Math.min(
+        MAX_HEIGHT_MAGNIFICATION,
+        Math.max(MIN_HEIGHT_MAGNIFICATION, magnification)
+      )
+    : DEFAULT_HEIGHT_MAGNIFICATION
+
 /**
  * Project touches obliquely, with Z vertical and magnified about the lowest touch.
  * X and Y stay in millimetres; only the relief is magnified.
@@ -105,24 +121,59 @@ export function projectHeights(
   touches: readonly HeightTouch[],
   magnification: number = DEFAULT_HEIGHT_MAGNIFICATION
 ): ProjectedHeight[] {
-  const factor = Number.isFinite(magnification)
-    ? Math.min(
-        MAX_HEIGHT_MAGNIFICATION,
-        Math.max(MIN_HEIGHT_MAGNIFICATION, magnification)
-      )
-    : DEFAULT_HEIGHT_MAGNIFICATION
+  const factor = magnified(magnification)
   const lowest = touches.length ? Math.min(...touches.map(({ z }) => z)) : 0
   return touches.map((touch) => {
-    const [x, y] = touch.at
-    // Y goes towards the back; the drawing's Y goes down.
-    const base: Vec2 = [x - y * 0.35, -y * 0.5]
     const relative = touch.z - lowest
     return {
       touch,
-      point: [base[0], base[1] - relative * factor],
-      base,
+      point: oblique(touch.at, relative * factor),
+      base: oblique(touch.at),
       height: touch.z,
       relative,
     }
   })
+}
+
+export type ProjectedOutline = {
+  /** The piece's corners at the height of the lowest touch, in order around it. */
+  readonly base: readonly Vec2[]
+  /** The same corners on the plane through the touches; null when no slope is known. */
+  readonly top: readonly Vec2[] | null
+}
+
+/** The measured piece's outline, level and as its top leans, drawn as `projectHeights` draws. */
+export function projectOutline(
+  { top, slope, estimate }: HeightReport & { readonly estimate: Estimate },
+  magnification: number = DEFAULT_HEIGHT_MAGNIFICATION
+): ProjectedOutline {
+  const { centre, corner, width, depth, turn } = estimate
+  const angle = ((turn ?? 0) * Math.PI) / 180
+  const corners = rectCorners({
+    min: corner,
+    max: [corner[0] + width.value, corner[1] + depth.value],
+  }).map(([x, y]): Vec2 => {
+    const [dx, dy] = [x - centre[0], y - centre[1]]
+    return [
+      centre[0] + dx * Math.cos(angle) - dy * Math.sin(angle),
+      centre[1] + dx * Math.sin(angle) + dy * Math.cos(angle),
+    ]
+  })
+  const base = corners.map((point) => oblique(point))
+  if (!top || !slope) return { base, top: null }
+  const factor = magnified(magnification)
+  const count = top.touches.length
+  // The plane that fits the touches best goes through their middle, at their mean height.
+  const middleX = top.touches.reduce((sum, { at }) => sum + at[0], 0) / count
+  const middleY = top.touches.reduce((sum, { at }) => sum + at[1], 0) / count
+  return {
+    base,
+    top: corners.map((point) => {
+      const z =
+        top.mean +
+        slope.x * (point[0] - middleX) +
+        slope.y * (point[1] - middleY)
+      return oblique(point, (z - top.lowest) * factor)
+    }),
+  }
 }

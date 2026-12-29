@@ -8,13 +8,18 @@ import {
   DEFAULT_HEIGHT_MAGNIFICATION,
   MAX_HEIGHT_MAGNIFICATION,
   MIN_HEIGHT_MAGNIFICATION,
+  FLAT_RANGE,
   classifyHeights,
   projectHeights,
+  projectOutline,
 } from "@/domain/probing/tasks/measure/heights"
 import type {
   HeightAnalysis,
   ProjectedHeight,
+  ProjectedOutline,
 } from "@/domain/probing/tasks/measure/heights"
+import { boundsOf } from "@/domain/geometry/rect"
+import type { Vec2 } from "@/domain/geometry/frame"
 import type { PieceReport } from "@/domain/probing/tasks/measure/report"
 import { mm } from "./measure-facts"
 import type { MeasureT } from "./measure-facts"
@@ -26,95 +31,85 @@ function extremeOf(height: number, highest: number, lowest: number): string {
   return ""
 }
 
-/** The raised touches, their heights, and non-colour markers for the extremes. */
+const drawn = (points: readonly Vec2[]) =>
+  points.map(([x, y]) => `${x},${y}`).join(" ")
+
+/** The piece level and as its top leans, the raised touches and their heights. */
 function HeightDrawing({
   points,
+  outline,
   t,
 }: {
   points: readonly ProjectedHeight[]
+  outline: ProjectedOutline
   t: MeasureT
 }) {
-  if (!points.length) return null
+  const bounds = boundsOf([
+    ...points.flatMap(({ point, base }) => [point, base]),
+    ...outline.base,
+    ...(outline.top ?? []),
+  ])
+  if (!points.length || !bounds) return null
   const heights = points.map(({ height }) => height)
   const highest = Math.max(...heights)
   const lowest = Math.min(...heights)
-  const all = points.flatMap(({ point, base }) => [point, base])
-  const xs = all.map(([x]) => x)
-  const ys = all.map(([, y]) => y)
-  const padding = 10
-  const minX = Math.min(...xs) - padding
-  const minY = Math.min(...ys) - padding
-  const width = Math.max(...xs) - Math.min(...xs) + 2 * padding
-  const height = Math.max(...ys) - Math.min(...ys) + 2 * padding
-  const centreX =
-    points.reduce((sum, point) => sum + point.point[0], 0) / points.length
-  const centreY =
-    points.reduce((sum, point) => sum + point.point[1], 0) / points.length
-  const surface = [...points].sort(
-    (a, b) =>
-      Math.atan2(a.point[1] - centreY, a.point[0] - centreX) -
-      Math.atan2(b.point[1] - centreY, b.point[0] - centreX)
-  )
+  const spanX = bounds.max[0] - bounds.min[0]
+  const spanY = bounds.max[1] - bounds.min[1]
+  // The drawing fills the panel's width: marks and text keep their size there on any piece.
+  const unit = Math.max(spanX, spanY) / 100
+  const padding = 12 * unit
   return (
     <svg
       role="img"
       aria-label={t("after.reliefView")}
-      viewBox={`${minX} ${minY} ${width} ${height}`}
+      viewBox={`${bounds.min[0] - padding} ${bounds.min[1] - padding} ${spanX + 2 * padding} ${spanY + 2 * padding}`}
       className="max-h-80 w-full rounded-md border"
     >
       <polygon
-        points={surface.map(({ point: [x, y] }) => `${x},${y}`).join(" ")}
-        className="fill-primary/10 stroke-primary"
+        points={drawn(outline.base)}
+        strokeWidth={0.4 * unit}
+        strokeDasharray={`${2 * unit}`}
+        className="fill-muted stroke-muted-foreground"
       />
-      {points.map((point, index) => {
-        const [x, y] = point.point
-        const [baseX, baseY] = point.base
-        const extreme = extremeOf(point.height, highest, lowest)
+      {outline.top && (
+        <polygon
+          points={drawn(outline.top)}
+          strokeWidth={0.6 * unit}
+          className="fill-primary/10 stroke-primary"
+        />
+      )}
+      {points.map(({ point, base, height, touch }, index) => {
+        const extreme = extremeOf(height, highest, lowest)
         return (
-          <g key={`${point.touch.at[0]} ${point.touch.at[1]} ${index}`}>
+          <g key={`${touch.at[0]} ${touch.at[1]} ${index}`}>
             <line
-              x1={baseX}
-              y1={baseY}
-              x2={x}
-              y2={y}
-              className="stroke-muted-foreground/60"
+              x1={base[0]}
+              y1={base[1]}
+              x2={point[0]}
+              y2={point[1]}
+              strokeWidth={0.4 * unit}
+              className="stroke-muted-foreground"
             />
             <circle
-              cx={baseX}
-              cy={baseY}
-              r={1.5}
-              className="fill-muted-foreground"
-            />
-            <circle
-              cx={x}
-              cy={y}
-              r={2.5}
-              className="fill-primary stroke-background"
-              data-extreme={extreme || undefined}
+              cx={point[0]}
+              cy={point[1]}
+              r={1.2 * unit}
+              className="fill-primary"
             />
             <text
-              x={x + 3}
-              y={y - 2}
-              fontSize={3}
+              x={point[0]}
+              y={point[1] - 2.5 * unit}
+              fontSize={4.5 * unit}
+              textAnchor="middle"
               className="fill-foreground font-numeric"
             >
-              {mm(point.height)}
+              {`${extreme} ${mm(height)}`.trim()}
             </text>
-            {extreme && (
-              <text
-                x={x - 4}
-                y={y + 4}
-                fontSize={4}
-                className="fill-foreground font-numeric"
-              >
-                {extreme}
-              </text>
-            )}
             <title>
               {t("after.point", {
-                x: point.touch.at[0].toFixed(0),
-                y: point.touch.at[1].toFixed(0),
-                height: mm(point.height),
+                x: touch.at[0].toFixed(0),
+                y: touch.at[1].toFixed(0),
+                height: mm(height),
               })}
             </title>
           </g>
@@ -157,6 +152,17 @@ function HeightMessage({
       </Alert>
     )
   }
+  if (analysis.status === "insufficient" && analysis.range > FLAT_RANGE)
+    return (
+      <Alert variant="warning">
+        <CircleAlert />
+        <AlertTitle>{t("after.unevenTitle")}</AlertTitle>
+        <AlertDescription>
+          <p>{t("after.uneven", { range })}</p>
+          <p>{t("after.insufficient")}</p>
+        </AlertDescription>
+      </Alert>
+    )
   return (
     <FieldDescription>
       {t(`after.${analysis.status}`, { range })}
@@ -175,7 +181,11 @@ export function HeightView({ report }: { report: PieceReport }) {
   const points = projectHeights(report.top.touches, magnification)
   return (
     <div className="flex flex-col gap-2">
-      <HeightDrawing points={points} t={t} />
+      <HeightDrawing
+        points={points}
+        outline={projectOutline(report, magnification)}
+        t={t}
+      />
       <FieldDescription>{t("after.extremes")}</FieldDescription>
       <div className="flex items-center gap-3">
         <span className="shrink-0 text-sm">{t("after.reliefSlider")}</span>
