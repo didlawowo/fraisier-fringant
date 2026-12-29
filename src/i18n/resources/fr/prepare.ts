@@ -516,6 +516,7 @@ export const frPrepare: UiResources["prepare"] = {
     materialField: "Type de matière",
     colour: "Couleur",
     none: "Aucune matière",
+    toSpecify: "Matière à préciser",
     choose: "Choisir la matière",
     remove: "Retirer la matière",
     cutouts: "Découpes traversantes",

@@ -73,6 +73,7 @@ import { shownText } from "@/i18n/renderer"
 import { lockToggleCopy, toggleLock } from "../arrange/use-arrange-events"
 import { FIXTURE_ICONS } from "../fixtures/fixture-icon"
 import { selectSections } from "../selection"
+import { stockLabel } from "../stock/stock-label"
 import { useSuppressParts } from "../suppress-parts"
 import {
   fixtureKey,
@@ -375,6 +376,7 @@ function StockRow(
   const { t } = useTranslation("prepare")
   const { node, row } = props
   const { plate } = node
+  const { stock } = plate.setup
   const active = props.selectedStockPlateId === plate.id
   return (
     <RowFrame row={row} selected={active}>
@@ -389,7 +391,7 @@ function StockRow(
         <Cylinder />
         <span className="truncate">{node.label}</span>
         <span className="truncate text-muted-foreground">
-          {shownText(plate.setup.stock?.name ?? t("tree.none"))}
+          {stock ? stockLabel(t, stock) : t("tree.none")}
         </span>
       </RowButton>
     </RowFrame>

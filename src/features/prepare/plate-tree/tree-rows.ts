@@ -16,6 +16,7 @@ import type { Group, Plate } from "@/domain/plate/plate"
 import type { Tool } from "@/domain/tools/tool"
 import { shownText } from "@/i18n/renderer"
 import { pathRowId, sectionRowId } from "../selection"
+import { stockLabel } from "../stock/stock-label"
 
 type RowBase = {
   readonly id: string
@@ -335,7 +336,7 @@ export function buildTreeRows(
           plate,
           owner: label,
           label: t("tree.stock"),
-          search: `${plateSearch} ${t("tree.stock")} ${shownText(plate.setup.stock?.name ?? "")} ${plate.setup.stock?.name ?? ""}`,
+          search: `${plateSearch} ${t("tree.stock")} ${plate.setup.stock ? stockLabel(t, plate.setup.stock) : ""} ${plate.setup.stock?.name ?? ""}`,
           subRows: [],
         },
         fixturesRow(t, plate, label, plateSearch, sharedNames),
