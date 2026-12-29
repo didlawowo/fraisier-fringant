@@ -89,6 +89,10 @@ export const frPrepare: UiResources["prepare"] = {
       "Les positions et les tailles sont lues sur la photo, à quelques millimètres près.",
     piece: "Pièce {{number}}",
     place: "{{size}} mm, à X {{x}} Y {{y}}",
+    photoSize: "Photo : {{size}} mm",
+    material: "Matière",
+    width: "Largeur (mm)",
+    depth: "Profondeur (mm)",
     thickness: "Épaisseur (mm)",
     cutout: "{{name}} · Découpe {{size}} mm",
     clamps: "Brides",
@@ -104,10 +108,10 @@ export const frPrepare: UiResources["prepare"] = {
     turn: "Tourner de 180°",
     turnClamp: "Tourner la bride {{letter}} de 180°",
     takeOne: "Cochez au moins une pièce.",
-    giveThickness_one:
-      "Saisissez une épaisseur valable pour la pièce {{pieces}}.",
-    giveThickness_other:
-      "Saisissez une épaisseur valable pour les pièces {{pieces}}.",
+    giveDimensions_one:
+      "Saisissez des dimensions valables pour la pièce {{pieces}}.",
+    giveDimensions_other:
+      "Saisissez des dimensions valables pour les pièces {{pieces}}.",
     apply_one: "Appliquer {{count}} pièce",
     apply_other: "Appliquer {{count}} pièces",
     done_one: "{{count}} pièce est posée sur le plateau.",

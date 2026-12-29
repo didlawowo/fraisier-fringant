@@ -1,3 +1,4 @@
+import materials from "@/data/materials.json"
 import { kitForSetup } from "../fixtures/catalog"
 import { stockPlace } from "../fixtures/bed-objects"
 import type { PlanePoint } from "../fixtures/bed-photo"
@@ -5,17 +6,42 @@ import { heldStock } from "../fixtures/bed-pieces"
 import type { BedFindings, BedPiece } from "../fixtures/bed-pieces"
 import { stockSupportHeight } from "../fixtures/definitions"
 import type { FixtureInstance } from "../fixtures/definitions"
-import { newId, toMicrometre } from "../primitives"
-import { STOCK_CUTOUT_LIMIT, UNSPECIFIED_STOCK_NAME } from "../stock/stock"
-import type { Stock } from "../stock/stock"
+import { fail, newId, ok, toMicrometre } from "../primitives"
+import type { Result } from "../primitives"
+import {
+  STOCK_CUTOUT_LIMIT,
+  StockSchema,
+  UNSPECIFIED_STOCK_NAME,
+} from "../stock/stock"
+import type { Stock, StockCutout } from "../stock/stock"
 import type { WorkspaceCommand } from "../workspace/workspace"
 import { createPlate, notice } from "./plate"
 import type { Plate, PlateSetup } from "./plate"
+
+/** A material offered when a piece is taken from the photo. */
+export type PhotoMaterial = {
+  readonly id: string
+  readonly name: string
+  readonly material: string
+  readonly color: string
+}
+
+export const PHOTO_MATERIALS: readonly PhotoMaterial[] = materials
+export const UNSPECIFIED_PHOTO_MATERIAL: PhotoMaterial = {
+  id: "unspecified",
+  name: UNSPECIFIED_STOCK_NAME,
+  material: "Unspecified",
+  color: "#a9b3c0",
+}
 
 /** A piece the photo proposes, as the user takes it. */
 export type TakenPiece = {
   readonly name: string
   readonly piece: BedPiece
+  readonly material: PhotoMaterial
+  /** The confirmed stock size, in millimetres. */
+  readonly width: number
+  readonly depth: number
   /** Its thickness, which the photo does not tell, in millimetres. */
   readonly thickness: number
 }
@@ -80,7 +106,7 @@ export function photoCommands(
   setup: PlateSetup,
   { added, moved, clamps, found }: PhotoChoice,
   message: string
-): WorkspaceCommand[] {
+): Result<WorkspaceCommand[]> {
   const pieces = [...moved, ...added].map(({ piece }) => piece)
   const nearest = clamps.map(({ position }) =>
     pieces.reduce(
@@ -119,8 +145,8 @@ export function photoCommands(
   })
   if (!added.length) {
     const first = moved.at(0)
-    if (!first) return []
-    return [...moves, { type: "plate.select", plateId: first.plate.id }]
+    if (!first) return ok([])
+    return ok([...moves, { type: "plate.select", plateId: first.plate.id }])
   }
   const plates = platesFromPhoto(
     setup,
@@ -129,13 +155,50 @@ export function photoCommands(
     found,
     message
   )
-  return [...moves, { type: "plates.add", plates, select: true }]
+  if (!plates.ok) return plates
+  return ok([
+    ...moves,
+    { type: "plates.add", plates: plates.value, select: true },
+  ])
+}
+
+/**
+ * Cut-outs keep their place on the bed while the stock keeps its centre. Clip them to the
+ * confirmed stock; a cut-out wholly outside it cannot be kept silently.
+ */
+function resizedCutouts(
+  piece: BedPiece,
+  corner: PlanePoint,
+  width: number,
+  depth: number
+): Result<StockCutout[]> {
+  const dx = piece.corner[0] - corner[0]
+  const dy = piece.corner[1] - corner[1]
+  const resized: StockCutout[] = []
+  for (const { cutout } of piece.cutouts) {
+    const x = cutout.x + dx
+    const y = cutout.y + dy
+    const left = Math.max(0, x)
+    const front = Math.max(0, y)
+    const right = Math.min(width, x + cutout.width)
+    const back = Math.min(depth, y + cutout.depth)
+    if (right <= left || back <= front)
+      return fail("A cut-out disappears when the stock is resized.")
+    resized.push({
+      x: left,
+      y: front,
+      width: right - left,
+      depth: back - front,
+    })
+  }
+  return ok(resized)
 }
 
 /**
  * A plate for each piece, on `setup`'s bed and with its other fixtures: its stock where the photo
- * shows it, of a material the photo does not tell, the work origin on its top front-left corner.
- * The setup's fixtures of a definition in `found` give way to the piece's own `clamps`.
+ * shows it, with the material and size confirmed by the user, and the work origin on its top
+ * front-left corner. The setup's fixtures of a definition in `found` give way to the piece's own
+ * `clamps`.
  */
 function platesFromPhoto(
   setup: PlateSetup,
@@ -143,27 +206,38 @@ function platesFromPhoto(
   clamps: readonly (readonly FixtureInstance[])[],
   found: ReadonlySet<string>,
   message: string
-): Plate[] {
+): Result<Plate[]> {
   const kept = setup.fixtures.filter(
     ({ definition }) => !found.has(definition.id)
   )
   const floor = kitForSetup(setup).tableTop
-  return taken.map(({ name, piece, thickness }, index) => {
-    const { corner, width, depth, cutouts } = piece
+  const plates: Plate[] = []
+  for (const [
+    index,
+    { name, piece, material, width, depth, thickness },
+  ] of taken.entries()) {
+    // Resizing around the centre keeps the piece where the photo showed it.
+    const corner: PlanePoint = [
+      piece.corner[0] + (piece.width - width) / 2,
+      piece.corner[1] + (piece.depth - depth) / 2,
+    ]
+    const resized = resizedCutouts(piece, corner, width, depth)
+    if (!resized.ok) return resized
     const stock: Stock = {
       id: newId(),
-      name: UNSPECIFIED_STOCK_NAME,
-      material: "Unspecified",
-      color: "#a9b3c0",
+      name: material.name,
+      material: material.material,
+      color: material.color,
       width,
       depth,
       height: thickness,
-      ...(cutouts.length && {
-        cutouts: cutouts
-          .slice(0, STOCK_CUTOUT_LIMIT)
-          .map(({ cutout }) => cutout),
+      ...(resized.value.length && {
+        cutouts: resized.value.slice(0, STOCK_CUTOUT_LIMIT),
       }),
     }
+    const parsed = StockSchema.safeParse(stock)
+    if (!parsed.success)
+      return fail(parsed.error.issues[0]?.message ?? "The stock is invalid.")
     const [x, y] = corner
     const z = stockSupportHeight(kept, corner, stock, floor)
     const plate = createPlate({
@@ -177,6 +251,7 @@ function platesFromPhoto(
       machineOrigin: false,
       fixtures: [...kept, ...clamps[index]],
     })
-    return { ...plate, name, notices: [notice(message)] }
-  })
+    plates.push({ ...plate, name, notices: [notice(message)] })
+  }
+  return ok(plates)
 }

@@ -1,9 +1,10 @@
 import { describe, expect, test } from "vitest"
 import type { BedObject, BedView } from "../fixtures/bed-objects"
-import type { BedFindings } from "../fixtures/bed-pieces"
+import type { BedFindings, BedPiece } from "../fixtures/bed-pieces"
 import type { MachineCamera } from "../fixtures/fixture-kit"
 import type { Stock } from "../stock/stock"
-import { photoPlace } from "./photo-plates"
+import { PHOTO_MATERIALS, photoCommands, photoPlace } from "./photo-plates"
+import type { TakenPiece } from "./photo-plates"
 import { createPlate, createPlateSetup } from "./plate"
 import type { Plate } from "./plate"
 
@@ -94,5 +95,150 @@ describe("photoPlace", () => {
   test("is null when the stock size does not match the photo", () => {
     const { setup } = plateWithStock(stock20x20, [0, 0, 0])
     expect(photoPlace(setup, found)).toBeNull()
+  })
+})
+
+const photoPiece: BedPiece = {
+  corner: [10, 20],
+  width: 100,
+  depth: 80,
+  square: true,
+  cropped: false,
+  cutouts: [],
+}
+
+function takenPiece(patch: Partial<TakenPiece> = {}): TakenPiece {
+  return {
+    name: "Piece 1",
+    piece: photoPiece,
+    material: PHOTO_MATERIALS[0],
+    width: 100,
+    depth: 80,
+    thickness: 5,
+    ...patch,
+  }
+}
+
+function addedPlate(piece: TakenPiece): Plate {
+  const result = photoCommands(
+    createPlateSetup({ stock: null, stockSource: "unspecified", fixtures: [] }),
+    { added: [piece], moved: [], clamps: [], found: new Set() },
+    "From the photo"
+  )
+  if (!result.ok) throw new Error(result.error)
+  const command = result.value.find(({ type }) => type === "plates.add")
+  if (command?.type !== "plates.add") throw new Error("No plate was added")
+  return command.plates[0]
+}
+
+describe("stock from the photo", () => {
+  test("uses the confirmed material and size around the photo's centre", () => {
+    const plate = addedPlate(
+      takenPiece({
+        material: PHOTO_MATERIALS[1],
+        width: 120,
+        depth: 60,
+        thickness: 7,
+      })
+    )
+    expect(plate.setup.stock).toMatchObject({
+      name: "Metal",
+      material: "Metal",
+      color: "#a9b3c0",
+      width: 120,
+      depth: 60,
+      height: 7,
+    })
+    expect(plate.setup.stockAnchor.slice(0, 2)).toEqual([0, 30])
+    expect(plate.setup.workOrigin.slice(0, 2)).toEqual([0, 30])
+  })
+
+  test("clips a cut-out to the confirmed stock", () => {
+    const piece = takenPiece({
+      piece: {
+        ...photoPiece,
+        cutouts: [
+          {
+            key: "opening-0",
+            cutout: { x: 20, y: 20, width: 20, depth: 20 },
+          },
+        ],
+      },
+      width: 50,
+      depth: 50,
+    })
+    expect(addedPlate(piece).setup.stock?.cutouts).toEqual([
+      { x: 0, y: 5, width: 15, depth: 20 },
+    ])
+  })
+
+  test("refuses a cut-out that disappears when the stock shrinks", () => {
+    const result = photoCommands(
+      createPlateSetup({
+        stock: null,
+        stockSource: "unspecified",
+        fixtures: [],
+      }),
+      {
+        added: [
+          takenPiece({
+            piece: {
+              ...photoPiece,
+              cutouts: [
+                {
+                  key: "opening-0",
+                  cutout: { x: 0, y: 0, width: 10, depth: 10 },
+                },
+              ],
+            },
+            width: 20,
+            depth: 20,
+          }),
+        ],
+        moved: [],
+        clamps: [],
+        found: new Set(),
+      },
+      "From the photo"
+    )
+    expect(result).toEqual({
+      ok: false,
+      error: "A cut-out disappears when the stock is resized.",
+    })
+  })
+
+  test("refuses cut-outs that leave no material", () => {
+    const result = photoCommands(
+      createPlateSetup({
+        stock: null,
+        stockSource: "unspecified",
+        fixtures: [],
+      }),
+      {
+        added: [
+          takenPiece({
+            piece: {
+              ...photoPiece,
+              cutouts: [
+                {
+                  key: "opening-0",
+                  cutout: { x: 0, y: 0, width: 100, depth: 80 },
+                },
+              ],
+            },
+            width: 20,
+            depth: 20,
+          }),
+        ],
+        moved: [],
+        clamps: [],
+        found: new Set(),
+      },
+      "From the photo"
+    )
+    expect(result).toEqual({
+      ok: false,
+      error: "The cut-outs must leave some material.",
+    })
   })
 })

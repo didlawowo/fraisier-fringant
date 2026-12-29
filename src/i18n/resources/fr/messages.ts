@@ -13,6 +13,8 @@ export const frMessages: UiResources["messages"] = {
   aCornerLiesTowardsNoQuadrant: "Un coin n’est orienté vers aucun quadrant.",
   aCornerOrPocketRoutineLeavesTheProbeOver:
     "Un palpage de coin ou de poche laisse la sonde au-dessus de ce qu’il a trouvé, où descendre peut la casser.",
+  aCutOutDisappearsWhenTheStockIsResized:
+    "Une découpe disparaît lorsque la taille de la matière change.",
   aDeviceConnectionIsAlreadyInProgress:
     "Une connexion à une machine est déjà en cours.",
   aFile: "un fichier",

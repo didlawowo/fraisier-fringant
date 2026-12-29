@@ -33,10 +33,17 @@ import type { PlanePoint } from "@/domain/fixtures/bed-photo"
 import { kitForPlate } from "@/domain/fixtures/catalog"
 import { fixtureSupportHeight } from "@/domain/fixtures/definitions"
 import { formatMillimetres } from "@/domain/geometry/millimetres"
-import { photoCommands, photoPlace } from "@/domain/plate/photo-plates"
+import {
+  PHOTO_MATERIALS,
+  UNSPECIFIED_PHOTO_MATERIAL,
+  photoCommands,
+  photoPlace,
+} from "@/domain/plate/photo-plates"
 import type { TakenPiece } from "@/domain/plate/photo-plates"
 import { plateLabel } from "@/domain/plate/plate"
 import type { Plate } from "@/domain/plate/plate"
+import { tradeSize } from "@/domain/stock/trade-size"
+import { StockSwatch } from "@/features/prepare/stock/stock-swatch"
 import { usePlateBedSetup } from "@/features/prepare/fixtures/plate-fixtures"
 import { AppDialog } from "@/features/shell/app-dialog"
 import { currentDialog, openDialog } from "@/features/shell/dialogs"
@@ -49,6 +56,11 @@ type PieceChoice = {
   readonly taken: boolean
   /** The plate whose stock the piece is, or `NEW_PLATE`. */
   readonly onto: string
+  /** The chosen material, or the unspecified material. */
+  readonly material: string
+  /** Confirmed millimetres; NaN while a field is empty. */
+  readonly width: number
+  readonly depth: number
   /** Millimetres; NaN while the field is empty. */
   readonly thickness: number
   /** The keys of the cut-outs left out. */
@@ -64,6 +76,19 @@ type ClampChoice = {
 const NEW_PLATE = "new"
 /** How near, in mm, a plate's stock is to its piece to be on it already. */
 const PLACED = 3
+
+const MATERIAL_OPTIONS = [
+  {
+    value: UNSPECIFIED_PHOTO_MATERIAL.id,
+    label: UNSPECIFIED_PHOTO_MATERIAL.name,
+    color: UNSPECIFIED_PHOTO_MATERIAL.color,
+  },
+  ...PHOTO_MATERIALS.map(({ id, name, color }) => ({
+    value: id,
+    label: name,
+    color,
+  })),
+]
 
 const letter = (index: number) => String.fromCharCode(65 + index)
 
@@ -150,9 +175,13 @@ function PieceChoices({
   const form = useForm({
     defaultValues: useMemo(
       () => ({
-        pieces: seen.map(({ square }, index): PieceChoice => ({
-          taken: square && !already(index),
+        pieces: seen.map((piece, index): PieceChoice => ({
+          taken: piece.square && !already(index),
           onto: candidates[index].at(0)?.plate.id ?? NEW_PLATE,
+          material: UNSPECIFIED_PHOTO_MATERIAL.id,
+          // A cropped piece has no known full size: its seen size is only a hint.
+          width: piece.cropped ? NaN : tradeSize(piece.width),
+          depth: piece.cropped ? NaN : tradeSize(piece.depth),
           thickness: NaN,
           filled: [],
         })),
@@ -179,29 +208,44 @@ function PieceChoices({
           {
             name: t("bedPieces.piece", { number: index + 1 }),
             piece: { ...piece, cutouts },
+            material:
+              PHOTO_MATERIALS.find(
+                ({ id: materialId }) => materialId === choice.material
+              ) ?? UNSPECIFIED_PHOTO_MATERIAL,
+            width: choice.width,
+            depth: choice.depth,
             thickness: choice.thickness,
           },
         ]
       })
+      const commands = photoCommands(
+        plate.setup,
+        {
+          added,
+          moved,
+          clamps: clamps.flatMap(({ fixture }, index) => {
+            const choice = value.clamps[index]
+            if (!choice.taken) return []
+            return [choice.turned ? endForEnd(fixture) : fixture]
+          }),
+          found: new Set(clamps.map(({ fixture }) => fixture.definition.id)),
+        },
+        t("bedPieces.notice")
+      )
+      if (!commands.ok) {
+        toast.error(t("bedPieces.failed"), {
+          description: shownText(commands.error),
+        })
+        return
+      }
       const result = workspace.dispatch({
         type: "batch",
-        commands: photoCommands(
-          plate.setup,
-          {
-            added,
-            moved,
-            clamps: clamps.flatMap(({ fixture }, index) => {
-              const choice = value.clamps[index]
-              if (!choice.taken) return []
-              return [choice.turned ? endForEnd(fixture) : fixture]
-            }),
-            found: new Set(clamps.map(({ fixture }) => fixture.definition.id)),
-          },
-          t("bedPieces.notice")
-        ),
+        commands: commands.value,
       })
       if (!result.ok) {
-        toast.error(t("bedPieces.failed"), { description: result.error })
+        toast.error(t("bedPieces.failed"), {
+          description: shownText(result.error),
+        })
         return
       }
       onClose()
@@ -231,15 +275,20 @@ function PieceChoices({
   )
   const lens = found.camera.position[2]
   const takenCount = choices.filter(({ taken }) => taken).length
-  const unmeasured = choices.flatMap(({ taken, thickness }, index) => {
-    if (!taken || targetOf(index)) return []
-    return thickness > 0 && support + thickness < lens ? [] : [index + 1]
-  })
+  const unmeasured = choices.flatMap(
+    ({ taken, width, depth, thickness }, index) => {
+      if (!taken || targetOf(index)) return []
+      const valid = [width, depth, thickness].every(
+        (value) => Number.isFinite(value) && value > 0
+      )
+      return valid && support + thickness < lens ? [] : [index + 1]
+    }
+  )
   const ready = takenCount > 0 && unmeasured.length === 0
   const hint = (() => {
     if (!takenCount) return t("bedPieces.takeOne")
     if (unmeasured.length)
-      return t("bedPieces.giveThickness", {
+      return t("bedPieces.giveDimensions", {
         count: unmeasured.length,
         pieces: unmeasured.join(", "),
       })
@@ -261,18 +310,34 @@ function PieceChoices({
   const size = (width: number, depth: number) =>
     `${formatMillimetres(width)} × ${formatMillimetres(depth)}`
   const placeText = (index: number) => {
-    const { corner, width, depth } = pieces[index]
+    const current = pieces[index]
     const target = targetOf(index)
-    const stock = target?.plate.setup.stock ?? { width, depth }
+    const choice = choices[index]
+    const width =
+      target?.plate.setup.stock?.width ??
+      (choice.width > 0 ? choice.width : current.width)
+    const depth =
+      target?.plate.setup.stock?.depth ??
+      (choice.depth > 0 ? choice.depth : current.depth)
     // Finer than a tenth would not be the photo's.
-    const [x, y] = (target?.place ?? corner).map(
-      (value) => Math.round(value * 10) / 10
-    )
+    const [x, y] = (
+      target?.place ?? [
+        current.corner[0] + (current.width - width) / 2,
+        current.corner[1] + (current.depth - depth) / 2,
+      ]
+    ).map((value) => Math.round(value * 10) / 10)
     return t("bedPieces.place", {
-      size: size(stock.width, stock.depth),
+      size: size(width, depth),
       x: formatMillimetres(x),
       y: formatMillimetres(y),
     })
+  }
+  const photoSize = (index: number) => {
+    const { width, depth, cropped } = seen[index]
+    return size(
+      cropped ? Math.round(width) : width,
+      cropped ? Math.round(depth) : depth
+    )
   }
   const remarks = (index: number) => [
     ...(seen[index].square ? [] : [t("bedPieces.askew")]),
@@ -326,7 +391,7 @@ function PieceChoices({
               onPick: () =>
                 focus(
                   choices[index].taken && !targetOf(index)
-                    ? `${pieceId(index)}-thickness`
+                    ? `${pieceId(index)}-width`
                     : pieceId(index)
                 ),
             }))}
@@ -387,6 +452,13 @@ function PieceChoices({
                             {placeText(index)}
                           </span>
                         </FieldDescription>
+                        <FieldDescription>
+                          <span className="font-numeric">
+                            {t("bedPieces.photoSize", {
+                              size: photoSize(index),
+                            })}
+                          </span>
+                        </FieldDescription>
                         {remarks(index).map((remark) => (
                           <FieldDescription key={remark}>
                             {remark}
@@ -432,29 +504,78 @@ function PieceChoices({
                         {!targetOf(index) && (
                           <>
                             <Field>
-                              <FieldLabel htmlFor={`${key}-thickness`}>
-                                {t("bedPieces.thickness")}
+                              <FieldLabel htmlFor={`${key}-material`}>
+                                {t("bedPieces.material")}
                               </FieldLabel>
-                              <Input
-                                id={`${key}-thickness`}
-                                type="number"
-                                step="any"
-                                min={0}
-                                className="font-numeric"
-                                value={
-                                  Number.isNaN(choice.thickness)
-                                    ? ""
-                                    : choice.thickness
-                                }
-                                onBlur={field.handleBlur}
-                                onChange={(event) =>
-                                  change({
-                                    thickness:
-                                      event.currentTarget.valueAsNumber,
+                              <Select
+                                items={MATERIAL_OPTIONS.map(
+                                  ({ value, label }) => ({
+                                    value,
+                                    label: shownText(label),
                                   })
-                                }
-                              />
+                                )}
+                                value={choice.material}
+                                onValueChange={(material) => {
+                                  if (material !== null) change({ material })
+                                }}
+                              >
+                                <SelectTrigger
+                                  id={`${key}-material`}
+                                  className="w-full min-w-0"
+                                >
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectGroup>
+                                    {MATERIAL_OPTIONS.map(
+                                      ({ value, label, color }) => (
+                                        <SelectItem key={value} value={value}>
+                                          <span className="flex items-center gap-2">
+                                            <StockSwatch
+                                              color={color}
+                                              className="size-4 rounded-sm"
+                                            />
+                                            {shownText(label)}
+                                          </span>
+                                        </SelectItem>
+                                      )
+                                    )}
+                                  </SelectGroup>
+                                </SelectContent>
+                              </Select>
                             </Field>
+                            {(
+                              [
+                                ["width", t("bedPieces.width")],
+                                ["depth", t("bedPieces.depth")],
+                                ["thickness", t("bedPieces.thickness")],
+                              ] as const
+                            ).map(([dimension, label]) => (
+                              <Field key={dimension}>
+                                <FieldLabel htmlFor={`${key}-${dimension}`}>
+                                  {label}
+                                </FieldLabel>
+                                <Input
+                                  id={`${key}-${dimension}`}
+                                  type="number"
+                                  step="any"
+                                  min={0}
+                                  className="font-numeric"
+                                  value={
+                                    Number.isNaN(choice[dimension])
+                                      ? ""
+                                      : choice[dimension]
+                                  }
+                                  onBlur={field.handleBlur}
+                                  onChange={(event) =>
+                                    change({
+                                      [dimension]:
+                                        event.currentTarget.valueAsNumber,
+                                    })
+                                  }
+                                />
+                              </Field>
+                            ))}
                             {piece.cutouts.map(({ key: cut, cutout }) => (
                               <Field key={cut} orientation="horizontal">
                                 <Checkbox
@@ -552,8 +673,8 @@ function PieceChoices({
 
 /**
  * Brings the pieces of stock the bed's photo shows to the project, checked on the photo: each
- * becomes a plate of its own, once its thickness is typed, or is the stock of a plate of that
- * size, which moves there; the clamps become fixtures (`photoCommands`). New plates go on the
+ * becomes a plate of its own, once its material and dimensions are confirmed, or is the stock of a
+ * plate of that size, which moves there; the clamps become fixtures (`photoCommands`). New plates go on the
  * selected plate's bed. Nothing moves on the machine; Probing is offered next.
  */
 export function BedPiecesDialog({ onClose }: { onClose: () => void }) {
