@@ -42,6 +42,7 @@ import {
 import type { TakenPiece } from "@/domain/plate/photo-plates"
 import { plateLabel } from "@/domain/plate/plate"
 import type { Plate } from "@/domain/plate/plate"
+import { dispatchAndKeep } from "@/features/history/auto-save"
 import { proposedSize } from "@/domain/stock/trade-size"
 import { StockSwatch } from "@/features/prepare/stock/stock-swatch"
 import { usePlateBedSetup } from "@/features/prepare/fixtures/plate-fixtures"
@@ -131,6 +132,7 @@ function PieceChoices({
   onClose: () => void
 }) {
   const { t } = useTranslation("prepare")
+  const { t: history } = useTranslation("history")
   const id = useId()
   const workspace = useWorkspaceStore()
   const plates = useWorkspace((state) => state.plates)
@@ -227,10 +229,16 @@ function PieceChoices({
         })
         return
       }
-      const result = workspace.dispatch({
-        type: "batch",
-        commands: commands.value,
-      })
+      const result = dispatchAndKeep(
+        workspace,
+        { type: "batch", commands: commands.value },
+        history("autoPhoto"),
+        (reason) =>
+          toast.warning(
+            history("autoSkipped", { name: history("autoPhoto") }),
+            { description: shownText(reason) }
+          )
+      )
       if (!result.ok) {
         toast.error(t("bedPieces.failed"), {
           description: shownText(result.error),

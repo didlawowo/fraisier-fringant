@@ -66,6 +66,8 @@ export type WorkspaceDialog =
   | { readonly kind: "settings"; readonly section?: SettingsSection }
   /** The project's settings, such as its design rules. */
   | { readonly kind: "workspace-settings" }
+  /** Saved versions, their branches and the actions that restore or branch from them. */
+  | { readonly kind: "history"; readonly versionId?: string }
   /** The machine's G-code, code by code; closing it goes back to the dialog it opened from. */
   | { readonly kind: "gcode-glossary"; readonly back?: WorkspaceDialog }
   /** Files read for importing, and what to ask first: their plate, splits and issues. */

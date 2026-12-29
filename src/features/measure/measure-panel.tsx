@@ -23,6 +23,7 @@ import {
   ItemTitle,
 } from "@/components/ui/item"
 import { Progress } from "@/components/ui/progress"
+import { toast } from "@/components/ui/toast"
 import { ReasonButton } from "@/components/workspace/reason-button"
 import { applies, applyMeasure } from "@/domain/probing/tasks/measure/apply"
 import {
@@ -34,6 +35,7 @@ import { reportOf } from "@/domain/probing/tasks/measure/report"
 import type { PieceReport } from "@/domain/probing/tasks/measure/report"
 import { contactCount } from "@/domain/probing/tasks/measure/sequence"
 import type { Missing, World } from "@/domain/probing/tasks/measure/world"
+import { dispatchAndKeep } from "@/features/history/auto-save"
 import { StageCard } from "@/features/job/stage-card"
 import { useJobView } from "@/features/job/use-job-view"
 import { progressOf } from "./contacts"
@@ -403,6 +405,7 @@ function PieceResult({ report }: { report: PieceReport }) {
 
 function Ended({ measure }: { measure: Measure }) {
   const { t } = useTranslation("measure")
+  const { t: history } = useTranslation("history")
   const workspace = useWorkspaceStore()
   const plates = useWorkspace((state) => state.plates)
   const { status, stop, world, id, applied } = measure
@@ -420,7 +423,18 @@ function Ended({ measure }: { measure: Measure }) {
   }
   const apply = () => {
     const command = applyMeasure(reports, plates)
-    if (!command || !workspace.dispatch(command).ok) return
+    if (!command) return
+    const result = dispatchAndKeep(
+      workspace,
+      command,
+      history("autoMeasure"),
+      (reason) =>
+        toast.warning(
+          history("autoSkipped", { name: history("autoMeasure") }),
+          { description: reason }
+        )
+    )
+    if (!result.ok) return
     changeMeasure(id, (current) => ({ ...current, applied: true }))
   }
   return (
