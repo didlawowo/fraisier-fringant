@@ -158,7 +158,7 @@ describe("moveClamp", () => {
     const clamp = clampAt(0, 0)
 
     const sideways = moveClamp(clamp, [0, 10], [hole], [])
-    const atEnd = moveClamp(clamp, [33, 0], [hole], [])
+    const atEnd = moveClamp(clamp, [33, 0], [hole], [[40, 0]])
 
     expect(sideways.position).toEqual([0, 0, 0])
     expect(sideways.hole).toEqual(hole)

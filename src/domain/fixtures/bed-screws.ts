@@ -5,7 +5,7 @@ import { newId, toMicrometre } from "@/domain/primitives"
 import { plateStockShape } from "@/domain/plate/bed-conflicts"
 import type { Plate } from "@/domain/plate/plate"
 import { OBSTACLE_HEIGHT } from "./bed-obstacles"
-import { clampSlot, screwOfClamp } from "./clamp-slide"
+import { clampSlot } from "./clamp-slide"
 import { boxModel, fixtureInstance, isMatteKind } from "./definitions"
 import type { FixtureInstance } from "./definitions"
 import type { FixtureKit } from "./fixture-kit"
@@ -50,15 +50,14 @@ export function bedScrewHoles(
 }
 
 /**
- * The holes that can still take a screw: no stock over them, no fixture either, and no clamp
- * screwed in them. `moving` is a clamp being moved, which takes no hole itself.
+ * The holes that can still take a screw: no stock or fixture over them, and no
+ * clamp's slot, which its own screw is in. `moving` is a clamp being moved, which takes no hole itself.
  */
 export function freeScrewHoles(
   kit: ScrewKit,
   plates: readonly ScrewPlate[],
   moving?: string
 ): Vec2[] {
-  const holes = bedScrewHoles(kit, plates)
   const fixtures = plates
     .flatMap((plate) => plate.setup.fixtures)
     .filter(
@@ -76,18 +75,10 @@ export function freeScrewHoles(
     const slot = clampSlot(fixture)
     return slot ? [slot] : []
   })
-  const taken = new Set(
-    fixtures.flatMap((fixture) => {
-      const hole = screwOfClamp(fixture, holes)
-      return hole ? [hole] : []
-    })
-  )
-  return holes.filter(
-    (hole) =>
-      !taken.has(hole) &&
-      [...covers, ...slots].every(
-        (outline) => gapBetween([hole], outline) > SCREW_SHANK_RADIUS
-      )
+  return bedScrewHoles(kit, plates).filter((hole) =>
+    [...covers, ...slots].every(
+      (outline) => gapBetween([hole], outline) > SCREW_SHANK_RADIUS
+    )
   )
 }
 
