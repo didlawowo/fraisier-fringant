@@ -4,7 +4,10 @@ import { boxRect, rectCorners } from "@/domain/geometry/rect"
 import { newId, toMicrometre } from "@/domain/primitives"
 import { plateStockShape } from "@/domain/plate/bed-conflicts"
 import type { Plate } from "@/domain/plate/plate"
-import { OBSTACLE_HEIGHT } from "./bed-obstacles"
+import type { StockCutout } from "@/domain/stock/stock"
+import type { BedHole } from "./bed-heads"
+import { OBSTACLE_HEIGHT, turnedCorners } from "./bed-obstacles"
+import type { BedObstacle, TurnedArea } from "./bed-obstacles"
 import { clampSlot } from "./clamp-slide"
 import { boxModel, fixtureInstance, isMatteKind } from "./definitions"
 import type { FixtureInstance } from "./definitions"
@@ -19,6 +22,9 @@ export const TOOL_SENSOR_CLEARANCE = 10
 
 /** The side of the box a screw is drawn and avoided as: its head, with some room. */
 const SCREW_HEAD = 10
+
+/** The widest a photo from above shows a screw's head, in mm: with its washer, or its side. */
+const SEEN_HEAD = 14
 
 type ScrewPlate = Pick<Plate, "id" | "name"> & {
   readonly setup: Pick<
@@ -80,6 +86,140 @@ export function freeScrewHoles(
       (outline) => gapBetween([hole], outline) > SCREW_SHANK_RADIUS
     )
   )
+}
+
+/** The rectangle a screw's head takes on the bed. */
+export const headArea = (hole: Vec2): TurnedArea => ({
+  centre: hole,
+  length: SCREW_HEAD,
+  width: SCREW_HEAD,
+  angle: 0,
+})
+
+/** Whether a hole is under one of the fixtures, or is that of the screw in a clamp's slot. */
+function heldBy(fixtures: readonly FixtureInstance[]) {
+  const over = [
+    ...fixtureSolids(fixtures).map(solidOutline),
+    ...fixtures.flatMap((fixture) => {
+      const slot = clampSlot(fixture)
+      return slot ? [slot] : []
+    }),
+  ]
+  return (hole: Vec2) =>
+    over.some((outline) => gapBetween([hole], outline) <= SCREW_SHANK_RADIUS)
+}
+
+/** How far inside a piece's place on the photo a hole can be and still be beside it, in mm. */
+const PIECE_ERROR = 3
+
+/** A piece of stock seen on the bed, as `bedPieces` tells it. */
+type SeenPiece = {
+  readonly corner: readonly [number, number]
+  readonly width: number
+  readonly depth: number
+  readonly cutouts: readonly { readonly cutout: StockCutout }[]
+}
+
+/** Whether a piece lies over a hole for sure, whatever the photo's error on its sides. */
+function liesOver({ corner, width, depth, cutouts }: SeenPiece, hole: Vec2) {
+  const [x, y] = [hole[0] - corner[0], hole[1] - corner[1]]
+  const inside = Math.min(x, y, width - x, depth - y)
+  return (
+    inside > PIECE_ERROR &&
+    !cutouts.some(
+      ({ cutout }) =>
+        x > cutout.x - PIECE_ERROR &&
+        y > cutout.y - PIECE_ERROR &&
+        x < cutout.x + cutout.width + PIECE_ERROR &&
+        y < cutout.y + cutout.depth + PIECE_ERROR
+    )
+  )
+}
+
+/**
+ * Which of the bed's holes may hold a screw that is neither under one of the pieces nor the one
+ * that holds one of the clamps: those with a head over them, and those the photos do not show.
+ */
+export function screwsToCheck(
+  holes: readonly BedHole[],
+  pieces: readonly SeenPiece[],
+  clamps: readonly FixtureInstance[]
+): BedHole[] {
+  const isHeld = heldBy(clamps)
+  return holes.filter(
+    ({ at, head, hidden }) =>
+      (head || hidden) &&
+      !pieces.some((piece) => liesOver(piece, at)) &&
+      !isHeld(at)
+  )
+}
+
+/**
+ * The holes to look for a screw in on a photo taken by hand: neither a fixture's nor surely under
+ * stock. `freeScrewHoles` is stricter: a screw set against a piece leaves its hole no room there,
+ * and is the one a probe would meet.
+ */
+export function holesToSearch(
+  kit: ScrewKit,
+  plates: readonly ScrewPlate[]
+): Vec2[] {
+  const stocks = plates.flatMap((plate) => {
+    const shape = plateStockShape(plate)
+    return shape ? (shape.parts ?? [shape]).map(solidOutline) : []
+  })
+  const isHeld = heldBy(
+    plates
+      .flatMap((plate) => plate.setup.fixtures)
+      .filter(
+        ({ enabled, definition }) => enabled && !isMatteKind(definition.kind)
+      )
+  )
+  return bedScrewHoles(kit, plates).filter(
+    (hole) =>
+      !isHeld(hole) &&
+      stocks.every((outline) => gapBetween([hole], outline) >= -PIECE_ERROR)
+  )
+}
+
+/** Whether a plate has a screw, or something nobody identified, on a hole already. */
+export const hasScrewAt = (
+  fixtures: readonly FixtureInstance[],
+  hole: readonly number[]
+) =>
+  fixtures.some(
+    ({ definition, position }) =>
+      definition.kind === "other" &&
+      Math.hypot(position[0] - hole[0], position[1] - hole[1]) < SCREW_HEAD / 2
+  )
+
+/** A screw the photo shows in a hole: exactly on it, but nobody has checked it is there. */
+export const photoScrew = (hole: Vec2, name: string): FixtureInstance => ({
+  ...screwFixture(hole, name),
+  fromPhoto: true,
+})
+
+/** The heads a photo taken by hand shows, as obstacles of the screws' own holes. */
+export function screwObstacles(
+  holes: readonly BedHole[],
+  obstacles: readonly BedObstacle[]
+): BedObstacle[] {
+  const heads = holes
+    .filter(({ head }) => head)
+    .map(({ at }): BedObstacle => {
+      const area = headArea(at)
+      const surface = SCREW_HEAD * SCREW_HEAD
+      return { area, stand: area, surface, confidence: 1, hole: at }
+    })
+  // The head itself, found again as something unidentified: no wider than one, and by its hole.
+  const isHead = ({ area, stand }: BedObstacle) =>
+    Math.max(area.length, area.width) <= SEEN_HEAD &&
+    heads.some(
+      ({ area: { centre } }) =>
+        Math.hypot(area.centre[0] - centre[0], area.centre[1] - centre[1]) <
+          SEEN_HEAD &&
+        gapBetween([centre], turnedCorners(stand)) <= SCREW_SHANK_RADIUS
+    )
+  return [...obstacles.filter((obstacle) => !isHead(obstacle)), ...heads]
 }
 
 /**

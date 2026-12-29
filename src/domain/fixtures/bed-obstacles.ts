@@ -35,6 +35,8 @@ export type BedObstacle = {
   readonly surface: number
   /** From 0 to 1, how clearly it stands out from the bed. */
   readonly confidence: number
+  /** The bed's hole it is the head of a screw in, when it is one (`screwObstacles`). */
+  readonly hole?: Vec2
 }
 
 /** What the project has on the bed: its outline seen from above, between two heights. */
@@ -61,7 +63,11 @@ const COLOURED = 0.3
 /** The bed's lightness is averaged over this far, in mm. */
 const NEARBY = 20
 
-const shifted = ({ matrix, rise }: BedRegistration, z: number): Matrix3 => {
+/** Where a photo shows the points at a height above the bed. */
+export const shifted = (
+  { matrix, rise }: BedRegistration,
+  z: number
+): Matrix3 => {
   const [a, b, c, d, e, f, g, h, i] = matrix
   const [u, v, w]: Point3 = rise
   return [a, b, c + u * z, d, e, f + v * z, g, h, i + w * z]

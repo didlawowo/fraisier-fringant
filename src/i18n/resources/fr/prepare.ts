@@ -146,6 +146,17 @@ export const frPrepare: UiResources["prepare"] = {
     thickness: "Épaisseur (mm)",
     cutout: "{{name}} · Découpe {{size}} mm",
     clamps: "Brides",
+    doubtful:
+      "Étroite et sans épaisseur visible : c’est peut-être un reflet. Regardez la machine avant de la prendre.",
+    doubtfulCutout:
+      "À vérifier : un reflet ou un objet devant cache une partie de ses bords.",
+    screws: "Vis",
+    screw: "{{letter}} · Vis",
+    screwName: "Vis",
+    screwPlace: "X {{x}} Y {{y}}",
+    screwSeen:
+      "Quelque chose de clair se voit dans ce trou du plateau : à vérifier.",
+    screwHidden: "La photo ne montre pas ce trou : à vérifier sur la machine.",
     askew: "De travers sur le plateau : redressez-la pour l’utiliser.",
     cropped:
       "La photo s’arrête dessus : elle peut être plus grande. Complétez sa taille.",
@@ -189,6 +200,12 @@ export const frPrepare: UiResources["prepare"] = {
     stock:
       "Large comme une pièce : ajoutez d’abord sa matière au projet, puis relancez la recherche pour voir ce qui la touche.",
     added: "Ajouté à la main.",
+    screw: "Vis {{letter}}",
+    screwName: "Vis",
+    screwSeen:
+      "Quelque chose de clair se voit dans ce trou du plateau : à vérifier.",
+    onStock:
+      "Dans un trou sous un objet large comme une pièce : ajoutez d’abord cette matière au projet, puis relancez la recherche.",
     none: "Rien trouvé sur la partie nue du plateau.",
     unseen:
       "Rien n’est cherché sur la matière, les montages et les martyrs, ni juste à côté, et un objet sombre peut passer inaperçu : vérifiez la machine avant de palper.",

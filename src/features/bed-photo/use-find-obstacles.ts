@@ -8,6 +8,7 @@ import {
 } from "@/app/workspace/workspace-context"
 import { knownShapes } from "@/domain/fixtures/bed-obstacles"
 import type { PhotoPixels } from "@/domain/fixtures/bed-photo"
+import { holesToSearch } from "@/domain/fixtures/bed-screws"
 import { kitForPlate } from "@/domain/fixtures/catalog"
 import { currentDialog, openDialog } from "@/features/shell/dialogs"
 import type { FoundObstacles, ObstacleSearch } from "./find-obstacles"
@@ -76,16 +77,16 @@ export function useFindObstacles() {
       }
       const { min, max } = kit.bed.bounds
       const { deviceId } = plate.setup
+      const onBed = plates.filter(
+        ({ id, example, setup }) =>
+          id === plate.id || (!example && setup.deviceId === deviceId)
+      )
       const found = await search({
         photo,
         holes,
         area: { min: [min[0], min[1]], max: [max[0], max[1]] },
-        known: knownShapes(
-          plates.filter(
-            ({ id, example, setup }) =>
-              id === plate.id || (!example && setup.deviceId === deviceId)
-          )
-        ),
+        known: knownShapes(onBed),
+        screwHoles: holesToSearch(kit, onBed),
       })
       if (!found) {
         toast.error(t("bedObstacles.notFound"))

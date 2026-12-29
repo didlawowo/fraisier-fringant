@@ -16,12 +16,15 @@ import {
   isStockSized,
   obstacleFixture,
   standOf,
+  turnedCorners,
 } from "@/domain/fixtures/bed-obstacles"
 import type { BedObstacle } from "@/domain/fixtures/bed-obstacles"
 import type { PlanePoint } from "@/domain/fixtures/bed-photo"
+import { photoScrew } from "@/domain/fixtures/bed-screws"
+import { gapBetween } from "@/domain/geometry/convex"
 import { formatMillimetres } from "@/domain/geometry/millimetres"
 import { AppDialog } from "@/features/shell/app-dialog"
-import { AnnotatedPhoto } from "./annotated-photo"
+import { AnnotatedPhoto, letterOf } from "./annotated-photo"
 import type { FoundObstacles } from "./find-obstacles"
 
 type Choice = {
@@ -34,11 +37,6 @@ type Choice = {
 const BY_HAND = 14
 /** The confidence under which an obstacle hardly shows. */
 const DOUBTFUL = 0.6
-
-/** A, B … Z, then AA: a bed can hold more than an alphabet of screws. */
-const letterOf = (index: number): string =>
-  (index >= 26 ? letterOf(Math.floor(index / 26) - 1) : "") +
-  String.fromCharCode(65 + (index % 26))
 
 /**
  * What a photo shows on the bed that the project does not have, checked on the photo: each
@@ -60,10 +58,19 @@ export function BedObstaclesDialog({
   const [choices, setChoices] = useState<readonly Choice[]>(() =>
     obstacles.map((obstacle) => ({
       obstacle,
-      taken: !isStockSized(obstacle),
+      taken: !isStockSized(obstacle) && !onStock(obstacle),
       byHand: false,
     }))
   )
+  /** Whether the hole a screw seems to be in is under something as wide as a piece. */
+  function onStock({ hole }: BedObstacle) {
+    return obstacles.some(
+      (other) =>
+        hole &&
+        isStockSized(other) &&
+        gapBetween([hole], turnedCorners(other.area)) <= 0
+    )
+  }
   const taken = choices.filter((choice) => choice.taken)
   const take = (index: number, value: boolean) =>
     setChoices((all) =>
@@ -89,6 +96,8 @@ export function BedObstaclesDialog({
   const remark = ({ obstacle, byHand }: Choice) => {
     if (byHand) return t("bedObstacles.added")
     if (isStockSized(obstacle)) return t("bedObstacles.stock")
+    if (onStock(obstacle)) return t("bedObstacles.onStock")
+    if (obstacle.hole) return t("bedObstacles.screwSeen")
     return obstacle.confidence < DOUBTFUL
       ? t("bedObstacles.doubtful")
       : t("bedObstacles.clear")
@@ -99,7 +108,9 @@ export function BedObstaclesDialog({
       commands: taken.map(({ obstacle }) => ({
         type: "fixture.add",
         plateId,
-        fixture: obstacleFixture(obstacle, t("bedObstacles.name")),
+        fixture: obstacle.hole
+          ? photoScrew(obstacle.hole, t("bedObstacles.screwName"))
+          : obstacleFixture(obstacle, t("bedObstacles.name")),
       })),
     })
     if (!result.ok) {
@@ -163,7 +174,12 @@ export function BedObstaclesDialog({
               />
               <FieldContent>
                 <FieldLabel htmlFor={`${id}-${index}`}>
-                  {t("bedObstacles.item", { letter: letterOf(index) })}
+                  {t(
+                    choice.obstacle.hole
+                      ? "bedObstacles.screw"
+                      : "bedObstacles.item",
+                    { letter: letterOf(index) }
+                  )}
                 </FieldLabel>
                 <FieldDescription>
                   <span className="font-numeric">

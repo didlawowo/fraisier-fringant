@@ -8,6 +8,11 @@ import { shownText } from "@/i18n/renderer"
 /** The size of the names drawn on the photo, in bed millimetres. */
 const NAME = 9
 
+/** A, B … Z, then AA: a bed can hold more than an alphabet of screws. */
+export const letterOf = (index: number): string =>
+  (index >= 26 ? letterOf(Math.floor(index / 26) - 1) : "") +
+  String.fromCharCode(65 + (index % 26))
+
 /** Something of the photo that can be picked on it, and how it is drawn. */
 export type Marked<T> = {
   readonly item: T

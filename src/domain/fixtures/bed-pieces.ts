@@ -1,8 +1,18 @@
 import type { StockCutout } from "../stock/stock"
 import { components } from "./bed-cells"
-import { boundingSides, closed, objectRectangle, opened } from "./bed-objects"
-import type { BedObject, BedView } from "./bed-objects"
-import type { BedPhoto, PlanePoint } from "./bed-photo"
+import type { Grid } from "./bed-cells"
+import {
+  bedLevels,
+  boundingSides,
+  closed,
+  objectRectangle,
+  opened,
+} from "./bed-objects"
+import type { BedObject, BedView, FootprintSize } from "./bed-objects"
+import type { BedHole } from "./bed-heads"
+import { parallax } from "./bed-parallax"
+import { bedMosaic } from "./bed-photo"
+import type { BedPhoto, PhotoPixels, PlanePoint } from "./bed-photo"
 import { darkerRegions } from "./bed-tops"
 import type { LitCells } from "./bed-tops"
 import { clampFootprints } from "./clamp-matching"
@@ -24,8 +34,20 @@ export type BedFindings = {
   readonly view: BedView
   readonly objects: readonly BedObject[]
   /** The openings of each piece of stock among the objects (`pieceOpenings`). */
-  readonly openings: readonly (readonly BedObject[])[]
+  readonly openings: readonly (readonly BedOpening[])[]
   readonly clamps: readonly ClampMatch[]
+  /** For each piece of stock, whether it may be a reflection (`flatStrips`). */
+  readonly strips?: readonly boolean[]
+  /** The bed's holes, and what the photos show over each (`bedHoles`). */
+  readonly holes?: readonly BedHole[]
+}
+
+/** Bare bed seen within a piece of stock. */
+export type BedOpening = BedObject & {
+  /** Which other piece of stock it lies along: the two together are one cut-out. */
+  readonly beside?: number
+  /** Whether a side of it is less than sure: glare, or something hiding it. */
+  readonly doubtful?: boolean
 }
 
 /** The least opening proposed, in mm²: a smaller one is a mark, a screw hole or glare. */
@@ -43,6 +65,11 @@ const OPENING_EDGE = 2
 const SEAM = 0.5
 /** The share of its rectangle an opening fills: less goes around something within it. */
 const OPENING_FILL = 0.6
+/**
+ * The share of a piece one photo must show, brighter than the bed, to be asked where the bed is:
+ * of a corner of it a dark reflection may be all there is, and a dark piece looks like the bed.
+ */
+const MOST = 0.5
 /** The radius, in mm, a piece's cells must fill once the clamps are taken off: less is a clamp's rim. */
 const CLAMP_RIM = 5
 /** The least width, in mm, of a piece's part covered by another one to be a cut-out of it. */
@@ -65,17 +92,136 @@ function fillsBox(group: Uint32Array, columns: number) {
   return group.length >= box * OPENING_FILL
 }
 
+/** A rectangle of cells: its first and last columns and rows. */
+type CellBox = {
+  readonly left: number
+  readonly right: number
+  readonly top: number
+  readonly bottom: number
+}
+
+function cellBox(cells: Iterable<number>, columns: number): CellBox {
+  let [left, right, top, bottom] = [Infinity, -1, Infinity, -1]
+  for (const at of cells) {
+    left = Math.min(left, at % columns)
+    right = Math.max(right, at % columns)
+    top = Math.min(top, Math.floor(at / columns))
+    bottom = Math.max(bottom, Math.floor(at / columns))
+  }
+  return { left, right, top, bottom }
+}
+
+const isIn = (
+  { left, right, top, bottom }: CellBox,
+  at: number,
+  { columns }: Grid
+) => {
+  const [column, row] = [at % columns, Math.floor(at / columns)]
+  return column >= left && column <= right && row >= top && row <= bottom
+}
+
+/** How far around half a box is: what it gains when a side moves out. */
+const lengthOf = ({ left, right, top, bottom }: CellBox) =>
+  right - left + bottom - top
+
+/** The cells of a box, row by row. */
+function cellsIn({ left, right, top, bottom }: CellBox, columns: number) {
+  const cells: number[] = []
+  for (let row = top; row <= bottom; row++)
+    for (let column = left; column <= right; column++)
+      cells.push(row * columns + column)
+  return cells
+}
+
+const BARE = 1
+const HIDDEN = 2
+
+/**
+ * A box with each side moved out, one line of cells at a time, for as long as that line shows
+ * the bed: more of it than not, and no stretch of material as wide as `stretch` cells. What is
+ * hidden tells neither. `kinds` is `BARE`, `HIDDEN` or 0, the material, for each cell.
+ */
+function grownOver(
+  kinds: Uint8Array,
+  { columns, rows }: Grid,
+  from: CellBox,
+  stretch: number
+): CellBox {
+  const showsBed = (line: CellBox) => {
+    let [bare, material, run] = [0, 0, 0]
+    for (const at of cellsIn(line, columns)) {
+      if (kinds[at] === BARE) bare++
+      if (kinds[at] === 0) material++
+      if (kinds[at] === BARE) run = 0
+      if (kinds[at] === 0) run++
+      if (run >= stretch) return false
+    }
+    return bare > material
+  }
+  let box = from
+  for (;;) {
+    const { left, right, top, bottom } = box
+    const next = [
+      {
+        side: { left: left - 1 },
+        line: { ...box, left: left - 1, right: left - 1 },
+      },
+      {
+        side: { right: right + 1 },
+        line: { ...box, left: right + 1, right: right + 1 },
+      },
+      {
+        side: { top: top - 1 },
+        line: { ...box, top: top - 1, bottom: top - 1 },
+      },
+      {
+        side: { bottom: bottom + 1 },
+        line: { ...box, top: bottom + 1, bottom: bottom + 1 },
+      },
+    ].find(
+      ({ line }) =>
+        line.left >= 0 &&
+        line.top >= 0 &&
+        line.right < columns &&
+        line.bottom < rows &&
+        showsBed(line)
+    )
+    if (!next) return box
+    box = { ...box, ...next.side }
+  }
+}
+
+/** Each photo on its own over the same cells, for `pieceOpenings`: what it shows of the bed. */
+export function photosApart(
+  camera: MachineCamera,
+  photos: readonly BedPhoto[],
+  pictures: readonly PhotoPixels[],
+  { area, cell }: BedView
+): LitCells[] {
+  return photos.flatMap((photo, index) => {
+    const mosaic = bedMosaic(camera, [photo], area, cell)
+    const view = { mosaic, area, cell }
+    const levels = bedLevels(camera, [photo], [pictures[index]], view)
+    return levels ? [{ mosaic, cell, levels }] : []
+  })
+}
+
 /**
  * The openings of each piece of stock among `objects`, in their order: patches within its
  * bounds that are darker than its top on the other side of an edge (`darkerRegions`) and nearly
  * as dark as the bed (`LIT_BED`), clamps and other pieces left out. A dark
  * mark on a piece looks the same, and a pocket whose floor is as bright as its top is not seen.
+ *
+ * `apart` is each photo on its own. Glare is where the camera sees a lamp mirrored, so it is
+ * elsewhere on the bed in the next photo, while a cut-out stays: an opening goes on as far as
+ * any photo showing most of the piece shows the bed. So does the place another piece takes.
  */
 export function pieceOpenings(
   objects: readonly BedObject[],
   clamps: readonly ClampMatch[],
-  lit: LitCells
-): BedObject[][] {
+  lit: LitCells,
+  apart: readonly LitCells[] = []
+): BedOpening[][] {
   const { mosaic, cell, levels } = lit
   const { columns, rows } = mosaic
   const clamped = clampFootprints(mosaic, clamps, cell)
@@ -84,30 +230,22 @@ export function pieceOpenings(
   pieces.forEach(({ cells }, piece) => {
     for (const index of cells) owner[index] = piece
   })
-  return pieces.map(({ cells }, piece) => {
+  return pieces.map(({ cells }, piece): BedOpening[] => {
     const darker = darkerRegions(cells, lit)
-    let [left, right, top, bottom] = [Infinity, 0, Infinity, 0]
-    for (const index of cells) {
-      // A clamp may look like the piece it holds, past the piece's own edge.
-      if (clamped[index]) continue
-      left = Math.min(left, index % columns)
-      right = Math.max(right, index % columns)
-      top = Math.min(top, Math.floor(index / columns))
-      bottom = Math.max(bottom, Math.floor(index / columns))
-    }
+    // A clamp may look like the piece it holds, past the piece's own edge.
+    const bounds = cellBox(
+      cells.filter((index) => !clamped[index]),
+      columns
+    )
+    const { left, right, top, bottom } = bounds
     if (left > right) return []
     const grid = { columns: right - left + 1, rows: bottom - top + 1 }
-    const indexAt = (at: number) =>
-      (top + Math.floor(at / grid.columns)) * columns +
-      left +
-      (at % grid.columns)
-    const mask = new Uint8Array(grid.columns * grid.rows)
-    for (let at = 0; at < mask.length; at++) {
-      const index = indexAt(at)
+    const indexes = Uint32Array.from(cellsIn(bounds, columns))
+    const mask = Uint8Array.from(indexes, (index) => {
       const others = owner[index] >= 0 && owner[index] !== piece
       const bare = darker[index] && levels[index] < LIT_BED
-      if (bare && !others && !clamped[index]) mask[at] = 1
-    }
+      return bare && !others && !clamped[index] ? 1 : 0
+    })
     const margin = Math.round(OPENING_EDGE / cell)
     const onEdge = (at: number) => {
       const column = at % grid.columns
@@ -117,24 +255,165 @@ export function pieceOpenings(
         Math.min(row, grid.rows - 1 - row) < margin
       )
     }
+    const telling = apart.filter((view) => {
+      const seen = cells.filter((index) => view.mosaic.photo[index] >= 0)
+      const bright = seen.filter((index) => view.levels[index] >= LIT_BED)
+      return (
+        seen.length >= cells.length * MOST &&
+        bright.length >= seen.length * MOST
+      )
+    })
+    const kinds = Uint8Array.from(indexes, (index, at) => {
+      const others = owner[index] >= 0 && owner[index] !== piece
+      if (others || clamped[index] || mosaic.photo[index] < 0) return HIDDEN
+      const seen = telling.some(
+        (view) => view.mosaic.photo[index] >= 0 && view.levels[index] < LIT_BED
+      )
+      return mask[at] || seen ? BARE : 0
+    })
+    const grown = (box: CellBox) =>
+      grownOver(kinds, grid, box, LEAST_NOTCH / cell)
+    const bareIn = (box: CellBox) =>
+      cellsIn(box, grid.columns).filter((at) => kinds[at] === BARE)
+    const openingOf = (
+      group: Iterable<number>,
+      rest: Omit<BedOpening, keyof BedObject>
+    ): BedOpening => ({
+      kind: "stock",
+      cells: Uint32Array.from(group, (at) => indexes[at]),
+      ...rest,
+    })
+    /** Glare on the bed that no photo cleared: darker than the top, too light for the bed. */
+    const glare = opened(
+      Uint8Array.from(indexes, (index, at) =>
+        darker[index] && !clamped[index] && kinds[at] === 0 ? 1 : 0
+      ),
+      grid,
+      OPENING_SPECK / cell
+    )
+    /** Whether two photos show the box, with no glare in or along it and nothing over a side. */
+    const isSure = (box: CellBox) => {
+      const inBox = cellsIn(box, grid.columns)
+      const showing = telling.filter((view) =>
+        inBox.every((at) => view.mosaic.photo[indexes[at]] >= 0)
+      )
+      if (showing.length < 2) return false
+      const around: CellBox = {
+        left: Math.max(0, box.left - margin),
+        right: Math.min(grid.columns - 1, box.right + margin),
+        top: Math.max(0, box.top - margin),
+        bottom: Math.min(grid.rows - 1, box.bottom + margin),
+      }
+      const near = cellsIn(around, grid.columns)
+      const hidden = near.filter((at) => kinds[at] === HIDDEN).length
+      return !near.some((at) => glare[at]) && hidden * cell < LEAST_NOTCH
+    }
     // Regions stop where two photos meet: an opening both show is one.
     const joined = closed(mask, grid, SEAM / cell)
-    return components(opened(joined, grid, OPENING_SPECK / cell), grid)
-      .filter(
-        (group) =>
-          group.length * cell * cell >= OPENING_AREA &&
-          !group.some(onEdge) &&
-          fillsBox(group, grid.columns)
+    const groups = components(
+      opened(joined, grid, OPENING_SPECK / cell),
+      grid
+    ).filter(
+      (group) =>
+        group.length * cell * cell >= OPENING_AREA &&
+        !group.some(onEdge) &&
+        fillsBox(group, grid.columns)
+    )
+    /** Where another piece takes most of its own rectangle, with the bed seen beside it. */
+    const notches = new Map<number, CellBox>()
+    pieces.forEach((_, beside) => {
+      if (beside === piece) return
+      const inside = Array.from(indexes.keys()).filter(
+        (at) => owner[indexes[at]] === beside && !clamped[indexes[at]]
       )
-      .map((group): BedObject => ({
-        kind: "stock",
-        cells: group.map(indexAt),
-      }))
+      if (!inside.length) return
+      const box = cellBox(inside, grid.columns)
+      const own = cellsIn(box, grid.columns).filter(
+        (at) => owner[indexes[at]] === piece
+      )
+      const [width, depth] = [box.right - box.left, box.bottom - box.top]
+      if (Math.min(width, depth) * cell < LEAST_NOTCH) return
+      if (own.length >= inside.length) return
+      const wide = grown(box)
+      if (groups.some((group) => group.some((at) => isIn(wide, at, grid))))
+        notches.set(beside, wide)
+    })
+    const found: { box: CellBox; opening: BedOpening }[] = []
+    /** The share of cells already in an opening found. */
+    const known = (group: Uint32Array) =>
+      group.filter((at) => found.some(({ box }) => isIn(box, at, grid)))
+        .length / group.length
+    pieces.forEach((_, beside) => {
+      const box = notches.get(beside)
+      if (!box) return
+      const bare = bareIn(box)
+      // What the other piece hides of the edge under it is not seen.
+      if (bare.length)
+        found.push({
+          box,
+          opening: openingOf(bare, { beside, doubtful: true }),
+        })
+    })
+    for (const group of [...groups].sort((a, b) => b.length - a.length)) {
+      if (known(group) > OPENING_FILL) continue
+      const seen = cellBox(group, grid.columns)
+      const box = grown(seen)
+      const moved = lengthOf(box) - lengthOf(seen) > margin
+      found.push({
+        box,
+        opening: openingOf(new Set([...group, ...bareIn(box)]), {
+          doubtful: moved || !isSure(box),
+        }),
+      })
+    }
+    return found.map(({ opening }) => opening)
+  })
+}
+
+/**
+ * For each piece of stock among `objects`, whether it is a strip no wider than two of `clamps`
+ * side by side that shows no thickness. A top above the bed moves from one photo to the next
+ * (`parallax`); light on the bed, or between two pieces, is as narrow and does not move so.
+ * A real strip too dark or too shiny for its edges to be followed is doubtful as well.
+ */
+export function flatStrips(
+  camera: MachineCamera,
+  photos: readonly BedPhoto[],
+  pictures: readonly PhotoPixels[],
+  { mosaic, area, cell }: BedView,
+  pixels: Uint8ClampedArray,
+  objects: readonly BedObject[],
+  clamps: readonly FootprintSize[]
+): boolean[] {
+  const widest = Math.max(0, ...clamps.map(({ width }) => width))
+  const heightOf = parallax(camera, photos, pictures)
+  return objects.filter(isStock).map(({ cells }) => {
+    const { left, right, top, bottom } = cellBox(cells, mosaic.columns)
+    const [width, depth] = [right + 1 - left, bottom + 1 - top]
+    if (Math.min(width, depth) * cell > 2 * widest) return false
+    const colour = [0, 1, 2].map((channel) => {
+      const values = Array.from(cells, (at) => pixels[at * 4 + channel])
+      return values.sort((a, b) => a - b)[values.length >> 1]
+    })
+    const height = heightOf(
+      {
+        min: [area.min[0] + left * cell, area.max[1] - (bottom + 1) * cell],
+        max: [area.min[0] + (right + 1) * cell, area.max[1] - top * cell],
+      },
+      colour
+    )
+    // The lower end of what the height may be: at 0, it may lie flat on the bed.
+    return !height || height[0] <= 0
   })
 }
 
 /** Material missing from a piece; `key` names it whatever thickness the piece is given. */
-export type BedCutout = { readonly key: string; readonly cutout: StockCutout }
+export type BedCutout = {
+  readonly key: string
+  readonly cutout: StockCutout
+  /** Whether a side of it is to be checked: glare, or something hiding it. */
+  readonly doubtful?: boolean
+}
 
 /** A piece of stock the photo proposes, in bed millimetres. */
 export type BedPiece = {
@@ -146,6 +425,8 @@ export type BedPiece = {
   readonly square: boolean
   /** Whether the photos end on it, so that it may be longer than it is seen. */
   readonly cropped: boolean
+  /** Whether it may be nothing: a narrow strip the photos show no thickness of. */
+  readonly doubtful?: boolean
   /** Its openings, then where another piece takes its place: through-cutouts of its stock. */
   readonly cutouts: readonly BedCutout[]
 }
@@ -155,6 +436,11 @@ type Box = { readonly min: PlanePoint; readonly max: PlanePoint }
 const overlap = (a: Box, b: Box): Box => ({
   min: [Math.max(a.min[0], b.min[0]), Math.max(a.min[1], b.min[1])],
   max: [Math.min(a.max[0], b.max[0]), Math.min(a.max[1], b.max[1])],
+})
+
+const around = (a: Box, b: Box): Box => ({
+  min: [Math.min(a.min[0], b.min[0]), Math.min(a.min[1], b.min[1])],
+  max: [Math.max(a.max[0], b.max[0]), Math.max(a.max[1], b.max[1])],
 })
 
 const sides = ({ min, max }: Box) => [max[0] - min[0], max[1] - min[1]] as const
@@ -223,7 +509,7 @@ export function heldStock(
  * told by `heldStock`.
  */
 export function bedPieces(
-  { camera, photos, view, objects, openings, clamps }: BedFindings,
+  { camera, photos, view, objects, openings, clamps, strips }: BedFindings,
   tops: readonly number[]
 ): BedPiece[] {
   const round = (value: number) => Math.round(value / view.cell) * view.cell
@@ -250,6 +536,8 @@ export function bedPieces(
   return stock.map((object, index) => {
     const box = boxes[index]
     const [width, depth] = sides(box)
+    const own = openings.at(index) ?? []
+    const seenBox = (opening: BedOpening) => boxOf(opening, tops[index] ?? 0)
     const taken = boxes.flatMap((other, at) => {
       if (at === index) return []
       const shared = overlap(box, other)
@@ -260,20 +548,26 @@ export function bedPieces(
         min: [min[0] - NOTCH_GAP, min[1] - NOTCH_GAP],
         max: [max[0] + NOTCH_GAP, max[1] + NOTCH_GAP],
       }
-      return [{ key: `piece-${at}`, cut: overlap(box, cut) }]
+      // The bed seen beside that piece is missing from this one too.
+      const beside = own.find((opening) => opening.beside === at)
+      const wide = beside ? around(cut, seenBox(beside)) : cut
+      return [{ key: `piece-${at}`, cut: overlap(box, wide), doubtful: true }]
     })
+    const taking = new Set(taken.map(({ key }) => key))
     const cutouts = [
-      ...(openings.at(index) ?? []).map((opening, at) => ({
-        key: `opening-${at}`,
-        cut: overlap(box, boxOf(opening, tops[index] ?? 0)),
-      })),
+      ...own.flatMap((opening, at) => {
+        if (taking.has(`piece-${opening.beside}`)) return []
+        const cut = overlap(box, seenBox(opening))
+        return [{ key: `opening-${at}`, cut, doubtful: !!opening.doubtful }]
+      }),
       ...taken,
-    ].flatMap(({ key, cut }): BedCutout[] => {
+    ].flatMap(({ key, cut, doubtful }): BedCutout[] => {
       const [cutWidth, cutDepth] = sides(cut)
       if (cutWidth <= 0 || cutDepth <= 0) return []
       return [
         {
           key,
+          doubtful,
           cutout: {
             x: cut.min[0] - box.min[0],
             y: cut.min[1] - box.min[1],
@@ -289,6 +583,7 @@ export function bedPieces(
       depth,
       square: box.square,
       cropped: isCropped(object, view),
+      doubtful: strips?.at(index) ?? false,
       cutouts,
     }
   })

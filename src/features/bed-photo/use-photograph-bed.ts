@@ -28,7 +28,15 @@ import type { BedArea, BedPhoto, BedPicture } from "@/domain/fixtures/bed-photo"
 import type { FixtureKit } from "@/domain/fixtures/fixture-kit"
 import { clampMatches } from "@/domain/fixtures/clamp-matching"
 import type { ClampMatch } from "@/domain/fixtures/clamp-matching"
-import { pieceOpenings } from "@/domain/fixtures/bed-pieces"
+import { photographedHoles } from "@/domain/fixtures/bed-heads"
+import type { BedHole } from "@/domain/fixtures/bed-heads"
+import {
+  flatStrips,
+  photosApart,
+  pieceOpenings,
+} from "@/domain/fixtures/bed-pieces"
+import type { BedFindings } from "@/domain/fixtures/bed-pieces"
+import { bedScrewHoles } from "@/domain/fixtures/bed-screws"
 import { kitForPlate } from "@/domain/fixtures/catalog"
 import type { Point3 } from "@/domain/primitives"
 import { isSimulator, machineId } from "@/machine/contract"
@@ -191,7 +199,9 @@ export function usePhotographBed() {
       const view: BedView = { mosaic, area, cell: CELL }
       // The photo is worth keeping even when nothing can be told from it.
       let objects: readonly BedObject[] = []
-      let openings: readonly (readonly BedObject[])[] = []
+      let openings: BedFindings["openings"] = []
+      let strips: readonly boolean[] = []
+      let holes: readonly BedHole[] = []
       let clamps: readonly ClampMatch[] = []
       let evidence: FoundOnBed["evidence"]
       let recognition: BedPicture | null = null
@@ -216,11 +226,29 @@ export function usePhotographBed() {
         clamps = clampMatches(plane, kit, CELL)
         const levels = bedLevels(frames.camera, taken, pictures, view)
         if (levels)
-          openings = pieceOpenings(objects, clamps, {
-            mosaic,
-            cell: CELL,
-            levels,
-          })
+          openings = pieceOpenings(
+            objects,
+            clamps,
+            { mosaic, cell: CELL, levels },
+            photosApart(frames.camera, taken, pictures, view)
+          )
+        strips = flatStrips(
+          frames.camera,
+          taken,
+          pictures,
+          view,
+          plane.pixels,
+          objects,
+          clampSizes(kit)
+        )
+        holes = photographedHoles(
+          frames.camera,
+          taken,
+          pictures,
+          view,
+          objects,
+          bedScrewHoles(kit, [plate])
+        )
         if (objects.length || clamps.length)
           recognition = recognitionPicture(
             { ...plane, pixels: recognitionPixels(mosaic, pictures) },
@@ -268,6 +296,8 @@ export function usePhotographBed() {
           objects,
           openings,
           clamps,
+          strips,
+          holes,
         },
         recognition
       )

@@ -88,7 +88,7 @@ export function fixtureFootprints(
 }
 
 /** How much brighter than the bare bed a cell is, in log luminance, to be on an object. */
-const BRIGHTER = 0.3
+export const BRIGHTER = 0.3
 /** The saturation (0 to 1) from which a cell is coloured, as the bare bed is not. */
 const COLOURED = 0.2
 /**

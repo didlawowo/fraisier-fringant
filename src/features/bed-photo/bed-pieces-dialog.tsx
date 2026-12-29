@@ -27,9 +27,15 @@ import {
   useWorkspace,
   useWorkspaceStore,
 } from "@/app/workspace/workspace-context"
+import type { BedHole } from "@/domain/fixtures/bed-heads"
 import { bedClamps, bedPieces, endForEnd } from "@/domain/fixtures/bed-pieces"
 import type { BedPiece } from "@/domain/fixtures/bed-pieces"
 import type { PlanePoint } from "@/domain/fixtures/bed-photo"
+import {
+  headArea,
+  photoScrew,
+  screwsToCheck,
+} from "@/domain/fixtures/bed-screws"
 import { kitForPlate } from "@/domain/fixtures/catalog"
 import { fixtureSupportHeight } from "@/domain/fixtures/definitions"
 import { formatMillimetres } from "@/domain/geometry/millimetres"
@@ -49,7 +55,7 @@ import { usePlateBedSetup } from "@/features/prepare/fixtures/plate-fixtures"
 import { AppDialog } from "@/features/shell/app-dialog"
 import { currentDialog, openDialog } from "@/features/shell/dialogs"
 import { shownText } from "@/i18n/renderer"
-import { AnnotatedPhoto } from "./annotated-photo"
+import { AnnotatedPhoto, letterOf } from "./annotated-photo"
 import { useBedPicture } from "./bed-picture"
 import type { FoundOnBed } from "./bed-picture"
 
@@ -73,6 +79,9 @@ type ClampChoice = {
   /** Whether it lies the other way round than first proposed. */
   readonly turned: boolean
 }
+
+/** What the photo shows over a hole of the bed, by the hole's place in what was found. */
+type SeenHole = { readonly hole: BedHole; readonly index: number }
 
 const NEW_PLATE = "new"
 /** How near, in mm, a plate's stock is to its piece to be on it already. */
@@ -165,11 +174,12 @@ function PieceChoices({
       return x > 0 && y > 0 && x < stock.width && y < stock.depth
     })
   }
+  const holes = found.holes ?? []
   const form = useForm({
     defaultValues: useMemo(
       () => ({
-        pieces: seen.map(({ square }, index): PieceChoice => ({
-          taken: square && !already(index),
+        pieces: seen.map(({ square, doubtful }, index): PieceChoice => ({
+          taken: square && !doubtful && !already(index),
           onto: candidates[index].at(0)?.plate.id ?? NEW_PLATE,
           material: UNSPECIFIED_PHOTO_MATERIAL.id,
           width: null,
@@ -178,6 +188,8 @@ function PieceChoices({
           filled: [],
         })),
         clamps: clamps.map((): ClampChoice => ({ taken: true, turned: false })),
+        // One the photo does not show may well be empty: the user has to look.
+        screws: holes.map(({ head }) => head),
       }),
       // Deliberately not every dependency: what the dialog opens with
       []
@@ -219,6 +231,11 @@ function PieceChoices({
             if (!choice.taken) return []
             return [choice.turned ? endForEnd(fixture) : fixture]
           }),
+          screws: screws.flatMap(({ hole, index }) =>
+            value.screws[index]
+              ? [photoScrew(hole.at, t("bedPieces.screwName"))]
+              : []
+          ),
           found: new Set(clamps.map(({ fixture }) => fixture.definition.id)),
         },
         t("bedPieces.notice")
@@ -257,6 +274,7 @@ function PieceChoices({
   })
   const choices = useStore(form.store, (state) => state.values.pieces)
   const clampChoices = useStore(form.store, (state) => state.values.clamps)
+  const screwChoices = useStore(form.store, (state) => state.values.screws)
   /** The plate whose stock a piece is chosen to be; undefined for a new plate. */
   const targetOf = (index: number) =>
     candidates[index].find((entry) => entry.plate.id === choices[index].onto)
@@ -270,6 +288,16 @@ function PieceChoices({
     // Deliberately not every dependency: the heights alone move pieces
     [found, tops.join()]
   )
+  /** The holes that may hold a screw, but for those under a piece or a clamp there is. */
+  const screws: SeenHole[] = screwsToCheck(
+    holes,
+    pieces.filter(({ doubtful }, index) => !doubtful || choices[index].taken),
+    clamps.flatMap(({ fixture }, index) => {
+      const { taken, turned } = clampChoices[index]
+      if (!taken) return []
+      return [turned ? endForEnd(fixture) : fixture]
+    })
+  ).map((hole) => ({ hole, index: holes.indexOf(hole) }))
   /**
    * A new plate's stock size: what was typed, or else what the photo proposes, which follows the
    * thickness as a thicker piece looks larger.
@@ -347,6 +375,7 @@ function PieceChoices({
     return size(width, depth)
   }
   const remarks = (index: number) => [
+    ...(seen[index].doubtful ? [t("bedPieces.doubtful")] : []),
     ...(seen[index].square ? [] : [t("bedPieces.askew")]),
     ...(pieces[index].cropped ? [t("bedPieces.cropped")] : []),
     ...(already(index) ? [t("bedPieces.already")] : []),
@@ -355,6 +384,9 @@ function PieceChoices({
   const focus = (control: string) => document.getElementById(control)?.focus()
   const pieceId = (index: number) => `${id}-piece-${index}`
   const clampId = (index: number) => `${id}-clamp-${index}`
+  const screwId = (index: number) => `${id}-screw-${index}`
+  /** Screws are lettered after the clamps. */
+  const screwLetter = (at: number) => letterOf(clamps.length + at)
 
   return (
     <AppDialog
@@ -407,6 +439,13 @@ function PieceChoices({
               name: letter(index),
               taken: clampChoices[index].taken,
               onPick: () => focus(clampId(index)),
+            }))}
+            obstacles={screws.map(({ hole, index }, at) => ({
+              item: headArea(hole.at),
+              name: screwLetter(at),
+              taken: screwChoices[index],
+              wide: false,
+              onPick: () => focus(screwId(index)),
             }))}
           />
         </div>
@@ -591,29 +630,38 @@ function PieceChoices({
                                 />
                               </Field>
                             ))}
-                            {piece.cutouts.map(({ key: cut, cutout }) => (
-                              <Field key={cut} orientation="horizontal">
-                                <Checkbox
-                                  id={`${key}-${cut}`}
-                                  checked={!choice.filled.includes(cut)}
-                                  onCheckedChange={(checked) =>
-                                    change({
-                                      filled: checked
-                                        ? choice.filled.filter(
-                                            (other) => other !== cut
-                                          )
-                                        : [...choice.filled, cut],
-                                    })
-                                  }
-                                />
-                                <FieldLabel htmlFor={`${key}-${cut}`}>
-                                  {t("bedPieces.cutout", {
-                                    name: names.get(cut),
-                                    size: size(cutout.width, cutout.depth),
-                                  })}
-                                </FieldLabel>
-                              </Field>
-                            ))}
+                            {piece.cutouts.map(
+                              ({ key: cut, cutout, doubtful }) => (
+                                <Field key={cut} orientation="horizontal">
+                                  <Checkbox
+                                    id={`${key}-${cut}`}
+                                    checked={!choice.filled.includes(cut)}
+                                    onCheckedChange={(checked) =>
+                                      change({
+                                        filled: checked
+                                          ? choice.filled.filter(
+                                              (other) => other !== cut
+                                            )
+                                          : [...choice.filled, cut],
+                                      })
+                                    }
+                                  />
+                                  <FieldContent>
+                                    <FieldLabel htmlFor={`${key}-${cut}`}>
+                                      {t("bedPieces.cutout", {
+                                        name: names.get(cut),
+                                        size: size(cutout.width, cutout.depth),
+                                      })}
+                                    </FieldLabel>
+                                    {doubtful && (
+                                      <FieldDescription>
+                                        {t("bedPieces.doubtfulCutout")}
+                                      </FieldDescription>
+                                    )}
+                                  </FieldContent>
+                                </Field>
+                              )
+                            )}
                           </>
                         )}
                       </div>
@@ -676,6 +724,44 @@ function PieceChoices({
                       </Field>
                     )
                   }}
+                </form.Field>
+              ))}
+            </FieldSet>
+          )}
+          {screws.length > 0 && (
+            <FieldSet>
+              <FieldLegend>{t("bedPieces.screws")}</FieldLegend>
+              {screws.map(({ hole, index }, at) => (
+                <form.Field key={index} name={`screws[${index}]`}>
+                  {(field) => (
+                    <Field orientation="horizontal">
+                      <Checkbox
+                        id={screwId(index)}
+                        checked={field.state.value}
+                        onCheckedChange={(checked) =>
+                          field.handleChange(checked)
+                        }
+                      />
+                      <FieldContent>
+                        <FieldLabel htmlFor={screwId(index)}>
+                          {t("bedPieces.screw", { letter: screwLetter(at) })}
+                        </FieldLabel>
+                        <FieldDescription>
+                          <span className="font-numeric">
+                            {t("bedPieces.screwPlace", {
+                              x: formatMillimetres(hole.at[0]),
+                              y: formatMillimetres(hole.at[1]),
+                            })}
+                          </span>
+                        </FieldDescription>
+                        <FieldDescription>
+                          {hole.head
+                            ? t("bedPieces.screwSeen")
+                            : t("bedPieces.screwHidden")}
+                        </FieldDescription>
+                      </FieldContent>
+                    </Field>
+                  )}
                 </form.Field>
               ))}
             </FieldSet>
