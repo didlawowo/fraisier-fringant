@@ -76,8 +76,38 @@ export const enMeasure = {
     notTold: "not known",
     slopeNotTold: "not known: it takes three spread touches",
     flatnessNotTold: "not known: it takes four spread touches",
+    reliefView: "Top relief seen at an angle",
+    reliefSlider: "Relief magnification",
+    reliefMagnified: "Relief magnified ×{{magnification}}.",
+    extremes: "+ highest · − lowest",
+    point: "X {{x}}, Y {{y}}: {{height}} mm",
+    insufficient:
+      "Not enough spread points to judge the top: at least four heights, with a known slope and flatness, are needed.",
+    unevenTitle: "The heights differ",
     uneven:
-      "Askew piece: its top varies by {{range}} mm. Maybe a chip under it.",
+      "The top varies by {{range}} mm between the points touched. Maybe a chip under the plate.",
+    flat: "The top is flat: its heights vary by {{range}} mm.",
+    tiltedTitle: "The plate seems crooked",
+    tilted:
+      "Highest at the {{side}}, with {{range}} mm from one end of the touched points to the other.",
+    tiltedCause:
+      "Perhaps a chip underneath. A plate thicker on one side would give the same numbers: the probe does not see the underside.",
+    irregularTitle: "The top is irregular",
+    irregular:
+      "Its heights vary by {{range}} mm. An engraving or a burr under the probe could explain it.",
+    clean:
+      "To clean it: loosen its clamps, blow the chips from underneath and off the bed, put the plate back, tighten the clamps, then measure again.",
+    sideUnknown: "an unknown side",
+    sides: {
+      left: "left",
+      right: "right",
+      front: "front",
+      back: "back",
+      "left-front": "front-left corner",
+      "left-back": "back-left corner",
+      "right-front": "front-right corner",
+      "right-back": "back-right corner",
+    },
     burr: "Likely a burr: at X {{x}}, Y {{y}}, the probe touched {{off}} mm before the edge. That contact is not counted.",
     nick: "Likely a nick: at X {{x}}, Y {{y}}, the probe touched {{off}} mm past the edge. That contact is not counted.",
     turnKept:

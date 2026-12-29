@@ -113,8 +113,6 @@ export function heightFacts({ top, slope }: PieceReport, t: MeasureT): Fact[] {
 export function pieceNotes(report: PieceReport, t: MeasureT): string[] {
   const { estimate, top, rest, thickness } = report
   const notes: string[] = []
-  if (top?.uneven)
-    notes.push(t("after.uneven", { range: mm(top.highest - top.lowest) }))
   const { turn, turnConfirmed, width, depth, skew, burrs } = estimate
   for (const { wall, reading, off } of burrs) {
     const [x, y] =

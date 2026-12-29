@@ -46,6 +46,7 @@ import {
   wallText,
 } from "./measure-facts"
 import type { Fact } from "./measure-facts"
+import { HeightView } from "./height-view"
 import { MeasureMap } from "./measure-map"
 import {
   changeMeasure,
@@ -381,6 +382,7 @@ function PieceResult({ report }: { report: PieceReport }) {
     <div className="flex flex-col gap-2">
       <h3>{report.name}</h3>
       <FactList facts={pieceFacts(report, t)} />
+      {report.top && <HeightView report={report} />}
       {heights.length > 0 && (
         <Collapsible>
           <CollapsibleTrigger render={<Button variant="outline" size="sm" />}>
