@@ -180,6 +180,15 @@ describe("contour dry run", () => {
       program: null,
       reason: expect.stringContaining("Photo mount"),
     })
+    const thinStop = fixture("Thin stop", [70, 70, 6])
+    const thin = {
+      ...thinStop,
+      definition: { ...thinStop.definition, model: boxModel(0, 2, 3) },
+    }
+    expect(result(base, [neighbour([thin])]).marks[0]).toMatchObject({
+      program: null,
+      reason: expect.stringContaining("Thin stop"),
+    })
     const unknown = fixture("Unknown height", [70, 70, 6], "other", 1)
     expect(
       result(base, [neighbour([{ ...unknown, heightUnknown: true }])]).marks[0]

@@ -2,6 +2,7 @@ import type { ContourMove, ContourPlan, ContourShape } from "./contour"
 import type { Vec2, XYZ } from "../geometry/frame"
 import { gapBetween } from "../geometry/convex"
 import { EPSILON } from "../geometry/millimetres"
+import { boundsOf } from "../geometry/rect"
 import { solidOutline } from "../fixtures/solids"
 import type { Solid } from "../fixtures/solids"
 import { COORDINATE_LIMIT } from "../primitives"
@@ -317,7 +318,15 @@ function closest(poly: Polygon, a: Vec2, b: Vec2): Closest {
 
 /** Signed gap from a point to a convex obstacle, including distances around its corners. */
 export function obstaclePointGap(outline: Polygon, point: Vec2): number {
-  return closest(ccw(outline), point, point).gap
+  const gap = closest(ccw(outline), point, point).gap
+  if (Number.isFinite(gap)) return gap
+  // A fixture model may have a zero-width footprint. Fall back to its conservative
+  // bounding box instead of allowing an indeterminate distance to miss a collision.
+  const extent = boundsOf(outline)!
+  return Math.hypot(
+    Math.max(0, extent.min[0] - point[0], point[0] - extent.max[0]),
+    Math.max(0, extent.min[1] - point[1], point[1] - extent.max[1])
+  )
 }
 
 function shapeGap(shape: ContourShape, p: Vec2): number {
