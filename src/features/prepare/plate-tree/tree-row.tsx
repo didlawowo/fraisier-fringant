@@ -473,7 +473,8 @@ function FixtureRow(
   const { t } = useTranslation("prepare")
   const workspace = useWorkspaceStore()
   const { node, row } = props
-  const { plate, instance } = node
+  const { plate, instance, owner } = node
+  const name = owner ? `${node.label} · ${owner}` : node.label
   const hidden = useHiddenFixtures().has(fixtureKey(plate.id, instance.id))
   const active =
     props.selectedPlateId === plate.id &&
@@ -497,12 +498,7 @@ function FixtureRow(
       fixtureId: instance.id,
     })
     if (removed.ok)
-      toastUndoable(
-        t,
-        workspace,
-        previous,
-        t("tree.removed", { label: node.label })
-      )
+      toastUndoable(t, workspace, previous, t("tree.removed", { label: name }))
     else toast.error(removed.error)
   }
   return (
@@ -517,8 +513,8 @@ function FixtureRow(
           <IconAction
             label={
               hidden
-                ? t("tree.showIn3d", { label: node.label })
-                : t("tree.hideIn3d", { label: node.label })
+                ? t("tree.showIn3d", { label: name })
+                : t("tree.hideIn3d", { label: name })
             }
             onClick={toggleHidden}
           >
@@ -529,17 +525,20 @@ function FixtureRow(
         )}
         <RowButton
           active={active}
-          title={node.label}
+          title={name}
           onClick={() => props.onSelectFixture(plate.id, instance.id)}
         >
           <Icon />
           <span className="truncate">{node.label}</span>
+          {owner && (
+            <span className="truncate text-muted-foreground">{owner}</span>
+          )}
         </RowButton>
         {!bed && (
           <IconAction
             label={t("tree.lockItem", {
               action: lock.label,
-              label: node.label,
+              label: name,
             })}
             title={shownText(lock.description)}
             pressed={locked}
@@ -549,11 +548,9 @@ function FixtureRow(
           </IconAction>
         )}
         <IconAction
-          label={t("tree.remove", { label: node.label })}
+          label={t("tree.remove", { label: name })}
           title={
-            locked
-              ? t("tree.lockedCantRemove", { label: node.label })
-              : undefined
+            locked ? t("tree.lockedCantRemove", { label: name }) : undefined
           }
           onClick={remove}
         >
