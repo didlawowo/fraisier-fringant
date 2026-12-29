@@ -109,7 +109,7 @@ exports[`translation resources > the English resources match their recorded text
         "label": "Firmware commands (rm, config-set, play)",
       },
       "max-cut-depth": {
-        "description": "How far below the stock top a cut may reach, in total.",
+        "description": "How far below the stock top a cut may reach, in total, without a cutout's planned overcut.",
         "label": "Max cut depth",
       },
       "max-cutting-feed": {
@@ -2542,7 +2542,7 @@ exports[`translation resources > the English resources match their recorded text
     "homingFailedAlarm2WhatTheHomeSwitchesRead": "Homing failed (alarm 2): what the home switches read tells a blocked axis from a switch that does not close.",
     "homingRequiresAnIdleMachineWithTheSpindleStopped": "Homing requires an idle machine with the spindle stopped.",
     "howFarACutMayReachBelowTheStock": "How far a cut may reach below the stock bottom, into what the stock lies on.",
-    "howFarBelowTheStockTopACutMay": "How far below the stock top a cut may reach, in total.",
+    "howFarBelowTheStockTopACutMay": "How far below the stock top a cut may reach, in total, without a cutout's planned overcut.",
     "howFarBelowTheTopWhichTheProbeTouches": "How far below the top, which the probe touches first, it touches the sides.",
     "howFarInTheProbeMovesOutFromWhere": "How far in {{p0}} the probe moves out from where it starts, then comes down and touches back: past a corner's side, or a boss's, which takes more than half the boss plus the ball's radius. A pocket's centring searches this far each way.",
     "howFarTheProbeSearchesDownBeforeTheMachine": "How far the probe searches down before the machine alarms. After a probe change, or the travel to an anchor, it starts near the top of Z travel.",
@@ -7760,7 +7760,7 @@ exports[`translation resources > the French resources match their recorded text 
     "homingFailedAlarm2WhatTheHomeSwitchesRead": "Échec de la prise d’origine (alarme 2) : l’état des contacts d’origine distingue un axe bloqué d’un contact qui ne se ferme pas.",
     "homingRequiresAnIdleMachineWithTheSpindleStopped": "La prise d’origine exige une machine au repos, la broche arrêtée.",
     "howFarACutMayReachBelowTheStock": "Jusqu’où une coupe peut dépasser sous le bas de la matière, dans ce sur quoi elle repose.",
-    "howFarBelowTheStockTopACutMay": "Jusqu’où une coupe peut descendre sous le dessus de la matière, au total.",
+    "howFarBelowTheStockTopACutMay": "Jusqu’où une coupe peut descendre sous le dessus de la matière, au total, sans compter le dépassement prévu d’une découpe.",
     "howFarBelowTheTopWhichTheProbeTouches": "Distance sous le dessus, que la sonde touche d’abord, à laquelle elle touche les côtés.",
     "howFarInTheProbeMovesOutFromWhere": "Distance dont la sonde s’écarte en {{p0}} de son point de départ, avant de descendre puis de revenir toucher : au-delà du côté d’un coin, ou de celui d’un bossage, ce qui demande plus de la moitié du bossage plus le rayon de la bille. Le centrage d’une poche cherche jusqu’à cette distance de chaque côté.",
     "howFarTheProbeSearchesDownBeforeTheMachine": "Distance que la sonde cherche vers le bas avant que la machine se mette en alarme. Après un changement de sonde, ou le déplacement vers un repère, elle part près du haut de la course Z.",

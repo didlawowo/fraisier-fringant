@@ -278,7 +278,7 @@ export function SurveyView({
   return (
     <Card
       size="sm"
-      className="absolute right-4 bottom-4 z-10 max-h-[calc(100%-6rem)] w-88 max-w-full overflow-y-auto"
+      className="absolute right-4 bottom-4 z-10 max-h-[calc(100%-10rem)] w-88 max-w-full overflow-y-auto"
     >
       <CardHeader>
         <CardTitle>

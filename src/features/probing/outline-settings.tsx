@@ -12,7 +12,6 @@ import {
 } from "@/components/ui/field"
 import { OptionSelect } from "@/components/option-select"
 import { Hint } from "@/components/workspace/hint"
-import { formatMillimetres } from "@/domain/geometry/millimetres"
 import { EDGE_SIDES, edgeKey, sameEdge } from "@/domain/plate/item-edges"
 import type { ItemEdge, ItemEdgeRef } from "@/domain/plate/item-edges"
 import { OutlineParamsSchema } from "@/domain/probing/tasks/outline/params"
@@ -35,6 +34,7 @@ import {
   useProbingDraft,
   useProbingForm,
 } from "@/features/probing/probing-form"
+import { shownNumber } from "@/i18n/renderer"
 
 export type OutlineSettingsProps = {
   value: OutlineParams
@@ -69,8 +69,8 @@ function outlineDescription(
   if (!outline.ok)
     return t("outline.nothingToTrace", { reason: outline.reason })
   const { min, max } = roundOutward(outline.bounds)
-  const [x0, y0, x1, y1] = [min[0], min[1], max[0], max[1]].map(
-    formatMillimetres
+  const [x0, y0, x1, y1] = [min[0], min[1], max[0], max[1]].map((value) =>
+    shownNumber(value)
   )
   return t("outline.tracesSpan", { x0, y0, x1, y1 })
 }

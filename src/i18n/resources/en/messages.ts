@@ -822,7 +822,7 @@ export const enMessages = {
   howFarACutMayReachBelowTheStock:
     "How far a cut may reach below the stock bottom, into what the stock lies on.",
   howFarBelowTheStockTopACutMay:
-    "How far below the stock top a cut may reach, in total.",
+    "How far below the stock top a cut may reach, in total, without a cutout's planned overcut.",
   howFarBelowTheTopWhichTheProbeTouches:
     "How far below the top, which the probe touches first, it touches the sides.",
   howFarInTheProbeMovesOutFromWhere:

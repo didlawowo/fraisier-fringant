@@ -61,7 +61,8 @@ const maxCutDepth: StageRule<"move"> = {
   id: "max-cut-depth",
   stage: "move",
   label: "Max cut depth",
-  description: "How far below the stock top a cut may reach, in total.",
+  description:
+    "How far below the stock top a cut may reach, in total, without a cutout's planned overcut.",
   severity: "warning",
   configurable: true,
   limit: { unit: "mm", min: 0, max: 1_000, default: 3 },

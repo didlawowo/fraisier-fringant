@@ -859,7 +859,7 @@ export const frMessages: UiResources["messages"] = {
   howFarACutMayReachBelowTheStock:
     "Jusqu’où une coupe peut dépasser sous le bas de la matière, dans ce sur quoi elle repose.",
   howFarBelowTheStockTopACutMay:
-    "Jusqu’où une coupe peut descendre sous le dessus de la matière, au total.",
+    "Jusqu’où une coupe peut descendre sous le dessus de la matière, au total, sans compter le dépassement prévu d’une découpe.",
   howFarBelowTheTopWhichTheProbeTouches:
     "Distance sous le dessus, que la sonde touche d’abord, à laquelle elle touche les côtés.",
   howFarInTheProbeMovesOutFromWhere:

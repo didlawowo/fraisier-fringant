@@ -16,9 +16,16 @@ import {
 import { useBedPicture } from "@/features/bed-photo/bed-picture"
 import { recordOf, watchRecord } from "@/formats/project/measure-record"
 
-/** Whether an Outside corner of a finished probing found the stock's corner where it lies now. */
-function cornerInPlace(plate: Plate, { outcome, fault, groups }: Survey) {
+/**
+ * Whether an Outside corner of a finished probing found the stock's corner where it lies now. A
+ * simulated one does not count: it finds the stock wherever the project puts it.
+ */
+function cornerInPlace(
+  plate: Plate,
+  { source, outcome, fault, groups }: Survey
+) {
   const { stock, stockAnchor, stockTurn } = plate.setup
+  if (source !== "controller") return false
   if (!stock || outcome !== "completed" || fault !== null) return false
   return groups.some(({ routine, points }) => {
     if (routine?.params.routine !== "outside-corner" || !routine.diameter)

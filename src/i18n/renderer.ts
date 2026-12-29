@@ -37,7 +37,8 @@ export const shownText = createShownText(i18n)
  * it only where the number is shown: fields, NC and saved data keep the decimal point.
  */
 export const shownNumber = (value: number, digits = 3) =>
-  value.toLocaleString(i18n.language, {
+  // Adding 0 to the rounded value writes a tiny negative as "0", not "-0".
+  (Number(value.toFixed(digits)) + 0).toLocaleString(i18n.language, {
     useGrouping: false,
     maximumFractionDigits: digits,
   })
