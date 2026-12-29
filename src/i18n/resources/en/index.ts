@@ -4,6 +4,7 @@ import { enDevice } from "./device"
 import { enFusion360 } from "./fusion360"
 import { enGcode } from "./gcode"
 import { enGlossary } from "./glossary"
+import { enHistory } from "./history"
 import { enJob } from "./job"
 import { enMeasure } from "./measure"
 import { enMenu } from "./menu"
@@ -41,6 +42,7 @@ export const enResources = {
   tools: enTools,
   viewer: enViewer,
   glossary: enGlossary,
+  history: enHistory,
   designRules: enDesignRules,
   measure: enMeasure,
   messages: enMessages,

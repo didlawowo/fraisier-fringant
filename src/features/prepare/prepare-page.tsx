@@ -5,6 +5,7 @@ import {
   ResizablePanel,
   ResizablePanelGroup,
 } from "@/components/ui/resizable"
+import { VersionTimeline } from "@/features/history/version-timeline"
 import { PrepareInspector } from "./inspector/prepare-inspector"
 import { PlateTree } from "./plate-tree/plate-tree"
 import { PrepareViewer } from "./prepare-viewer"
@@ -43,7 +44,12 @@ export function PreparePage() {
       </ResizablePanel>
       <ResizableHandle withHandle aria-label={t("page.resizeSidePanel")} />
       <ResizablePanel id="viewer" minSize={320}>
-        <PrepareViewer />
+        <div className="flex h-full min-h-0 flex-col">
+          <div className="min-h-0 flex-1">
+            <PrepareViewer />
+          </div>
+          <VersionTimeline />
+        </div>
       </ResizablePanel>
     </ResizablePanelGroup>
   )

@@ -5,6 +5,7 @@ import { frDevice } from "./device"
 import { frFusion360 } from "./fusion360"
 import { frGcode } from "./gcode"
 import { frGlossary } from "./glossary"
+import { frHistory } from "./history"
 import { frJob } from "./job"
 import { frMeasure } from "./measure"
 import { frMenu } from "./menu"
@@ -36,6 +37,7 @@ export const frResources: UiResources = {
   tools: frTools,
   viewer: frViewer,
   glossary: frGlossary,
+  history: frHistory,
   designRules: frDesignRules,
   measure: frMeasure,
   messages: frMessages,

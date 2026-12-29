@@ -20,6 +20,7 @@ import {
 import type { BedObstacle } from "@/domain/fixtures/bed-obstacles"
 import type { PlanePoint } from "@/domain/fixtures/bed-photo"
 import { formatMillimetres } from "@/domain/geometry/millimetres"
+import { dispatchWithAutoSave } from "@/features/history/auto-save"
 import { AppDialog } from "@/features/shell/app-dialog"
 import { AnnotatedPhoto } from "./annotated-photo"
 import type { FoundObstacles } from "./find-obstacles"
@@ -55,6 +56,7 @@ export function BedObstaclesDialog({
   onClose: () => void
 }) {
   const { t } = useTranslation("prepare")
+  const { t: history } = useTranslation("history")
   const id = useId()
   const workspace = useWorkspaceStore()
   const [choices, setChoices] = useState<readonly Choice[]>(() =>
@@ -94,14 +96,19 @@ export function BedObstaclesDialog({
       : t("bedObstacles.clear")
   }
   const apply = () => {
-    const result = workspace.dispatch({
-      type: "batch",
-      commands: taken.map(({ obstacle }) => ({
-        type: "fixture.add",
-        plateId,
-        fixture: obstacleFixture(obstacle, t("bedObstacles.name")),
-      })),
-    })
+    const result = dispatchWithAutoSave(
+      workspace,
+      {
+        type: "batch",
+        commands: taken.map(({ obstacle }) => ({
+          type: "fixture.add",
+          plateId,
+          fixture: obstacleFixture(obstacle, t("bedObstacles.name")),
+        })),
+      },
+      history("autoPhoto"),
+      () => toast.warning(history("limit"))
+    )
     if (!result.ok) {
       toast.error(t("bedObstacles.failed"), { description: result.error })
       return

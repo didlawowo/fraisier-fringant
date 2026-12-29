@@ -11,6 +11,7 @@ import { FixtureDefinitionDialog } from "@/features/device/fixture-definition-di
 import { HeightMapDialog } from "@/features/device/height-map-dialog"
 import { SetOriginDialog } from "@/features/device/set-origin-dialog"
 import { GCodeGlossaryDialog } from "@/features/glossary/gcode-glossary-dialog"
+import { HistoryDialog } from "@/features/history/history-dialog"
 import { ModelsDialog } from "@/features/models/models-dialog"
 import { AddOperationDialog } from "@/features/prepare/add-operation/add-operation-dialog"
 import { ProbingPicker } from "@/features/prepare/add-operation/probing-picker"
@@ -110,6 +111,10 @@ function OpenDialog({ dialog }: { dialog: WorkspaceDialog }) {
       return <SettingsDialog section={dialog.section} onClose={closeDialog} />
     case "workspace-settings":
       return <WorkspaceSettingsDialog onClose={closeDialog} />
+    case "history":
+      return (
+        <HistoryDialog versionId={dialog.versionId} onClose={closeDialog} />
+      )
     case "import":
       return <ImportDialog plan={dialog.plan} />
     case "gcode-glossary": {

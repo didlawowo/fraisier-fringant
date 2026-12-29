@@ -135,7 +135,7 @@ The design rules ([design-rules.md](design-rules.md)) are the rules a project se
 
 A project keeps versions of its plates to come back to, and variants of them (`src/domain/workspace/versions.ts`): each has a name, a date, the version it comes from and a copy of the plates. `version.keep` keeps the plates as they are, from the current version, and becomes the current one; past 50 versions it is refused. `version.return` puts a version's plates back. When the work differs from the version it comes from, it is kept as a version first, and at 50 versions the return is refused rather than losing it. Keeping a version after a return makes a branch. `version.remove` attaches the versions that came from the removed one to its parent, and leaves the plates alone.
 
-Only the plates come back: the libraries, height maps, rule settings and device stay as they are. The plates returned to follow the device's present anchors and rack, as every plate does. Each of the four commands is a step Undo undoes. No screen offers versions yet.
+Only the plates come back: the libraries, height maps, rule settings and device stay as they are. The plates returned to follow the device's present anchors and rack, as every plate does. Each of the four commands is a step Undo undoes. Prepare shows the versions as a keyboard-navigable timeline; its history dialog compares plates, returns to a version or creates an atomic variant, and renames or removes versions. Applying a photo or a measure also keeps its resulting plates as one automatic version. At the 50-version limit the edit still applies without a new automatic version and the interface says so; manual keeping and a return that would need to preserve divergent work are refused rather than losing it.
 
 ## Undo and redo
 

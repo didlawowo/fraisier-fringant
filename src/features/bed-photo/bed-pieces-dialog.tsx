@@ -37,6 +37,7 @@ import { photoCommands, photoPlace } from "@/domain/plate/photo-plates"
 import type { TakenPiece } from "@/domain/plate/photo-plates"
 import { plateLabel } from "@/domain/plate/plate"
 import type { Plate } from "@/domain/plate/plate"
+import { dispatchWithAutoSave } from "@/features/history/auto-save"
 import { usePlateBedSetup } from "@/features/prepare/fixtures/plate-fixtures"
 import { AppDialog } from "@/features/shell/app-dialog"
 import { currentDialog, openDialog } from "@/features/shell/dialogs"
@@ -115,6 +116,7 @@ function PieceChoices({
   onClose: () => void
 }) {
   const { t } = useTranslation("prepare")
+  const { t: history } = useTranslation("history")
   const id = useId()
   const workspace = useWorkspaceStore()
   const plates = useWorkspace((state) => state.plates)
@@ -183,23 +185,30 @@ function PieceChoices({
           },
         ]
       })
-      const result = workspace.dispatch({
-        type: "batch",
-        commands: photoCommands(
-          plate.setup,
-          {
-            added,
-            moved,
-            clamps: clamps.flatMap(({ fixture }, index) => {
-              const choice = value.clamps[index]
-              if (!choice.taken) return []
-              return [choice.turned ? endForEnd(fixture) : fixture]
-            }),
-            found: new Set(clamps.map(({ fixture }) => fixture.definition.id)),
-          },
-          t("bedPieces.notice")
-        ),
-      })
+      const result = dispatchWithAutoSave(
+        workspace,
+        {
+          type: "batch",
+          commands: photoCommands(
+            plate.setup,
+            {
+              added,
+              moved,
+              clamps: clamps.flatMap(({ fixture }, index) => {
+                const choice = value.clamps[index]
+                if (!choice.taken) return []
+                return [choice.turned ? endForEnd(fixture) : fixture]
+              }),
+              found: new Set(
+                clamps.map(({ fixture }) => fixture.definition.id)
+              ),
+            },
+            t("bedPieces.notice")
+          ),
+        },
+        history("autoPhoto"),
+        () => toast.warning(history("limit"))
+      )
       if (!result.ok) {
         toast.error(t("bedPieces.failed"), { description: result.error })
         return
