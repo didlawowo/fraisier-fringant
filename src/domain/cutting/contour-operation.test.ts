@@ -163,9 +163,9 @@ describe("contour operation", () => {
       expect(lines.slice(0, 5)).toEqual([
         "G21 G90 G17 G94",
         "T5 M6",
-        `G0 X${plan.value.start[0].toFixed(6)} Y${plan.value.start[1].toFixed(6)}`,
-        "G0 Z25.000000",
-        "M3 S12000.000000",
+        `G0 X${Number(plan.value.start[0].toFixed(4))} Y${Number(plan.value.start[1].toFixed(4))}`,
+        "G0 Z25",
+        "M3 S12000",
       ])
       expect(lines.length).toBe(plan.value.moves.length + 6)
       for (const [index, move] of plan.value.moves.entries()) {
@@ -180,21 +180,21 @@ describe("contour operation", () => {
         if (move.kind === "line") code = 1
         if (move.kind === "arc") code = move.clockwise ? 2 : 3
         expect(words.G).toBe(code)
-        expect(words.Z).toBeCloseTo(move.to[2], 5)
+        expect(words.Z).toBeCloseTo(move.to[2], 4)
         if (move.from[0] !== move.to[0] || move.from[1] !== move.to[1]) {
-          expect(words.X).toBeCloseTo(move.to[0], 5)
-          expect(words.Y).toBeCloseTo(move.to[1], 5)
+          expect(words.X).toBeCloseTo(move.to[0], 4)
+          expect(words.Y).toBeCloseTo(move.to[1], 4)
         } else {
           expect(words.X).toBeUndefined()
           expect(words.Y).toBeUndefined()
         }
         if (move.kind !== "rapid") expect(words.F).toBe(move.feed)
         if (move.kind === "arc") {
-          expect(words.I).toBeCloseTo(move.center[0] - move.from[0], 5)
-          expect(words.J).toBeCloseTo(move.center[1] - move.from[1], 5)
+          expect(words.I).toBeCloseTo(move.center[0] - move.from[0], 4)
+          expect(words.J).toBeCloseTo(move.center[1] - move.from[1], 4)
         }
       }
-      expect(lines.at(-2)).toBe("G0 Z25.000000")
+      expect(lines.at(-2)).toBe("G0 Z25")
       expect(lines.at(-1)).toBe("M5")
       const compiled = compilePlate(plate, [tool])
       expect(compiled.mode).toBe("compose")
@@ -221,8 +221,8 @@ describe("contour operation", () => {
       ...plate,
       setup: { ...plate.setup, stock: { ...stock, height: 8 } },
     }
-    expect(ncOf(changed)).toContain("Z-5.100000")
-    expect(ncOf(changed)).toContain("G0 Z28.000000")
+    expect(ncOf(changed)).toContain("Z-5.1")
+    expect(ncOf(changed)).toContain("G0 Z28")
     expect(ncOf(changed)).not.toBe(original)
     const moved = {
       ...plate,
@@ -235,8 +235,11 @@ describe("contour operation", () => {
     // Independent rotation around the centre of the stock (50,50).
     const a = (5 * Math.PI) / 180
     expect(ncOf(rotated).split("\n")[2]).toBe(
-      `G0 X${(50 + 11 * Math.cos(a)).toFixed(6)} Y${(50 + 11 * Math.sin(a)).toFixed(6)}`
+      `G0 X${Number((50 + 11 * Math.cos(a)).toFixed(4))} Y${Number((50 + 11 * Math.sin(a)).toFixed(4))}`
     )
+    // The Z1 refuses an executable line longer than 63 bytes.
+    for (const line of ncOf(rotated).split("\n"))
+      expect(line.length).toBeLessThanOrEqual(63)
     expect(ncOf(plate, [{ ...tool, diameter: 4 }])).not.toBe(original)
     expect(plate.operations[0].source).toEqual(source)
   })
@@ -391,7 +394,7 @@ describe("contour operation", () => {
         expectedRevision: 0,
       }).ok
     ).toBe(true)
-    expect(ncOf(store.state.plates[0])).toContain("G0 Z30.000000")
+    expect(ncOf(store.state.plates[0])).toContain("G0 Z30")
     expect(store.undo()).toBe(true)
     expect(store.state.plates[0].operations[0].source).toEqual(source)
     expect(store.undo()).toBe(true)

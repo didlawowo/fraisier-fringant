@@ -79,7 +79,9 @@ export function holderGeometry(tool: Tool, diameter: number) {
   }
 }
 
-const word = (letter: string, value: number) => `${letter}${value.toFixed(6)}`
+/** To 0.0001 mm: an arc carries six words, and a machine refuses a line that is too long. */
+const word = (letter: string, value: number) =>
+  `${letter}${Number(value.toFixed(4))}`
 
 /** Keep the planner's endpoints, direction, ramping and feeds, with relative I/J offsets. */
 function contourNc(
