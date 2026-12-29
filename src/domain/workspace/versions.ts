@@ -10,6 +10,8 @@ import {
   ok,
 } from "../primitives"
 import type { Result } from "../primitives"
+import { setupOnProject } from "./project-profile"
+import type { ProjectProfile } from "./project-profile"
 import type { WorkspaceState } from "./workspace"
 
 /** The most saved versions a project holds. */
@@ -47,7 +49,7 @@ export type KeepVersionCommand = {
 }
 
 export type ReturnVersionCommand = {
-  readonly type: "version.return" | "version.restore"
+  readonly type: "version.return"
   readonly versionId: string
 }
 
@@ -58,7 +60,7 @@ export type RenameVersionCommand = {
 }
 
 export type RemoveVersionCommand = {
-  readonly type: "version.remove" | "version.delete"
+  readonly type: "version.remove"
   readonly versionId: string
 }
 
@@ -160,6 +162,22 @@ function samePlates(left: readonly Plate[], right: readonly Plate[]): boolean {
   )
 }
 
+/**
+ * A version's plates on the project's device as it is now: its anchors and rack are the
+ * machine's, not the version's, so what is kept relative to an anchor follows it. Plates already
+ * on them keep their identity.
+ */
+function platesOnProject(
+  plates: readonly Plate[],
+  profile: ProjectProfile
+): readonly Plate[] {
+  const next = plates.map((plate) => {
+    const setup = setupOnProject(plate.setup, profile, true)
+    return setup === plate.setup ? plate : { ...plate, setup }
+  })
+  return next.every((plate, index) => plate === plates[index]) ? plates : next
+}
+
 function selectedPlate(
   current: string | null | undefined,
   plates: readonly Plate[]
@@ -176,7 +194,8 @@ function selectedPlate(
 /**
  * Returns to a saved version. If the current plates differ from the current version, they are
  * first kept as another version, so returning never throws divergent work away. Only plates and
- * the version pointer change: libraries, height maps and the device stay as they are.
+ * the version pointer change: libraries, height maps and the device stay as they are, and the
+ * plates follow the device's present anchors (`platesOnProject`).
  */
 export function returnVersion(
   state: WorkspaceState,
@@ -186,20 +205,23 @@ export function returnVersion(
   const target = versions.find((version) => version.id === command.versionId)
   if (!target) return fail("The version no longer exists.")
   const current = currentVersionOf(state)
-  const divergent =
-    current !== undefined
-      ? !samePlates(state.plates, current.plates)
-      : !samePlates(state.plates, target.plates)
+  const { profile } = state.project
+  // Anchors read since the version was kept are no work of the user's.
+  const divergent = !samePlates(
+    platesOnProject(state.plates, profile),
+    platesOnProject((current ?? target).plates, profile)
+  )
   let nextVersions = versions
   if (divergent) {
     const saved = makeVersion(state, versions, current?.id ?? null)
     if (!saved.ok) return saved
     nextVersions = [...versions, saved.value]
   }
+  const plates = platesOnProject(target.plates, profile)
   return ok({
     ...state,
-    plates: target.plates,
-    selectedPlateId: selectedPlate(state.selectedPlateId, target.plates),
+    plates,
+    selectedPlateId: selectedPlate(state.selectedPlateId, plates),
     versions: nextVersions,
     currentVersionId: target.id,
   })
@@ -225,8 +247,8 @@ export function renameVersion(
 
 /**
  * Removes one version. Its children become children of the removed version's parent, preserving
- * the branches. Removing the current version selects its parent when possible, else the first
- * remaining version; the plates on screen are not changed.
+ * the branches. Removing the current version leaves the work coming from its parent, or from no
+ * version when it had none; the plates on screen are not changed.
  */
 export function removeVersion(
   state: WorkspaceState,
@@ -242,13 +264,7 @@ export function removeVersion(
         ? { ...version, parentId: removed.parentId }
         : version
     )
-  let currentVersionId = state.currentVersionId ?? null
-  if (currentVersionId === command.versionId) {
-    currentVersionId =
-      removed.parentId &&
-      remaining.some((version) => version.id === removed.parentId)
-        ? removed.parentId
-        : (remaining[0]?.id ?? null)
-  }
+  const held = state.currentVersionId ?? null
+  const currentVersionId = held === removed.id ? removed.parentId : held
   return ok({ ...state, versions: remaining, currentVersionId })
 }

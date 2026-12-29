@@ -501,11 +501,7 @@ export function applyCommand(
   if (!result.ok || result.value === state) return result
   // Each command in a batch has already passed through this writer. A return restores the
   // version's plates verbatim, so it must not rewrite their touched work origin either.
-  if (
-    command.type === "batch" ||
-    command.type === "version.return" ||
-    command.type === "version.restore"
-  )
+  if (command.type === "batch" || command.type === "version.return")
     return result
   const { plates } = result.value
   const kept = plates.map((plate) =>
@@ -1033,12 +1029,10 @@ function commandResult(
     case "version.keep":
       return keepVersion(state, command)
     case "version.return":
-    case "version.restore":
       return returnVersion(state, command)
     case "version.rename":
       return renameVersion(state, command)
     case "version.remove":
-    case "version.delete":
       return removeVersion(state, command)
     case "workspace.replace":
       return ok({
