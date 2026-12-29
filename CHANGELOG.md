@@ -4,6 +4,12 @@ Every notable change to OpenSpindle, newest first. The project follows
 [semantic versioning](https://semver.org/) and
 [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [0.32.1] — 2026-12-29
+
+### Fixes
+
+- *(job)* Mesurer et Usiner affichent un temps restant stable et des messages justes (#194)
+
 ## [0.32.0] — 2026-12-29
 
 ### Features
