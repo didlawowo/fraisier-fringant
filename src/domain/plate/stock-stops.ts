@@ -2,7 +2,7 @@ import type { Vec2 } from "../geometry/frame"
 import { fixtureBounds } from "../fixtures/definitions"
 import type { FixtureInstance } from "../fixtures/definitions"
 
-/** The radius of the shank of a screw recognised on the bed photo. */
+/** The radius of the shank of a screw in the bed. */
 export const STOCK_STOP_RADIUS = 2.5
 
 /** A screw whose shank can stop a stock edge. */
@@ -14,14 +14,14 @@ export type StockStop = {
 }
 
 /**
- * The small, photo-placed obstacles that are screws: their footprint, not the head's drawing,
- * decides whether they can serve as a stop.
+ * The small obstacles that are screws, found on the bed photo or put in a hole by hand: their
+ * footprint, not the head's drawing, decides whether they can serve as a stop.
  */
 export function stockStops(fixtures: readonly FixtureInstance[]): StockStop[] {
   return fixtures.flatMap((fixture) => {
     if (
       !fixture.enabled ||
-      !fixture.fromPhoto ||
+      !(fixture.fromPhoto || fixture.heightUnknown) ||
       fixture.definition.kind !== "other"
     )
       return []
