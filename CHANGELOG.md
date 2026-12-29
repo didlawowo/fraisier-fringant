@@ -4,6 +4,14 @@ Every notable change to OpenSpindle, newest first. The project follows
 [semantic versioning](https://semver.org/) and
 [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [0.23.0] — 2026-12-29
+
+### Features
+
+- *(project)* Un projet garde ses versions et permet d'y revenir ou d'en tirer des variantes (#143)
+- *(cutting)* Refuser une découpe qui sort de la matière ou passe trop près d'une bride ou d'une vis (#144) (#147)
+- *(shell)* Trois phases séparées, Préparer, Mesurer et Usiner (#148)
+
 ## [0.22.0] — 2026-12-29
 
 ### Features
