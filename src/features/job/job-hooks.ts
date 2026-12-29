@@ -44,7 +44,7 @@ import type { ProgramCheck } from "./program-check"
 import { evaluateRunChecklist } from "./run-checklist"
 import { useProbeReach } from "./use-probe-reach"
 import { useStockConflict } from "./use-stock-conflict"
-import type { RunChecklist } from "./run-checklist"
+import type { RunChecklist, RunContext } from "./run-checklist"
 
 /** The Run checklist of a plate, against the connected machine. */
 export function useRunChecklist(
@@ -56,7 +56,8 @@ export function useRunChecklist(
    * planned around every piece, so stocks that touch in the project do not stop it.
    */
   measuring = false,
-  neighbours: readonly Diagnostic[] = []
+  neighbours: readonly Diagnostic[] = [],
+  unconfirmed: RunContext["unconfirmed"] = null
 ): RunChecklist {
   const { t } = useTranslation("job")
   const snapshot = useMachineSnapshot()
@@ -90,6 +91,7 @@ export function useRunChecklist(
       compiled,
       diagnostics,
       neighbours,
+      unconfirmed,
       runFailures,
       designRules,
       snapshot,

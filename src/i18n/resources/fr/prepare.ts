@@ -1,6 +1,56 @@
 import type { UiResources } from "../en"
 
 export const frPrepare: UiResources["prepare"] = {
+  cut: {
+    title: "Découpe",
+    shapes: "Rond ou rectangle",
+    stock: "Choisissez une plaque avec de la matière.",
+    circle: "Rond",
+    rectangle: "Rectangle",
+    photo:
+      "La photo place la forme à environ 1 mm près. Vérifiez le centre sur la machine.",
+    tool: "Fraise",
+    empty: "Ajoutez une fraise droite avec un diamètre à la bibliothèque.",
+    spindleSpeed: "Broche (tr/min)",
+    cutFeed: "Avance (mm/min)",
+    plungeFeed: "Plongée (mm/min)",
+    depthPerPass: "Passe (mm)",
+    apply: "Appliquer les réglages",
+    keep: "Que gardez-vous ?",
+    inside: "Le rond",
+    rect: "Le rectangle",
+    outside: "La plaque",
+    tabs: "Attaches",
+    risk: "Avec moins de deux attaches, la pièce peut se coincer et sauter.",
+    depth:
+      "Profondeur {{total}} mm = épaisseur {{stock}} mm + {{extra}} mm. La fraise marque le plateau.",
+    x: "Centre X",
+    y: "Centre Y",
+    width: "Largeur",
+    diameter: "Diamètre",
+    height: "Hauteur",
+    legend:
+      "Déplacez la forme ou sa poignée. Le passage de la fraise est bleu et les attaches orange.",
+    dry: "Lancer le passage à blanc",
+    notice:
+      "Broche éteinte, fraise 2 mm au-dessus de la matière. Montez la fraise choisie et réglez le zéro Z avant de lancer.",
+    next: "Repère suivant",
+    again: "Rejouer le repère",
+    raise: "Remonter la fraise",
+    stop: "Arrêter",
+    confirm: "C’est bien centré",
+    confirmed: "Centre confirmé à l’œil",
+    move: "Décaler de 0,1 mm",
+    left: "Vers la gauche",
+    back: "Vers l’arrière",
+    front: "Vers l’avant",
+    right: "Vers la droite",
+    ended:
+      "Passage à blanc interrompu. Vérifiez la machine avant de recommencer.",
+    mark: "Repère {{number}} / {{total}}",
+    edit: "Changer la fraise ou les paramètres",
+    cancel: "Annuler",
+  },
   unavailable: "{{label}} indisponible",
   page: {
     resizeSidePanel: "Redimensionner le panneau latéral",

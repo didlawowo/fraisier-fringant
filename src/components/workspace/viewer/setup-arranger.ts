@@ -1,3 +1,4 @@
+import type { ContourViewInput } from "./contour-view"
 import * as THREE from "three"
 import type { OrbitControls } from "three/addons/controls/OrbitControls.js"
 import {
@@ -135,6 +136,7 @@ export type PickedPoint = {
 
 /** The arrangement the host shows; its owner sets it on every change. */
 export type ArrangeView = {
+  readonly contour?: ContourViewInput | null
   readonly selection: ArrangeSelection | null
   /** Drags and point picks move the selected item; only set when it can move. */
   readonly moving: boolean

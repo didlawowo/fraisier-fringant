@@ -5,6 +5,7 @@
  * `{{n0}}` one that starts with a number and `{{k0}}` one translated here too or a code.
  */
 export const enMessages = {
+  contourOrder: "{{p0}}: Cut the inner contour before the outer contour.",
   aBedSetupEnablesAtMostFixtures:
     "A bed setup enables at most {{p0}} fixtures.",
   aCentralDirectoryRecordHasTheWrongSignature:

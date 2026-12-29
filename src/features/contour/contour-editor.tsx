@@ -1,0 +1,137 @@
+import { useId, useState } from "react"
+import { useTranslation } from "react-i18next"
+import { Button } from "@/components/ui/button"
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { OptionSelect } from "@/components/option-select"
+import { BoundedMeasurementInput } from "@/components/workspace/coordinate-input"
+import {
+  cutDepth,
+  dimensions,
+  loosePartRisk,
+  reshape,
+} from "@/domain/cutting/contour-setup"
+import type { ContourSource } from "@/domain/cutting/source"
+import type { Plate } from "@/domain/plate/plate"
+import { shownText } from "@/i18n/renderer"
+import { useContour } from "./use-contour"
+import { ToolSettings } from "./tool-settings"
+import { CentreCheck } from "./centre-check"
+
+export function ContourEditor({ plate, id }: { plate: Plate; id: string }) {
+  const { t } = useTranslation("prepare")
+  const contour = useContour(plate, id)
+  const [editing, edit] = useState(false)
+  const uid = useId()
+  const stock = plate.setup.stock
+  if (!contour || !stock) return null
+  const { source, tool, commit, extra } = contour
+  const { shape, tabs, keep, overcut } = source
+  const circle = shape.kind === "circle"
+  const size = dimensions(shape)
+  function update(next: ContourSource, diameter = tool?.diameter) {
+    if (
+      next.shape.kind === "rectangle" &&
+      next.keep === "outside" &&
+      diameter
+    ) {
+      next = {
+        ...next,
+        shape: {
+          ...next.shape,
+          cornerRadius: Math.max(next.shape.cornerRadius ?? 0, diameter / 2),
+        },
+      }
+    }
+    return next
+  }
+  const fields = ["x", "y", "width", "height"] as const
+  return (
+    <FieldGroup>
+      <p>{t("cut.photo")}</p>
+      <p>{t("cut.legend")}</p>
+      <FieldGroup className="grid grid-cols-2 gap-2">
+        {fields.map((key) => {
+          if (circle && key === "height") return null
+          const label = t(`cut.${circle && key === "width" ? "diameter" : key}`)
+          return (
+            <Field key={key}>
+              <FieldLabel htmlFor={uid + key}>{label}</FieldLabel>
+              <BoundedMeasurementInput
+                label={label}
+                id={uid + key}
+                value={size[key]}
+                unit="mm"
+                axis={key === "y" || key === "height" ? "Y" : "X"}
+                min={key === "width" || key === "height" ? 0.001 : undefined}
+                onCommit={(value) =>
+                  commit({ ...source, shape: reshape(shape, { [key]: value }) })
+                }
+              />
+            </Field>
+          )
+        })}
+      </FieldGroup>
+      <Field>
+        <FieldLabel>{t("cut.keep")}</FieldLabel>
+        <OptionSelect<ContourSource["keep"]>
+          aria-label={t("cut.keep")}
+          value={keep}
+          options={[
+            { value: "inside", label: t(circle ? "cut.inside" : "cut.rect") },
+            { value: "outside", label: t("cut.outside") },
+          ]}
+          onValueChange={(value) => commit(update({ ...source, keep: value }))}
+        />
+      </Field>
+      <Field>
+        <FieldLabel htmlFor={uid}>{t("cut.tabs")}</FieldLabel>
+        <BoundedMeasurementInput
+          id={uid}
+          label={t("cut.tabs")}
+          unit=""
+          axis="Z"
+          value={tabs.count}
+          min={0}
+          onCommit={(count) =>
+            commit({ ...source, tabs: { ...tabs, count: Math.round(count) } })
+          }
+        />
+      </Field>
+      {loosePartRisk(tabs.count) && <p role="alert">{t("cut.risk")}</p>}
+      <p className="font-numeric">
+        {t("cut.depth", {
+          total: +cutDepth(stock, overcut).toFixed(4),
+          stock: stock.height,
+          extra: overcut,
+        })}
+      </p>
+      <p className="font-numeric">
+        {tool && `${shownText(tool.name)} · Ø ${tool.diameter} mm`}
+      </p>
+      <Button variant="outline" onClick={() => edit(!editing)}>
+        {t(editing ? "cut.cancel" : "cut.edit")}
+      </Button>
+      {editing && (
+        <ToolSettings
+          current={tool}
+          values={source}
+          apply={(selected, values) => {
+            if (
+              commit(
+                update({ ...source, ...values }, selected.diameter),
+                selected.id
+              )
+            )
+              edit(false)
+          }}
+        />
+      )}
+      {extra.map((item, index) => (
+        <p role="alert" key={index}>
+          {shownText(item.message)}
+        </p>
+      ))}
+      <CentreCheck contour={contour} editing={editing} />
+    </FieldGroup>
+  )
+}

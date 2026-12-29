@@ -1,3 +1,4 @@
+import { useContour } from "@/features/contour/use-contour"
 import { SurveyView } from "./survey-view"
 import {
   shownBedPicture,
@@ -353,7 +354,25 @@ export function PrepareViewer() {
   const hidden = useHiddenLines()
   const hiddenFixtures = useHiddenFixtureIds()
   const ghosts = useGhosts()
-  const marked = useWorkspaceProblems()
+  const baseProblems = useWorkspaceProblems()
+  const contour = useContour(plate, selection.operationId)
+  const marked = useMemo(() => {
+    if (!contour) return baseProblems
+    const problems = [...baseProblems.problems]
+    const diagnostics = new Map(baseProblems.diagnostics)
+    contour.extra.forEach((item, index) => {
+      const marker = viewerProblem(
+        contour.plate.id,
+        "contour-extra-" + index,
+        item
+      )
+      if (marker) {
+        problems.push(marker)
+        diagnostics.set(problemMarkerId(marker), item)
+      }
+    })
+    return { problems, diagnostics }
+  }, [contour, baseProblems])
   const results = useDesignRuleResults()
   const showProblem = useShowProblem()
   // A design rule violation is marked while it is shown.
@@ -415,6 +434,10 @@ export function PrepareViewer() {
       }
     }
     return {
+      contour:
+        contour && !moving && !picking
+          ? { ...contour, diameter: contour.tool?.diameter ?? null }
+          : null,
       selection: target ? arrange.selection : null,
       moving,
       axes: arrange.axes,
@@ -433,6 +456,8 @@ export function PrepareViewer() {
     }
   }, [
     target,
+    contour,
+    camera.oneBed,
     arrange,
     pickedEdges,
     pickedTargets,

@@ -1,6 +1,8 @@
 import type { UiResources } from "../en"
 
 export const frMessages: UiResources["messages"] = {
+  contourOrder:
+    "{{p0}} : passe le contour intérieur avant le contour extérieur.",
   aBedSetupEnablesAtMostFixtures:
     "Une configuration du plateau active au plus {{p0}} montages.",
   aCentralDirectoryRecordHasTheWrongSignature:
