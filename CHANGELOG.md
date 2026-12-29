@@ -4,6 +4,12 @@ Every notable change to OpenSpindle, newest first. The project follows
 [semantic versioning](https://semver.org/) and
 [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [0.30.0] — 2026-12-29
+
+### Features
+
+- *(cutting)* Poser, régler et vérifier une découpe ronde ou rectangulaire (#178)
+
 ## [0.29.0] — 2026-12-29
 
 ### Features
