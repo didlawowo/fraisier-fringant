@@ -25,6 +25,8 @@ import { fromBase64 } from "../base64-json"
 import { upgradeTool } from "../tool-library/upgrade"
 import { ProjectBedPhotoSchema } from "./bed-photo"
 import type { ProjectBedPhoto } from "./bed-photo"
+import { keepRecord, recordOf, MeasureRecordSchema } from "./measure-record"
+import type { MeasureRecord } from "./measure-record"
 import { PROJECT_LIMITS } from "./step-nc"
 
 /**
@@ -37,8 +39,11 @@ import { PROJECT_LIMITS } from "./step-nc"
  * Version 13: the bed's photo is saved with the project.
  * Version 14: saved project versions and the current version are kept with the plates.
  * Version 15: a contour operation stores its machining parameters, not its NC.
+ * Version 16: optional bed readings and interruption point.
  */
 export const PROJECT_SCHEMA_VERSION = 15
+// Keep files without readings readable by apps that only support the base format.
+export const MEASURED_PROJECT_SCHEMA_VERSION = 16
 
 /** The workspace fields a project stores exactly as the workspace holds them. */
 type WorkspaceData = Pick<
@@ -72,11 +77,13 @@ export type ProjectModel = z.infer<typeof ProjectModelSchema>
  * A saved project: the workspace's plates, libraries and selections, and the models its fixtures use.
  */
 export type ProjectDocument = WorkspaceData & {
-  readonly schemaVersion: typeof PROJECT_SCHEMA_VERSION
+  readonly schemaVersion:
+    typeof PROJECT_SCHEMA_VERSION | typeof MEASURED_PROJECT_SCHEMA_VERSION
   readonly name: WorkspaceState["project"]["name"]
   readonly models: readonly ProjectModel[]
   /** Absent in earlier projects, whose first plate identifies their device. */
   readonly profile?: ProjectProfile
+  readonly measure?: MeasureRecord
   /** The bed's photo; absent when none was taken. */
   readonly bedPhoto?: ProjectBedPhoto
 }
@@ -277,8 +284,12 @@ function consistencyIssues(document: ProjectDocument): Issue[] {
  */
 export const ProjectDocumentSchema = z
   .strictObject({
-    schemaVersion: z.literal(PROJECT_SCHEMA_VERSION),
+    schemaVersion: z.literal([
+      PROJECT_SCHEMA_VERSION,
+      MEASURED_PROJECT_SCHEMA_VERSION,
+    ]),
     name: TextSchema,
+    measure: MeasureRecordSchema.optional(),
     profile: ProjectProfileSchema.optional(),
     plates: z.array(PlateSchema).max(PROJECT_LIMITS.plates),
     selectedPlateId: EntityIdSchema.nullable(),
@@ -305,6 +316,15 @@ export const ProjectDocumentSchema = z
     bedPhoto: ProjectBedPhotoSchema.optional(),
   })
   .superRefine((document, context) => {
+    if (
+      document.measure &&
+      document.schemaVersion !== MEASURED_PROJECT_SCHEMA_VERSION
+    )
+      context.addIssue({
+        code: "custom",
+        path: ["schemaVersion"],
+        message: "Bed readings require project format 16.",
+      })
     for (const found of consistencyIssues(document))
       context.addIssue({ code: "custom", ...found })
   }) satisfies z.ZodType<ProjectDocument>
@@ -330,9 +350,13 @@ export function projectDocument(
     versions,
     currentVersionId,
   } = state
+  const measure = recordOf(state.project.profile)
   return {
-    schemaVersion: PROJECT_SCHEMA_VERSION,
+    schemaVersion: measure
+      ? MEASURED_PROJECT_SCHEMA_VERSION
+      : PROJECT_SCHEMA_VERSION,
     name: state.project.name,
+    ...(measure && { measure }),
     profile: state.project.profile,
     plates,
     selectedPlateId,
@@ -359,9 +383,12 @@ export function projectWorkspace(
     name,
     models: _models,
     bedPhoto: _bedPhoto,
+    measure,
     profile,
     ...data
   } = document
+  const opened = { ...(profile ?? projectProfileOf(data.plates)) }
+  if (measure) keepRecord(opened, measure)
   return {
     ...data,
     versions: data.versions ?? [],
@@ -369,7 +396,7 @@ export function projectWorkspace(
     project: {
       name,
       fileName,
-      profile: profile ?? projectProfileOf(data.plates),
+      profile: opened,
     },
   }
 }

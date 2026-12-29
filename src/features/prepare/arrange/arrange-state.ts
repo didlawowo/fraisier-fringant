@@ -6,6 +6,10 @@ import type {
   ArrangeSelection,
 } from "@/components/workspace/bed-viewer"
 import type { Plate } from "@/domain/plate/plate"
+import type {
+  CutoutDrag,
+  CutoutSelection,
+} from "@/components/workspace/viewer/cutout-interaction"
 import { sameSetupItem, setupItem } from "@/domain/plate/setup-items"
 import type {
   MoveAxes,
@@ -33,6 +37,8 @@ export type ArrangeState = {
   readonly snap: boolean
   /** Picking for an operation, which clicks then do instead of selecting. */
   readonly picking: OperationPicking | null
+  /** The cutout whose handles and fields are selected. */
+  readonly cutout: CutoutSelection | null
 }
 
 const arrangeAtom = createAtom<ArrangeState>({
@@ -41,13 +47,30 @@ const arrangeAtom = createAtom<ArrangeState>({
   axes: "xy",
   snap: true,
   picking: null,
+  cutout: null,
 })
 
 /** How far a drag has moved its item, while it lasts. */
 export const dragAtom = createAtom<ArrangeDrag | null>(null)
 
+/** The dragged cutout as it is shown, while the drag lasts. */
+export const cutoutDragAtom = createAtom<CutoutDrag | null>(null)
+
 export const useArrange = () => useSelector(arrangeAtom)
 export const useArrangeDrag = () => useSelector(dragAtom)
+export const useCutoutDrag = () => useSelector(cutoutDragAtom)
+export const useCutoutSelection = () =>
+  useSelector(arrangeAtom, (state) => state.cutout)
+
+/** Selects a cutout in the viewer and its fields in the inspector. */
+export const selectCutout = (selection: CutoutSelection | null) =>
+  arrangeAtom.set((state) => ({
+    ...state,
+    selection: null,
+    moving: false,
+    picking: null,
+    cutout: selection,
+  }))
 export const useArrangeSelection = () =>
   useSelector(arrangeAtom, (state) => state.selection)
 
@@ -59,6 +82,7 @@ export function selectSetupItem(
   arrangeAtom.set((state) => ({
     ...state,
     selection,
+    cutout: null,
     moving: state.moving && movable,
   }))
 }
@@ -75,6 +99,7 @@ export const setPicking = (picking: OperationPicking | null) =>
   arrangeAtom.set((state) => ({
     ...state,
     picking,
+    cutout: null,
     moving: picking ? false : state.moving,
   }))
 

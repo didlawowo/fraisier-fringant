@@ -42,7 +42,10 @@ test("adds, edits and removes a cut; an invalid draft is not committed", async (
     "data-invalid",
     "false"
   )
-  expect(screen.queryByRole("button", { name: "Remove cut-out" })).toBeNull()
+  expect(changed).toHaveBeenLastCalledWith({
+    ...original,
+    cutouts: [{ x: 37.5, y: 25, width: 75, depth: 50 }],
+  })
   fireEvent.change(width, { target: { value: "" } })
   expect(width).toHaveValue(null)
   expect(width).toHaveAttribute("value", "")
@@ -54,7 +57,7 @@ test("adds, edits and removes a cut; an invalid draft is not committed", async (
   })
   fireEvent.change(field("Width (mm)"), { target: { value: "121" } })
   fireEvent.change(field("Depth (mm)"), { target: { value: "80" } })
-  fireEvent.click(screen.getByRole("button", { name: "Add cut-out" }))
+  fireEvent.click(screen.getByRole("button", { name: "Save cut-out" }))
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "The cut-out must stay inside the stock."
   )
@@ -63,10 +66,10 @@ test("adds, edits and removes a cut; an invalid draft is not committed", async (
     "data-invalid",
     "true"
   )
-  expect(changed).not.toHaveBeenCalled()
+  expect(changed).toHaveBeenCalledTimes(1)
 
   fireEvent.change(field("Width (mm)"), { target: { value: "120" } })
-  fireEvent.click(screen.getByRole("button", { name: "Add cut-out" }))
+  fireEvent.click(screen.getByRole("button", { name: "Save cut-out" }))
   await waitFor(() =>
     expect(changed).toHaveBeenLastCalledWith({
       ...original,

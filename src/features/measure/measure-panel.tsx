@@ -1,3 +1,4 @@
+import { ReopenPanel } from "./reopen-panel"
 import { useEffect, useMemo, useState } from "react"
 import { Link } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
@@ -67,7 +68,15 @@ import {
 import type { Measure } from "./measure-store"
 
 /** The bed measure on the Measure tab: what it will touch, how far it is, then what it found. */
-export function MeasurePanel({ emptyReason }: { emptyReason?: string | null }) {
+export function MeasurePanel(props: { emptyReason?: string | null }) {
+  return (
+    <ReopenPanel>
+      <StandardPanel {...props} />
+    </ReopenPanel>
+  )
+}
+
+function StandardPanel({ emptyReason }: { emptyReason?: string | null }) {
   const { t } = useTranslation("measure")
   const measure = useMeasure()
   if (!measure)

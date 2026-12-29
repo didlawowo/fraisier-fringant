@@ -1,3 +1,5 @@
+import { compareCheck } from "@/domain/probing/tasks/measure/quick-check"
+import { targetProgram } from "./reopen"
 import { machineToBed } from "@/domain/anchors/stored-anchors"
 import type { FixtureKit } from "@/domain/fixtures/fixture-kit"
 import type { Plate } from "@/domain/plate/plate"
@@ -119,11 +121,26 @@ export function afterJob(
       },
     })
   const done = [...measure.done, program]
-  const next = done.length < PROGRAM_LIMIT ? nextProgram(context, world) : null
+  let { followUp } = measure
+  let next = null
+  if (followUp?.kind === "check") {
+    const found = onBed(job, program.plate, context.kit, measure.atSensor)
+    const result = found && compareCheck(followUp.kept, program, found.groups)
+    if (!result || result.length !== 1)
+      return stopped({ code: "job", message: null })
+    followUp = { ...followUp, results: [...followUp.results, ...result] }
+    next = followUp.plan.programs.at(done.length) ?? null
+  } else if (done.length < PROGRAM_LIMIT) {
+    next =
+      followUp?.kind === "target"
+        ? targetProgram(context, world, followUp.target)
+        : nextProgram(context, world)
+  }
   return {
     ...measure,
     read,
     done,
+    followUp,
     next,
     sent: false,
     world,

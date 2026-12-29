@@ -49,8 +49,8 @@ export function AppDialog({
         </DialogHeader>
         {toolbar && <div className="shrink-0 pr-3">{toolbar}</div>}
         <ScrollArea
-          className="min-h-0 min-w-0 flex-1"
-          viewportClassName="max-h-[calc(85vh-5rem)] overflow-x-hidden"
+          className="flex min-h-0 min-w-0 flex-1 flex-col"
+          viewportClassName="h-auto min-h-0 overflow-x-hidden"
         >
           {/* The padding leaves room for rings at the edges, such as cards', which the viewport clips. */}
           <div className="min-w-0 p-px pr-3">{children}</div>

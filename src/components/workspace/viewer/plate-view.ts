@@ -21,7 +21,7 @@ import {
   disposeObjects,
   inFixtureFrame,
 } from "@/lib/three-assets"
-import type { Stock } from "@/domain/stock/stock"
+import type { Stock, StockCutout } from "@/domain/stock/stock"
 import { stockGeometry } from "./stock-geometry"
 import type {
   ViewerPlate,
@@ -345,8 +345,24 @@ function stockEdges(
   return edges
 }
 
-function stockObjects(plate: ViewerPlate): THREE.Object3D[] {
-  const { stock } = plate
+type CutoutPreview = {
+  readonly index: number
+  readonly cut: StockCutout
+}
+
+function stockObjects(
+  plate: ViewerPlate,
+  preview: CutoutPreview | null = null
+): THREE.Object3D[] {
+  const stock =
+    preview && plate.stock
+      ? {
+          ...plate.stock,
+          cutouts: plate.stock.cutouts?.map((cut, index) =>
+            index === preview.index ? preview.cut : cut
+          ),
+        }
+      : plate.stock
   const bounds = plateStockBounds(plate)
   if (!stock || !bounds) return []
   const { top, body } = stockFaces(stock)
@@ -536,6 +552,8 @@ export class PlateView {
   private selectedItem: SetupItemRef | null = null
   /** An item drawn moved by a delta, while it is dragged or until its move arrives. */
   private preview: { item: SetupItemRef; delta: Point3 } | null = null
+  /** A cutout drawn at its dragged position, without a workspace edit yet. */
+  private cutoutPreview: CutoutPreview | null = null
 
   constructor(
     plate: ViewerPlate,
@@ -614,6 +632,7 @@ export class PlateView {
     this.current = plate
     // A move shown ahead of its arrival is now part of the plate.
     this.preview = null
+    this.cutoutPreview = null
     this.buildSetup(plate)
     if (!samePlate(previous, plate, ["fixtures"])) this.loadFixtures(plate)
     this.path.update(plate)
@@ -686,6 +705,16 @@ export class PlateView {
     this.applyPreview()
   }
 
+  /** Draws one cutout at its dragged position, or restores the plate's saved cutouts. */
+  setCutoutPreview(preview: CutoutPreview | null) {
+    const previous = this.cutoutPreview
+    if (previous?.index === preview?.index && previous?.cut === preview?.cut)
+      return
+    this.cutoutPreview = preview
+    replaceChildren(this.stock, stockObjects(this.current, preview))
+    this.context.invalidate()
+  }
+
   /** Applies selection, visibility and playback; returns whether anything changed. */
   present(presentation: PlatePresentation) {
     if (sameFields(PRESENTATION_EQUALITY, this.presentation, presentation))
@@ -753,7 +782,7 @@ export class PlateView {
   private buildSetup(plate: ViewerPlate) {
     this.axes.position.set(...plate.workOrigin)
     this.stock.position.set(0, 0, 0)
-    replaceChildren(this.stock, stockObjects(plate))
+    replaceChildren(this.stock, stockObjects(plate, this.cutoutPreview))
     const anchors = anchorMarkers(plate)
     replaceChildren(
       this.anchors,

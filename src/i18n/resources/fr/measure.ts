@@ -1,6 +1,26 @@
 import type { UiResources } from "../en"
 
 export const frMeasure: UiResources["measure"] = {
+  reopen: {
+    changed:
+      "Taille, position, montages ou sonde modifiés. Recommencez la mesure.",
+    delta: "Écart maximal de {{delta}} mm",
+    missing:
+      "Vérifiez la sonde, les ancrages et les montages avant de mesurer.",
+    moved: "Déplacée",
+    prepare: "Préparer le contrôle rapide",
+    remeasure: "Remesurer {{name}}",
+    resume: "Reprendre",
+    same: "Inchangée",
+    skip: "Continuer sans contrôler",
+    summary:
+      "Un coin par plaque accessible ({{count}} au total), {{duration}}.",
+    title: "Contrôle rapide",
+    unchecked: "Points de référence manquants",
+    unreachable:
+      "Aucun coin extérieur ne laisse assez de dégagement pour la sonde.",
+    unverified: "Mesures d’avant, non vérifiées",
+  },
   title: "Mesurer le plateau",
   description:
     "Palper chaque pièce du plateau : position, rotation, dimensions, découpes et hauteur.",
