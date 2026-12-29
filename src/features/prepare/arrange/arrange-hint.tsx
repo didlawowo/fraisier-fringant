@@ -49,8 +49,11 @@ function hintText(
   drag: ArrangeDrag | null
 ) {
   if (item.fixed) return item.fixed
-  if (!state.moving) return t("arrange.hint.moveTool")
   if (drag) return <span className="font-numeric">{dragText(t, drag)}</span>
+  if (!state.moving)
+    return item.ref.kind === "stock" && !item.locked
+      ? t("arrange.hint.dragStock")
+      : t("arrange.hint.moveTool")
   if (pick.from)
     return t("arrange.hint.clickToPoint", { label: pick.from.label })
   if (pick.notice === "pick-own-point")

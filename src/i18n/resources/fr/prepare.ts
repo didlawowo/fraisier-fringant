@@ -285,6 +285,7 @@ export const frPrepare: UiResources["prepare"] = {
       snapToPoints: "Aimanter aux points",
     },
     hint: {
+      dragStock: "Faites-la glisser, ou utilisez l'outil Déplacer (M).",
       moveTool: "Déplacez-le avec l'outil Déplacer (M).",
       drag: "{{moved}} mm",
       dragSnapped: "{{moved}} mm, sur {{snappedTo}}",

@@ -271,6 +271,7 @@ export const enPrepare = {
       snapToPoints: "Snap to points",
     },
     hint: {
+      dragStock: "Drag it, or use the Move tool (M).",
       moveTool: "Move it with the move tool (M).",
       drag: "{{moved}} mm",
       dragSnapped: "{{moved}} mm, on {{snappedTo}}",
