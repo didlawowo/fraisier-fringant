@@ -1,3 +1,4 @@
+import type { Diagnostic } from "@/domain/diagnostics"
 import { useMemo } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "@/components/ui/toast"
@@ -54,7 +55,8 @@ export function useRunChecklist(
    * A bed measure's program: it cuts nothing into another plate's stock, and its paths were
    * planned around every piece, so stocks that touch in the project do not stop it.
    */
-  measuring = false
+  measuring = false,
+  neighbours: readonly Diagnostic[] = []
 ): RunChecklist {
   const { t } = useTranslation("job")
   const snapshot = useMachineSnapshot()
@@ -87,6 +89,7 @@ export function useRunChecklist(
       plate,
       compiled,
       diagnostics,
+      neighbours,
       runFailures,
       designRules,
       snapshot,

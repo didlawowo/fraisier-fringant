@@ -658,7 +658,7 @@ function CurrentStage({
         <ToolChangePrompt
           view={view}
           operation={stage?.operation ?? null}
-          confirm={actions.confirmToolChange}
+          actions={actions}
         />
       )
     case "waiting-review":

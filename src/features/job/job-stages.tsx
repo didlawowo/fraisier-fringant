@@ -126,10 +126,12 @@ export function EndedStage({ view }: { view: JobViewOf<"ended"> }) {
   return (
     <StageCard
       title={text.title}
-      description={error ? undefined : text.description}
+      description={
+        error && view.outcome !== "stopped" ? undefined : text.description
+      }
     >
       {error && (
-        <Alert variant="destructive">
+        <Alert variant={view.outcome === "stopped" ? "default" : "destructive"}>
           <AlertDescription>{machineText(error)}</AlertDescription>
         </Alert>
       )}
