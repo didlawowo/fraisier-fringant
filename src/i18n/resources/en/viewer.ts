@@ -10,7 +10,8 @@ export const enViewer = {
     fit: "Fit bed in view",
     lockView: "Lock the view",
     unlockView: "Unlock the view",
-    oneBed: "Plates on one bed",
+    oneBed: "Put the pieces on one bed",
+    separatePieces: "Separate the pieces",
     bedPicture: "Bed photo",
     recognition:
       "Bed recognition · blue for likely stock, pink for possible fixtures, amber for uncertain areas",

@@ -106,6 +106,9 @@ const isViewMode = (value: unknown): value is ViewMode =>
 export function ViewerToolbar({ camera }: { camera: ViewerCamera }) {
   const { t } = useTranslation("viewer")
   const bedPicture = useBedPicture()
+  const oneBedAction = camera.oneBed
+    ? t("toolbar.separatePieces")
+    : t("toolbar.oneBed")
   return (
     <Card
       className="absolute top-1/2 left-4 z-10 -translate-y-1/2 gap-1 p-1"
@@ -183,8 +186,8 @@ export function ViewerToolbar({ camera }: { camera: ViewerCamera }) {
         size="sm"
         className="size-8"
         pressed={camera.oneBed}
-        aria-label={t("toolbar.oneBed")}
-        title={t("toolbar.oneBed")}
+        aria-label={oneBedAction}
+        title={oneBedAction}
         onPressedChange={camera.toggleOneBed}
       >
         <LayoutGrid />

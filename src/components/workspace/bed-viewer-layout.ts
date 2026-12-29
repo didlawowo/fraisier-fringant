@@ -268,14 +268,14 @@ function plateLabelX(plate: ViewerPlate, area: ViewerBounds): number {
 }
 
 /**
- * Pack plate envelopes in array order, each on its machine's bed; `shared` draws them all on one
- * bed instead, at their own bed coordinates, with each name over its own stock. Without plates,
- * the layout frames the `empty` bed.
+ * By default, `shared` draws every plate on one bed at its own bed coordinates, with each name
+ * over its own stock; `shared = false` packs plate envelopes in array order, each on its machine's
+ * bed. Without plates, the layout frames the `empty` bed.
  */
 export function layoutPlates(
   plates: readonly ViewerPlate[],
   empty: MachineBed,
-  shared = false
+  shared = true
 ) {
   /** Where the next envelope starts; the first starts at its own bed's left edge. */
   let cursor: number | null = null
