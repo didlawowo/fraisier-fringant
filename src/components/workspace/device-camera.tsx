@@ -45,6 +45,7 @@ export function DeviceCamera({
   available,
   variant = "card",
   hidden = false,
+  autoStart = false,
   className,
   actions,
   simulated,
@@ -54,6 +55,8 @@ export function DeviceCamera({
   variant?: "card" | "overlay"
   /** Hidden, it streams nothing; shown again, it resumes a stream that was started. */
   hidden?: boolean
+  /** Turned on, it starts the stream once; Stop still stops it. */
+  autoStart?: boolean
   className?: string
   /** More buttons, after Fullscreen; an overlay's are `CameraFeedButton`s. */
   actions?: ReactNode
@@ -76,6 +79,10 @@ export function DeviceCamera({
 
   // A new device always starts stopped.
   useEffect(() => setAttempt(0), [device?.host, device?.port])
+
+  useEffect(() => {
+    if (autoStart) setAttempt((value) => value || 1)
+  }, [autoStart, device?.host, device?.port])
 
   // Hiding it leaves fullscreen, which would otherwise show nothing.
   useEffect(() => {

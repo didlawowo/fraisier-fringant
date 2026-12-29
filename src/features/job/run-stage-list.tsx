@@ -7,6 +7,7 @@ import {
   CircleMinus,
   CirclePause,
   CircleX,
+  ChevronDown,
   Square,
 } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
@@ -18,7 +19,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible"
 import { AxisLabel, AxisValue } from "@/components/workspace/axis-label"
 import { numberText } from "@/features/device/device-format"
 import { formatMillimetres } from "@/domain/geometry/millimetres"
@@ -701,6 +708,7 @@ export function RunStageList({
   actions,
   checklist,
   parts,
+  collapsible = false,
 }: {
   view: JobView
   subject: JobSubject | null
@@ -710,6 +718,8 @@ export function RunStageList({
   checklist: RunChecklist
   /** The files the checked program is sent as. */
   parts: number
+  /** A running measure starts with the detailed stages folded away. */
+  collapsible?: boolean
 }) {
   const { t } = useTranslation("job")
   const stages = runStages(view, subject)
@@ -738,25 +748,35 @@ export function RunStageList({
       actions={actions}
     />
   ) : null
-  return (
+  const checks =
+    view.kind === "idle" ? (
+      <RunChecklistCard
+        parts={parts}
+        checklist={checklist}
+        readAnchors={readAnchors}
+      />
+    ) : null
+  // Folded away, the list leaves out what waits for someone: it stays above.
+  const apart = collapsible && view.kind !== "running"
+  const list = (
     <ol className="flex flex-col gap-2" aria-label={t("list.aria")}>
-      <li>
-        {view.kind === "idle" ? (
-          <RunChecklistCard
-            parts={parts}
-            checklist={checklist}
-            readAnchors={readAnchors}
-          />
-        ) : (
-          <StageItem
-            title={t("checks.title")}
-            status={stages.preflight}
-            description={t("checks.passedAt", {
-              time: new Date(view.job.startedAt).toLocaleTimeString(),
-            })}
-          />
-        )}
-      </li>
+      {!(checks && apart) && (
+        <li>
+          {checks ?? (
+            <StageItem
+              title={t("checks.title")}
+              status={stages.preflight}
+              description={
+                view.kind === "idle"
+                  ? undefined
+                  : t("checks.passedAt", {
+                      time: new Date(view.job.startedAt).toLocaleTimeString(),
+                    })
+              }
+            />
+          )}
+        </li>
+      )}
       <li>
         {view.kind === "transferring" ? (
           <TransferStage view={view} />
@@ -773,11 +793,11 @@ export function RunStageList({
         )}
       </li>
       {/* Before the first operation, or for a job whose plate is unknown here. */}
-      {prompt && current < 0 && <li>{prompt}</li>}
+      {prompt && current < 0 && !apart && <li>{prompt}</li>}
       {subject &&
         operations?.map((stage, index) => (
           <li key={stage.operation.id}>
-            {index === current && prompt ? (
+            {index === current && prompt && !apart ? (
               prompt
             ) : (
               <OperationItem
@@ -793,5 +813,18 @@ export function RunStageList({
         <FinishItem view={view} status={stages.finish} />
       </li>
     </ol>
+  )
+  if (!collapsible) return list
+  return (
+    <div className="flex flex-col gap-2">
+      {apart && (checks ?? prompt)}
+      <Collapsible>
+        <CollapsibleTrigger render={<Button variant="outline" size="sm" />}>
+          {t("list.toggle")}
+          <ChevronDown data-icon="inline-end" />
+        </CollapsibleTrigger>
+        <CollapsibleContent className="pt-2">{list}</CollapsibleContent>
+      </Collapsible>
+    </div>
   )
 }

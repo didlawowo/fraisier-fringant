@@ -20,10 +20,13 @@ import { TrackerOverlay } from "./tracker-overlay"
 export function JobViewer({
   shown,
   frames,
+  thumbnail = false,
 }: {
   shown: JobSubject | null
   /** The frames of the shown plate's plan the view follows every frame on its own. */
   frames: FrameSource
+  /** Small beside the enlarged camera: the view alone, without its tools and readouts. */
+  thumbnail?: boolean
 }) {
   const plates = useWorkspaceViewerPlates(shown)
   const dispatch = useDispatch()
@@ -49,16 +52,20 @@ export function JobViewer({
         onZoomChange={camera.setZoom}
         machineOrigin={machineOrigin}
       />
-      <ViewerToolbar camera={camera} />
-      <TrackerOverlay />
-      <div className="absolute right-4 bottom-4 z-10 flex flex-col gap-2">
-        <MachineStatusCard telemetry={telemetry} />
-        <MachineOriginCard
-          telemetry={telemetry}
-          origin={machineOrigin}
-          workOrigin={shown?.plate.setup.workOrigin ?? null}
-        />
-      </div>
+      {!thumbnail && (
+        <>
+          <ViewerToolbar camera={camera} />
+          <TrackerOverlay />
+          <div className="absolute right-4 bottom-4 z-10 flex flex-col gap-2">
+            <MachineStatusCard telemetry={telemetry} />
+            <MachineOriginCard
+              telemetry={telemetry}
+              origin={machineOrigin}
+              workOrigin={shown?.plate.setup.workOrigin ?? null}
+            />
+          </div>
+        </>
+      )}
     </div>
   )
 }

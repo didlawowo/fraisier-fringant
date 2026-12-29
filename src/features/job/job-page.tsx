@@ -1,5 +1,6 @@
 import { retireCapture } from "@/features/bed-photo/bed-picture"
 import { useEffect, useMemo, useState } from "react"
+import { cn } from "cn"
 import { useTranslation } from "react-i18next"
 import { useDefaultLayout } from "react-resizable-panels"
 import { FileCode } from "lucide-react"
@@ -222,6 +223,7 @@ function JobPanel({
               actions={actions}
               checklist={checklist}
               parts={Math.max(1, preparedProgram(check)?.parts.length ?? 1)}
+              collapsible={measuring && measure?.status === "running"}
             />
           )}
         </div>
@@ -332,6 +334,14 @@ export function JobPage({
   const timeline = useJobTimeline(subject, followTarget(displayView))
   const prediction = useCutPrediction(subject)
   const [programOpen, setProgramOpen] = useStoredFlag(PROGRAM_OPEN)
+  const snapshot = useMachineSnapshot()
+  const cameraAvailable =
+    !!snapshot.connection.device && snapshot.features?.camera === true
+  const measureRunning = isMeasure && measure?.status === "running"
+  const [cameraSmall, setCameraSmall] = useStoredFlag(
+    "openspindle:job-camera-small"
+  )
+  const cameraLarge = measureRunning && cameraAvailable && !cameraSmall
   const layout = useDefaultLayout({
     id: "openspindle-job",
     panelIds: [
@@ -381,7 +391,40 @@ export function JobPage({
           className="relative flex h-full min-h-0 min-w-0 flex-col"
           aria-label={t("jobPage.jobPreview")}
         >
-          <JobViewer shown={subject} frames={timeline.frames} />
+          {/* The same tree whichever is large: a swap changes places, it remounts neither. */}
+          <div className="relative flex min-h-0 flex-1 flex-col">
+            <div
+              className={cn(
+                "flex flex-col",
+                cameraLarge
+                  ? "absolute right-3 bottom-3 z-10 h-45 w-80 overflow-hidden rounded-lg bg-background shadow-lg ring-1 ring-foreground/10"
+                  : "min-h-0 flex-1"
+              )}
+            >
+              <JobViewer
+                shown={subject}
+                frames={timeline.frames}
+                thumbnail={cameraLarge}
+              />
+            </div>
+            <JobCamera
+              shown={subject}
+              frames={timeline.live ? timeline.frames : undefined}
+              swap={
+                measureRunning
+                  ? {
+                      large: cameraLarge,
+                      toggle: () => setCameraSmall(!cameraSmall),
+                    }
+                  : null
+              }
+            />
+          </div>
+          {measureRunning && !cameraAvailable && (
+            <p className="px-3 py-2 text-sm text-muted-foreground">
+              {t("camera.none")}
+            </p>
+          )}
           <JobTimelineBar
             timeline={timeline}
             details={
@@ -392,10 +435,6 @@ export function JobPage({
                 tool={timeline.tool}
               />
             }
-          />
-          <JobCamera
-            shown={subject}
-            frames={timeline.live ? timeline.frames : undefined}
           />
         </main>
       </ResizablePanel>

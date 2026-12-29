@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useNavigate } from "@tanstack/react-router"
 import { ChevronDown, Cpu, Plug, TabletSmartphone } from "lucide-react"
@@ -12,27 +11,17 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { machineHeadline } from "@/features/device/machine-controls"
+import { useMachineHeadline } from "@/features/device/use-machine-headline"
 import { isSimulator } from "@/machine/contract"
 import { useMachineSnapshot } from "@/platform/machine"
 import { openDialog } from "./dialogs"
-
-/** The time, each second: a status that stops arriving grows old without any new snapshot. */
-function useNow() {
-  const [, tick] = useState(0)
-  useEffect(() => {
-    const timer = window.setInterval(() => tick((count) => count + 1), 1000)
-    return () => window.clearInterval(timer)
-  }, [])
-  return Date.now()
-}
 
 /** The machine's state in words, opening the choice of the machine and its two pages. */
 export function MachineMenu() {
   const { t } = useTranslation("shell")
   const navigate = useNavigate()
   const snapshot = useMachineSnapshot()
-  const headline = machineHeadline(snapshot, useNow())
+  const headline = useMachineHeadline()
   const { device } = snapshot.connection
   return (
     <DropdownMenu>

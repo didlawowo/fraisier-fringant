@@ -95,6 +95,9 @@ export class ViewerStage {
     this.events.resize(width, height)
     // Resizing clears the canvas; draw in this frame so it never shows blank.
     this.loop.flush()
+    // A picture drawn just before, in this same frame, is reused by the glow's pass and shows
+    // stretched to the new size: the next frame draws it anew.
+    this.loop.invalidate()
   }
 
   dispose() {

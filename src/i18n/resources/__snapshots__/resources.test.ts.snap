@@ -1243,9 +1243,12 @@ exports[`translation resources > the English resources match their recorded text
       "writing": "Writing…",
     },
     "camera": {
+      "enlarge": "Enlarge the camera",
       "minimize": "Minimize camera",
       "minimizeTitle": "Minimize",
+      "none": "This machine has no camera: the 3D view stays in the centre.",
       "show": "Show camera",
+      "show3d": "Show 3D view",
       "zoomIn": "Zoom in camera",
       "zoomInTitle": "Zoom in",
       "zoomOut": "Zoom out camera",
@@ -1450,6 +1453,7 @@ exports[`translation resources > the English resources match their recorded text
     },
     "list": {
       "aria": "Run stages",
+      "toggle": "See the steps",
     },
     "listing": {
       "aria": "G-code",
@@ -6384,9 +6388,12 @@ exports[`translation resources > the French resources match their recorded text 
       "writing": "Écriture…",
     },
     "camera": {
+      "enlarge": "Agrandir la caméra",
       "minimize": "Réduire la caméra",
       "minimizeTitle": "Réduire",
+      "none": "Cette machine n’a pas de caméra : la vue 3D reste au centre.",
       "show": "Afficher la caméra",
+      "show3d": "Afficher la vue 3D",
       "zoomIn": "Zoomer la caméra",
       "zoomInTitle": "Zoom avant",
       "zoomOut": "Dézoomer la caméra",
@@ -6591,6 +6598,7 @@ exports[`translation resources > the French resources match their recorded text 
     },
     "list": {
       "aria": "Étapes du travail",
+      "toggle": "Voir les étapes",
     },
     "listing": {
       "aria": "G-code",

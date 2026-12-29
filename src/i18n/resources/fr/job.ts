@@ -35,6 +35,7 @@ export const frJob: UiResources["job"] = {
   },
   list: {
     aria: "Étapes du travail",
+    toggle: "Voir les étapes",
   },
   checks: {
     title: "Vérifications",
@@ -495,6 +496,9 @@ export const frJob: UiResources["job"] = {
   },
   camera: {
     show: "Afficher la caméra",
+    enlarge: "Agrandir la caméra",
+    show3d: "Afficher la vue 3D",
+    none: "Cette machine n’a pas de caméra : la vue 3D reste au centre.",
     zoomIn: "Zoomer la caméra",
     zoomOut: "Dézoomer la caméra",
     zoomInTitle: "Zoom avant",
