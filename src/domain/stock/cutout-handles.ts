@@ -113,29 +113,32 @@ function draggedEdges(
   return next
 }
 
+/** A side's travel, stopped at the stock's edges and brought onto one within reach. */
+function travel(
+  by: number,
+  minimum: number,
+  maximum: number,
+  limit: number
+): number {
+  if (by === 0) return 0
+  if (maximum + by > limit - MINIMUM_SIZE) return limit - maximum
+  if (minimum + by < MINIMUM_SIZE) return -minimum
+  return by
+}
+
 function movedEdges(
   stock: StockOutline,
   cut: StockRectangle,
   by: { dx: number; dy: number }
 ): Edges {
-  const start = edges(cut)
-  let dx = clamp(by.dx, -start.left, stock.width - start.right)
-  let dy = clamp(by.dy, -start.front, stock.depth - start.back)
-  if (dx > 0 && start.right + dx > stock.width - MINIMUM_SIZE) {
-    dx = stock.width - start.right
-  } else if (dx < 0 && start.left + dx < MINIMUM_SIZE) {
-    dx = -start.left
-  }
-  if (dy > 0 && start.back + dy > stock.depth - MINIMUM_SIZE) {
-    dy = stock.depth - start.back
-  } else if (dy < 0 && start.front + dy < MINIMUM_SIZE) {
-    dy = -start.front
-  }
+  const { left, right, front, back } = edges(cut)
+  const dx = travel(by.dx, left, right, stock.width)
+  const dy = travel(by.dy, front, back, stock.depth)
   return {
-    left: start.left + dx,
-    right: start.right + dx,
-    front: start.front + dy,
-    back: start.back + dy,
+    left: left + dx,
+    right: right + dx,
+    front: front + dy,
+    back: back + dy,
   }
 }
 

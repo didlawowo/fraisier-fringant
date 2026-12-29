@@ -59,6 +59,14 @@ describe("dragCutoutHandle", () => {
     ).toEqual({ x: 0, y: 10, width: 30, depth: 20 })
   })
 
+  test("stops at 1 mm and at the stock's edges", () => {
+    const drag = (handle: "right" | "front", x: number, y: number) =>
+      dragCutoutHandle(stock([cut]), 0, handle, { x, y })
+    expect(drag("right", 0, 20).width).toBe(1)
+    expect(drag("right", 150, 20).width).toBe(90)
+    expect(drag("front", 20, -50)).toEqual({ ...cut, y: 0, depth: 30 })
+  })
+
   test("does not flip or automatically enlarge a small cutout", () => {
     const small = { x: 10, y: 10, width: 0.5, depth: 20 }
     expect(
@@ -130,6 +138,14 @@ describe("moveCutout", () => {
       width: 20,
       depth: 20,
     })
+  })
+
+  test("stops at the edges, and snaps whichever way it moves", () => {
+    const move = (x: number, dx: number) =>
+      moveCutout(stock([{ ...cut, x }]), 0, { dx, dy: 0 }).x
+    expect(move(10, -500)).toBe(0)
+    expect(move(10, 500)).toBe(80)
+    expect(move(0, 0.5)).toBe(0)
   })
 
   test("returns the original cutout for a non-finite offset", () => {
