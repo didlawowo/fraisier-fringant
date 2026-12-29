@@ -1,6 +1,6 @@
-# The Forgejo version of .github/workflows/ci.yml: the same checks on every pull request and every
-# push to main. Run workflow also packages the app on a Mac, for testers to try. See
-# docs/releasing.md.
+# The Forgejo version of .github/workflows/ci.yml, on every pull request and every push to main. It
+# also runs the whole test suite and the dependency audit, which trusted-quality-evidence.yml runs on
+# GitHub. Run workflow also packages the app on a Mac, for testers to try. See docs/releasing.md.
 name: CI
 
 on:
@@ -25,7 +25,7 @@ jobs:
     # The image brings Node, so no setup-node step.
     container:
       image: node:24-bookworm
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       # The checks bundle the app but never start Electron.
       ELECTRON_SKIP_BINARY_DOWNLOAD: 1
@@ -38,11 +38,13 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run check
-      - name: Validate Z1 virtual contacts and supervised MCP
-        run: |
-          node --test tools/z1-simulator/scan/*.test.ts
-          npm test -- src/features/bed-photo/camera-survey.test.ts --maxWorkers=1
+      - run: npm test
+      - name: Validate Z1 virtual contacts
+        run: node --test tools/z1-simulator/scan/*.test.ts
       - run: npm run build
+
+      - name: No high or critical vulnerability in the dependencies
+        run: npm audit --audit-level=high
 
       - name: Check that the committed third-party notices are current
         run: |
