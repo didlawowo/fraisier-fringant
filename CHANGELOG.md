@@ -4,6 +4,12 @@ Every notable change to OpenSpindle, newest first. The project follows
 [semantic versioning](https://semver.org/) and
 [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [0.31.0] — 2026-12-29
+
+### Features
+
+- *(prepare)* Faire glisser une bride à la souris le long de sa vis (#188)
+
 ## [0.30.0] — 2026-12-29
 
 ### Features
