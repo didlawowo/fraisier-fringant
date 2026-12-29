@@ -416,7 +416,7 @@ describe("contour operation", () => {
       },
     }
     const document = projectDocument(workspace, [])
-    expect(PROJECT_SCHEMA_VERSION).toBe(16)
+    expect(PROJECT_SCHEMA_VERSION).toBe(15)
     const decoded = decodeProject(encodeProject(document))
     if (!decoded.ok) throw new Error(decoded.error)
     expect(decoded.value.leftOut).toEqual([])
