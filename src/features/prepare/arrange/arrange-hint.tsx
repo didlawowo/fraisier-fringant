@@ -46,14 +46,17 @@ function hintText(
   item: SetupItem,
   state: ArrangeState,
   pick: ArrangePick,
-  drag: ArrangeDrag | null
+  drag: ArrangeDrag | null,
+  clamp: boolean
 ) {
   if (item.fixed) return item.fixed
   if (drag) return <span className="font-numeric">{dragText(t, drag)}</span>
-  if (!state.moving)
+  if (!state.moving) {
+    if (clamp) return t("arrange.hint.dragClamp")
     return item.ref.kind === "stock" && !item.locked
       ? t("arrange.hint.dragStock")
       : t("arrange.hint.moveTool")
+  }
   if (pick.from)
     return t("arrange.hint.clickToPoint", { label: pick.from.label })
   if (pick.notice === "pick-own-point")
@@ -128,6 +131,11 @@ export function ArrangeHint({
           ?.operations.find(({ id }) => id === picking.operationId)) ??
       null
   )
+  const ref = target?.item.ref
+  const clamp =
+    ref?.kind === "fixture" &&
+    target?.plate.setup.fixtures.find(({ id }) => id === ref.id)?.definition
+      .kind === "clamp"
   if (picking)
     return (
       <Card
@@ -153,7 +161,7 @@ export function ArrangeHint({
       <CardHeader>
         <CardTitle>{target.item.name}</CardTitle>
         <CardDescription>
-          {hintText(t, target.item, state, pick, drag)}
+          {hintText(t, target.item, state, pick, drag, clamp)}
         </CardDescription>
       </CardHeader>
     </Card>

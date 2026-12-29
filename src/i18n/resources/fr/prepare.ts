@@ -336,6 +336,8 @@ export const frPrepare: UiResources["prepare"] = {
     },
     hint: {
       dragStock: "Faites-la glisser, ou utilisez l'outil Déplacer (M).",
+      dragClamp:
+        "Faites-la glisser le long de sa vis (Alt pour la déplacer librement), ou utilisez l'outil Déplacer (M).",
       moveTool: "Déplacez-le avec l'outil Déplacer (M).",
       drag: "{{moved}} mm",
       dragSnapped: "{{moved}} mm, sur {{snappedTo}}",
