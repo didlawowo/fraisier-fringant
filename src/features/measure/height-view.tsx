@@ -25,7 +25,7 @@ import { mm } from "./measure-facts"
 import type { MeasureT } from "./measure-facts"
 
 function extremeOf(height: number, highest: number, lowest: number): string {
-  if (height === highest && height === lowest) return "+/−"
+  if (highest === lowest) return ""
   if (height === highest) return "+"
   if (height === lowest) return "−"
   return ""
@@ -186,7 +186,9 @@ export function HeightView({ report }: { report: PieceReport }) {
         outline={projectOutline(report, magnification)}
         t={t}
       />
-      <FieldDescription>{t("after.extremes")}</FieldDescription>
+      {analysis.range > 0 && (
+        <FieldDescription>{t("after.extremes")}</FieldDescription>
+      )}
       <div className="flex items-center gap-3">
         <span className="shrink-0 text-sm">{t("after.reliefSlider")}</span>
         <Slider
