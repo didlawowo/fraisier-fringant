@@ -17,6 +17,8 @@ export const enMessages = {
   aCornerLiesTowardsNoQuadrant: "A corner lies towards no quadrant.",
   aCornerOrPocketRoutineLeavesTheProbeOver:
     "A corner or pocket routine leaves the probe over what it found, where coming down can break it.",
+  aCutOutDisappearsWhenTheStockIsResized:
+    "A cut-out disappears when the stock is resized.",
   aDeviceConnectionIsAlreadyInProgress:
     "A device connection is already in progress.",
   aFile: "a file",

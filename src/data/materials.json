@@ -1,0 +1,32 @@
+[
+  {
+    "id": "aluminum",
+    "name": "Aluminum",
+    "material": "Metal",
+    "color": "#a9b3c0"
+  },
+  {
+    "id": "brass",
+    "name": "Brass",
+    "material": "Metal",
+    "color": "#c9a24a"
+  },
+  {
+    "id": "wood",
+    "name": "Wood",
+    "material": "Wood",
+    "color": "#cbaa73"
+  },
+  {
+    "id": "plastic",
+    "name": "Plastic",
+    "material": "Plastic",
+    "color": "#b8d2d8"
+  },
+  {
+    "id": "pcb",
+    "name": "PCB",
+    "material": "PCB",
+    "color": "#b87542"
+  }
+]
