@@ -83,7 +83,7 @@ export function StopNotice({
                   }
                 ),
             }}
-            label={UNLOCK.label}
+            label={shownText(UNLOCK.label)}
             size="sm"
             icon={<LockOpen data-icon="inline-start" />}
           />
