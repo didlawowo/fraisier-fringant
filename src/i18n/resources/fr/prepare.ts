@@ -97,7 +97,8 @@ export const frPrepare: UiResources["prepare"] = {
     cutout: "{{name}} · Découpe {{size}} mm",
     clamps: "Brides",
     askew: "De travers sur le plateau : redressez-la pour l’utiliser.",
-    cropped: "La photo s’arrête dessus : elle peut être plus grande.",
+    cropped:
+      "La photo s’arrête dessus : elle peut être plus grande. Complétez sa taille.",
     already: "La matière d’une plaque est déjà ici.",
     failed: "Les pièces n’ont pas pu être appliquées.",
     use: "Utiliser comme",
@@ -108,10 +109,14 @@ export const frPrepare: UiResources["prepare"] = {
     turn: "Tourner de 180°",
     turnClamp: "Tourner la bride {{letter}} de 180°",
     takeOne: "Cochez au moins une pièce.",
-    giveDimensions_one:
-      "Saisissez des dimensions valables pour la pièce {{pieces}}.",
-    giveDimensions_other:
-      "Saisissez des dimensions valables pour les pièces {{pieces}}.",
+    giveSize_one:
+      "Saisissez une largeur et une profondeur valables pour la pièce {{pieces}}.",
+    giveSize_other:
+      "Saisissez une largeur et une profondeur valables pour les pièces {{pieces}}.",
+    giveThickness_one:
+      "Saisissez une épaisseur valable pour la pièce {{pieces}}.",
+    giveThickness_other:
+      "Saisissez une épaisseur valable pour les pièces {{pieces}}.",
     apply_one: "Appliquer {{count}} pièce",
     apply_other: "Appliquer {{count}} pièces",
     done_one: "{{count}} pièce est posée sur le plateau.",

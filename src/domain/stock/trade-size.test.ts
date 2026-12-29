@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest"
-import { tradeSize } from "./trade-size"
+import { proposedSize, tradeSize } from "./trade-size"
 
 describe("tradeSize", () => {
   test.each([
@@ -17,4 +17,9 @@ describe("tradeSize", () => {
     expect(tradeSize(1)).toBe(1)
     expect(tradeSize(4)).toBe(4)
   })
+})
+
+test("a piece the photo ends on keeps the size seen, to the millimetre", () => {
+  expect(proposedSize(101.4, true)).toBe(101)
+  expect(proposedSize(101.4, false)).toBe(100)
 })

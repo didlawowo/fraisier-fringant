@@ -8,3 +8,11 @@ export function tradeSize(value: number): number {
     ten > 0 && Math.abs(value - ten) <= 4 ? ten : Math.round(value)
   return Math.max(1, rounded)
 }
+
+/**
+ * The size proposed for a side seen on the photo: the trade size, or for a piece the photo ends
+ * on, whose full size is not seen, the seen size to the millimetre.
+ */
+export function proposedSize(seen: number, cropped: boolean): number {
+  return cropped ? Math.max(1, Math.round(seen)) : tradeSize(seen)
+}

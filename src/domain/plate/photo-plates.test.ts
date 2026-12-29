@@ -142,15 +142,63 @@ describe("stock from the photo", () => {
       })
     )
     expect(plate.setup.stock).toMatchObject({
-      name: "Metal",
+      name: "Brass",
       material: "Metal",
-      color: "#a9b3c0",
+      color: "#c9a24a",
       width: 120,
       depth: 60,
       height: 7,
     })
     expect(plate.setup.stockAnchor.slice(0, 2)).toEqual([0, 30])
     expect(plate.setup.workOrigin.slice(0, 2)).toEqual([0, 30])
+  })
+
+  test.each([
+    ["left", { x: 0, y: 30, width: 20, depth: 20 }, { x: 0, width: 24 }],
+    ["right", { x: 80, y: 30, width: 20, depth: 20 }, { x: 84, width: 24 }],
+    ["front", { x: 30, y: 0, width: 20, depth: 20 }, { y: 0, depth: 23 }],
+    ["back", { x: 30, y: 60, width: 20, depth: 20 }, { y: 63, depth: 23 }],
+  ])("keeps a cut-out on the %s side of larger stock", (_, cutout, kept) => {
+    const piece = { ...photoPiece, cutouts: [{ key: "piece-1", cutout }] }
+    const { stock } = addedPlate(
+      takenPiece({ piece, width: 108, depth: 86 })
+    ).setup
+    expect(stock?.cutouts?.[0]).toMatchObject(kept)
+  })
+
+  test("keeps a cut-out's distance to the centre away from the sides", () => {
+    const cutout = { x: 20, y: 20, width: 20, depth: 20 }
+    const piece = { ...photoPiece, cutouts: [{ key: "opening-0", cutout }] }
+    const { stock } = addedPlate(
+      takenPiece({ piece, width: 108, depth: 86 })
+    ).setup
+    expect(stock?.cutouts).toEqual([{ x: 24, y: 23, width: 20, depth: 20 }])
+  })
+
+  test("only moves a plate whose stock the photo shows elsewhere", () => {
+    const plate = plateWithStock(stock60x40, [1, 2, 3])
+    const result = photoCommands(
+      plate.setup,
+      {
+        added: [],
+        moved: [{ plate, place: [11, 22], piece: photoPiece }],
+        clamps: [],
+        found: new Set(),
+      },
+      "From the photo"
+    )
+    expect(result).toEqual({
+      ok: true,
+      value: [
+        {
+          type: "plate.moveItem",
+          plateId: plate.id,
+          item: { kind: "stock" },
+          delta: [10, 20, 0],
+        },
+        { type: "plate.select", plateId: plate.id },
+      ],
+    })
   })
 
   test("clips a cut-out to the confirmed stock", () => {

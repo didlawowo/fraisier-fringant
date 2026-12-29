@@ -42,7 +42,7 @@ import {
 import type { TakenPiece } from "@/domain/plate/photo-plates"
 import { plateLabel } from "@/domain/plate/plate"
 import type { Plate } from "@/domain/plate/plate"
-import { tradeSize } from "@/domain/stock/trade-size"
+import { proposedSize } from "@/domain/stock/trade-size"
 import { StockSwatch } from "@/features/prepare/stock/stock-swatch"
 import { usePlateBedSetup } from "@/features/prepare/fixtures/plate-fixtures"
 import { AppDialog } from "@/features/shell/app-dialog"
@@ -58,9 +58,9 @@ type PieceChoice = {
   readonly onto: string
   /** The chosen material, or the unspecified material. */
   readonly material: string
-  /** Confirmed millimetres; NaN while a field is empty. */
-  readonly width: number
-  readonly depth: number
+  /** Millimetres; null while the photo's proposal stands, NaN while the field is empty. */
+  readonly width: number | null
+  readonly depth: number | null
   /** Millimetres; NaN while the field is empty. */
   readonly thickness: number
   /** The keys of the cut-outs left out. */
@@ -77,18 +77,9 @@ const NEW_PLATE = "new"
 /** How near, in mm, a plate's stock is to its piece to be on it already. */
 const PLACED = 3
 
-const MATERIAL_OPTIONS = [
-  {
-    value: UNSPECIFIED_PHOTO_MATERIAL.id,
-    label: UNSPECIFIED_PHOTO_MATERIAL.name,
-    color: UNSPECIFIED_PHOTO_MATERIAL.color,
-  },
-  ...PHOTO_MATERIALS.map(({ id, name, color }) => ({
-    value: id,
-    label: name,
-    color,
-  })),
-]
+const MATERIAL_OPTIONS = [...PHOTO_MATERIALS, UNSPECIFIED_PHOTO_MATERIAL].map(
+  ({ id, name, color }) => ({ value: id, label: name, color })
+)
 
 const letter = (index: number) => String.fromCharCode(65 + index)
 
@@ -175,13 +166,12 @@ function PieceChoices({
   const form = useForm({
     defaultValues: useMemo(
       () => ({
-        pieces: seen.map((piece, index): PieceChoice => ({
-          taken: piece.square && !already(index),
+        pieces: seen.map(({ square }, index): PieceChoice => ({
+          taken: square && !already(index),
           onto: candidates[index].at(0)?.plate.id ?? NEW_PLATE,
           material: UNSPECIFIED_PHOTO_MATERIAL.id,
-          // A cropped piece has no known full size: its seen size is only a hint.
-          width: piece.cropped ? NaN : tradeSize(piece.width),
-          depth: piece.cropped ? NaN : tradeSize(piece.depth),
+          width: null,
+          depth: null,
           thickness: NaN,
           filled: [],
         })),
@@ -212,8 +202,7 @@ function PieceChoices({
               PHOTO_MATERIALS.find(
                 ({ id: materialId }) => materialId === choice.material
               ) ?? UNSPECIFIED_PHOTO_MATERIAL,
-            width: choice.width,
-            depth: choice.depth,
+            ...sizeOf(index),
             thickness: choice.thickness,
           },
         ]
@@ -273,22 +262,39 @@ function PieceChoices({
     // Deliberately not every dependency: the heights alone move pieces
     [found, tops.join()]
   )
+  /**
+   * A new plate's stock size: what was typed, or else what the photo proposes, which follows the
+   * thickness as a thicker piece looks larger.
+   */
+  const sizeOf = (index: number) => {
+    const { width, depth, cropped } = pieces[index]
+    const choice = choices[index]
+    return {
+      width: choice.width ?? proposedSize(width, cropped),
+      depth: choice.depth ?? proposedSize(depth, cropped),
+    }
+  }
   const lens = found.camera.position[2]
   const takenCount = choices.filter(({ taken }) => taken).length
-  const unmeasured = choices.flatMap(
-    ({ taken, width, depth, thickness }, index) => {
-      if (!taken || targetOf(index)) return []
-      const valid = [width, depth, thickness].every(
-        (value) => Number.isFinite(value) && value > 0
-      )
-      return valid && support + thickness < lens ? [] : [index + 1]
-    }
-  )
-  const ready = takenCount > 0 && unmeasured.length === 0
+  const isNew = (index: number) => choices[index].taken && !targetOf(index)
+  const unsized = choices.flatMap((_, index) => {
+    const { width, depth } = sizeOf(index)
+    return !isNew(index) || (width > 0 && depth > 0) ? [] : [index + 1]
+  })
+  const unmeasured = choices.flatMap(({ thickness }, index) => {
+    if (!isNew(index)) return []
+    return thickness > 0 && support + thickness < lens ? [] : [index + 1]
+  })
+  const ready = takenCount > 0 && !unsized.length && !unmeasured.length
   const hint = (() => {
     if (!takenCount) return t("bedPieces.takeOne")
+    if (unsized.length)
+      return t("bedPieces.giveSize", {
+        count: unsized.length,
+        pieces: unsized.join(", "),
+      })
     if (unmeasured.length)
-      return t("bedPieces.giveDimensions", {
+      return t("bedPieces.giveThickness", {
         count: unmeasured.length,
         pieces: unmeasured.join(", "),
       })
@@ -312,13 +318,9 @@ function PieceChoices({
   const placeText = (index: number) => {
     const current = pieces[index]
     const target = targetOf(index)
-    const choice = choices[index]
-    const width =
-      target?.plate.setup.stock?.width ??
-      (choice.width > 0 ? choice.width : current.width)
-    const depth =
-      target?.plate.setup.stock?.depth ??
-      (choice.depth > 0 ? choice.depth : current.depth)
+    const stock = target?.plate.setup.stock ?? sizeOf(index)
+    const width = stock.width > 0 ? stock.width : current.width
+    const depth = stock.depth > 0 ? stock.depth : current.depth
     // Finer than a tenth would not be the photo's.
     const [x, y] = (
       target?.place ?? [
@@ -333,11 +335,8 @@ function PieceChoices({
     })
   }
   const photoSize = (index: number) => {
-    const { width, depth, cropped } = seen[index]
-    return size(
-      cropped ? Math.round(width) : width,
-      cropped ? Math.round(depth) : depth
-    )
+    const { width, depth } = pieces[index]
+    return size(width, depth)
   }
   const remarks = (index: number) => [
     ...(seen[index].square ? [] : [t("bedPieces.askew")]),
@@ -391,7 +390,7 @@ function PieceChoices({
               onPick: () =>
                 focus(
                   choices[index].taken && !targetOf(index)
-                    ? `${pieceId(index)}-width`
+                    ? `${pieceId(index)}-thickness`
                     : pieceId(index)
                 ),
             }))}
@@ -546,11 +545,23 @@ function PieceChoices({
                             </Field>
                             {(
                               [
-                                ["width", t("bedPieces.width")],
-                                ["depth", t("bedPieces.depth")],
-                                ["thickness", t("bedPieces.thickness")],
+                                [
+                                  "width",
+                                  t("bedPieces.width"),
+                                  sizeOf(index).width,
+                                ],
+                                [
+                                  "depth",
+                                  t("bedPieces.depth"),
+                                  sizeOf(index).depth,
+                                ],
+                                [
+                                  "thickness",
+                                  t("bedPieces.thickness"),
+                                  choice.thickness,
+                                ],
                               ] as const
-                            ).map(([dimension, label]) => (
+                            ).map(([dimension, label, value]) => (
                               <Field key={dimension}>
                                 <FieldLabel htmlFor={`${key}-${dimension}`}>
                                   {label}
@@ -561,11 +572,7 @@ function PieceChoices({
                                   step="any"
                                   min={0}
                                   className="font-numeric"
-                                  value={
-                                    Number.isNaN(choice[dimension])
-                                      ? ""
-                                      : choice[dimension]
-                                  }
+                                  value={Number.isNaN(value) ? "" : value}
                                   onBlur={field.handleBlur}
                                   onChange={(event) =>
                                     change({

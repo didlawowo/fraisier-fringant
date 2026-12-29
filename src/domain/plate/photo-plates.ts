@@ -162,34 +162,58 @@ export function photoCommands(
   ])
 }
 
+/** How near a side of its piece, in mm, a cut-out reaches it. */
+const AT_SIDE = 0.001
+
 /**
- * Cut-outs keep their place on the bed while the stock keeps its centre. Clip them to the
- * confirmed stock; a cut-out wholly outside it cannot be kept silently.
+ * A cut-out's place along one side of the stock, from its place on the piece: an end that
+ * reached the piece's side stays on it, as no material was seen there, and another one moves by
+ * `shift`. Null once it is outside the stock.
+ */
+function resizedSpan(
+  start: number,
+  length: number,
+  seen: number,
+  size: number,
+  shift: number
+) {
+  const end = start + length
+  const from = start <= AT_SIDE ? 0 : toMicrometre(Math.max(0, start + shift))
+  const to =
+    end >= seen - AT_SIDE ? size : toMicrometre(Math.min(size, end + shift))
+  const kept = toMicrometre(to - from)
+  if (kept <= 0) return null
+  // The sum of two rounded lengths can pass the side by less than a micrometre.
+  return { from, length: from + kept > size ? size - from - AT_SIDE : kept }
+}
+
+/**
+ * The piece's cut-outs in stock of the confirmed size around the same centre. They are clipped
+ * to it; one wholly outside it cannot be dropped silently.
  */
 function resizedCutouts(
   piece: BedPiece,
-  corner: PlanePoint,
   width: number,
   depth: number
 ): Result<StockCutout[]> {
-  const dx = piece.corner[0] - corner[0]
-  const dy = piece.corner[1] - corner[1]
   const resized: StockCutout[] = []
   for (const { cutout } of piece.cutouts) {
-    const x = cutout.x + dx
-    const y = cutout.y + dy
-    const left = Math.max(0, x)
-    const front = Math.max(0, y)
-    const right = Math.min(width, x + cutout.width)
-    const back = Math.min(depth, y + cutout.depth)
-    if (right <= left || back <= front)
-      return fail("A cut-out disappears when the stock is resized.")
-    resized.push({
-      x: left,
-      y: front,
-      width: right - left,
-      depth: back - front,
-    })
+    const x = resizedSpan(
+      cutout.x,
+      cutout.width,
+      piece.width,
+      width,
+      (width - piece.width) / 2
+    )
+    const y = resizedSpan(
+      cutout.y,
+      cutout.depth,
+      piece.depth,
+      depth,
+      (depth - piece.depth) / 2
+    )
+    if (!x || !y) return fail("A cut-out disappears when the stock is resized.")
+    resized.push({ x: x.from, y: y.from, width: x.length, depth: y.length })
   }
   return ok(resized)
 }
@@ -218,10 +242,10 @@ function platesFromPhoto(
   ] of taken.entries()) {
     // Resizing around the centre keeps the piece where the photo showed it.
     const corner: PlanePoint = [
-      piece.corner[0] + (piece.width - width) / 2,
-      piece.corner[1] + (piece.depth - depth) / 2,
+      toMicrometre(piece.corner[0] + (piece.width - width) / 2),
+      toMicrometre(piece.corner[1] + (piece.depth - depth) / 2),
     ]
-    const resized = resizedCutouts(piece, corner, width, depth)
+    const resized = resizedCutouts(piece, width, depth)
     if (!resized.ok) return resized
     const stock: Stock = {
       id: newId(),
