@@ -4,8 +4,8 @@ export const frProbing: UiResources["probing"] = {
   fields: {
     workArea: "Zone d'usinage",
     picking: "Sélection dans la vue 3D…",
-    probePosition: "Position du palpeur",
-    unavailableAnchor: "Ancrage indisponible",
+    probePosition: "Position de la sonde",
+    unavailableAnchor: "Repère indisponible",
     placement: "Placement",
     pickIn3d: "Sélectionner dans la vue 3D",
   },
@@ -58,22 +58,22 @@ export const frProbing: UiResources["probing"] = {
     distanceX: {
       label: "Distance X",
       description:
-        "Distance que le palpeur parcourt en X depuis son point de départ, puis redescend et se rabat : au-delà du côté d'un coin, ou d'un bossage, ce qui demande plus de la moitié du bossage plus le rayon de la boule. Le centrage d'une poche cherche cette distance de chaque côté.",
+        "Distance que la sonde parcourt en X depuis son point de départ, puis redescend et se rabat : au-delà du côté d'un coin, ou d'un bossage, ce qui demande plus de la moitié du bossage plus le rayon de la bille. Le centrage d'une poche cherche cette distance de chaque côté.",
     },
     distanceY: {
       label: "Distance Y",
       description:
-        "Distance que le palpeur parcourt en Y depuis son point de départ, puis redescend et se rabat : au-delà du côté d'un coin, ou d'un bossage, ce qui demande plus de la moitié du bossage plus le rayon de la boule. Le centrage d'une poche cherche cette distance de chaque côté.",
+        "Distance que la sonde parcourt en Y depuis son point de départ, puis redescend et se rabat : au-delà du côté d'un coin, ou d'un bossage, ce qui demande plus de la moitié du bossage plus le rayon de la bille. Le centrage d'une poche cherche cette distance de chaque côté.",
     },
     probeDepth: {
       label: "Profondeur de palpage",
       description:
-        "Distance sous le haut, que le palpeur touche d'abord, où il touche les côtés.",
+        "Distance sous le haut, que la sonde touche d'abord, où elle touche les côtés.",
     },
     probeTravel: {
       label: "Course de palpage",
       description:
-        "Distance que le palpeur cherche vers le bas avant que la machine s'alarme. Après un changement de palpeur, ou la course vers un ancrage, il démarre près du haut de la course Z.",
+        "Distance que la sonde cherche vers le bas avant que la machine s'alarme. Après un changement de sonde, ou la course vers un repère, elle démarre près du haut de la course Z.",
     },
     touchClearance: {
       label: "Hauteur de dégagement",
@@ -83,11 +83,11 @@ export const frProbing: UiResources["probing"] = {
     machineZ: {
       label: "Z machine",
       description:
-        "Z machine absolu où le palpeur trace, dégagé de la matière et des montages. Makera configure le dégagement du Z1 à -3.",
+        "Z machine absolu où la sonde trace, au-dessus de la matière et des montages. Makera configure le dégagement de la Z1 à -3.",
     },
     traceFeed: {
       label: "Avance de traçage",
-      description: "Vitesse à laquelle le laser du palpeur suit le contour.",
+      description: "Vitesse à laquelle le laser de la sonde suit le contour.",
     },
   },
   corners: {
@@ -119,7 +119,7 @@ export const frProbing: UiResources["probing"] = {
     fitStockAnchors:
       "{{extent}} {{action}} dimensionne la grille sur la matière et ancre son départ au coin inférieur gauche de la matière.",
     fitNoAnchors:
-      "{{extent}} Sans ancrages enregistrés, {{action}} ne fait que dimensionner la grille : placez le palpeur au-dessus de X {{minX}} Y {{minY}}.",
+      "{{extent}} Sans repères enregistrés, {{action}} ne fait que dimensionner la grille : placez la sonde au-dessus de X {{minX}} Y {{minY}}.",
     review: "Vérifier après palpage",
     reviewHint:
       "Faire une pause après le palpage pour vérifier la carte de hauteurs mesurée, puis Reprendre ou Arrêter.",
@@ -137,19 +137,19 @@ export const frProbing: UiResources["probing"] = {
     middleStock:
       "La plaque n'a pas d'opérations d'usinage ; le milieu de sa matière est X {{x}} Y {{y}} depuis l'origine pièce.",
     centerAnchors:
-      "{{middle}} {{action}} palpe là, par rapport à un ancrage enregistré.",
+      "{{middle}} {{action}} palpe là, par rapport à un repère enregistré.",
     centerNoAnchors:
-      "{{middle}} Sans ancrages enregistrés, placez le palpeur là avant Lancer.",
+      "{{middle}} Sans repères enregistrés, placez la sonde là avant Lancer.",
     centerNeedsAnchors:
-      "Centrer a besoin des ancrages enregistrés du périphérique de la plaque.",
+      "Centrer a besoin des repères enregistrés de la machine de la plaque.",
   },
   outline: {
     legend: "Contour",
     trace: "Tracer",
     traceHint:
-      "Limites du parcours d'outil : le rectangle que les découpes de la plaque couvrent, depuis l'origine pièce. Bords : bords choisis de la matière et des montages, là où le montage de la plaque les place, depuis le premier ancrage du périphérique, avec ou sans usinage.",
+      "Limites du parcours d'outil : le rectangle que les découpes de la plaque couvrent, depuis l'origine pièce. Bords : bords choisis de la matière et des montages, là où le montage de la plaque les place, depuis le premier repère de la machine, avec ou sans usinage.",
     edgesDescription:
-      "Trace les bords choisis là où le montage de la plaque les place, en coordonnées machine depuis le premier ancrage du périphérique, quels que soient X et Y pièce.",
+      "Trace les bords choisis là où le montage de la plaque les place, en coordonnées machine depuis le premier repère de la machine, quels que soient X et Y pièce.",
     targetToolpath: "Limites du parcours d'outil",
     targetEdges: "Bords",
     nothingToTrace: "Rien à tracer : {{reason}}",

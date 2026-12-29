@@ -1,3 +1,4 @@
+import { createI18n } from "../../src/i18n/core"
 import { Menu, app, dialog } from "electron"
 import type { BrowserWindow } from "electron"
 import path from "node:path"
@@ -10,7 +11,6 @@ import { DiagnosticsSettingsStore } from "./diagnostics/settings"
 import { MachineHost } from "./machine/machine-host"
 import { SimulatorService } from "./simulator/simulator-service"
 import { MACHINE_STOP_ITEM, buildApplicationMenu } from "./menu"
-import { createI18n } from "../../src/i18n/core"
 import { PcbService } from "./pcb/service"
 import { handleAppProtocol, registerAppScheme } from "./protocol"
 import { createHostHandlers } from "./rpc/host-handlers"
@@ -19,7 +19,7 @@ import { FileService } from "./services/file-service"
 import { storedFusionCredentials } from "./services/fusion-credentials"
 import { FusionService } from "./services/fusion-service"
 import { KeptWorkspace } from "./services/kept-workspace"
-import { setNativeText } from "./native-text"
+import { nativeMessage, nativeText, setNativeLanguage } from "./native-text"
 import { LanguageService } from "./services/language-service"
 import { MenuBus } from "./services/menu-bus"
 import { OpenedFileBus } from "./services/opened-files"
@@ -95,10 +95,7 @@ else {
     .then(() => start(diagnostics, openedFiles))
     .catch((error: unknown) => {
       log.error("OpenSpindle failed to start", error)
-      dialog.showErrorBox(
-        "OpenSpindle failed to start",
-        error instanceof Error ? error.message : String(error)
-      )
+      dialog.showErrorBox(nativeText("errors.start"), nativeMessage(error))
       app.quit()
     })
 }
@@ -167,8 +164,7 @@ function start(diagnostics: Diagnostics, openedFiles: OpenedFileBus) {
   // The page's translations, for the native menus: the page tells this process the language
   // it shows (LanguageService), and the menus are rebuilt with it.
   const i18n = createI18n(language.language)
-  const translateNative = () =>
-    setNativeText(i18n.getFixedT(language.language, "native"))
+  const translateNative = () => setNativeLanguage(i18n, language.language)
   translateNative()
   // The only thing a launch restores is the connection to the last used device, which the
   // machine process tries as it starts: once the app's simulator, which it may be, listens.

@@ -10,7 +10,7 @@ import {
   RotateCcw,
   Trash2,
 } from "lucide-react"
-import { toast } from "sonner"
+import { toast } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
 import {
   Collapsible,
@@ -48,6 +48,7 @@ import type {
   FixtureDefinition,
   FixtureInstance,
 } from "@/domain/fixtures/definitions"
+import { shownText } from "@/i18n/renderer"
 import { selectSetupItem, useArrangeSelection } from "../arrange/arrange-state"
 import { lockToggleCopy, toggleLock } from "../arrange/use-arrange-events"
 import { addFixtureToPlate, usePlateBedSetup } from "../fixtures/plate-fixtures"
@@ -154,7 +155,7 @@ function BedRow({
             />
           }
         >
-          <span className="truncate">{name}</span>
+          <span className="truncate">{shownText(name)}</span>
           <ChevronDown data-icon="inline-end" />
         </CollapsibleTrigger>
         {tools}

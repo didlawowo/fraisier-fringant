@@ -8,6 +8,8 @@ import { CheckIcon } from "lucide-react"
 
 import { buttonVariants } from "@/components/ui/button"
 import type { Button } from "@/components/ui/button"
+import { shownText } from "@/i18n/renderer"
+import { shownNode } from "@/i18n/shown-node"
 
 function Questionnaire({
   className,
@@ -32,6 +34,19 @@ function QuestionnaireProgress({
       className={cn(
         "min-h-[1lh] w-fit min-w-[14ch] text-[0.625rem] font-medium text-muted-foreground tabular-nums",
         className
+      )}
+      aria-label={shownText("Questionnaire progress")}
+      render={(progress) => (
+        <div
+          {...progress}
+          aria-valuetext={
+            typeof progress["aria-valuetext"] === "string"
+              ? shownText(progress["aria-valuetext"])
+              : undefined
+          }
+        >
+          {shownNode(progress.children as React.ReactNode)}
+        </div>
       )}
       {...props}
     />
@@ -192,6 +207,9 @@ function QuestionnaireError({
     <QuestionnairePrimitive.Error
       data-slot="questionnaire-error"
       className={cn("mt-2 text-xs/relaxed text-destructive", className)}
+      render={(error) => (
+        <p {...error}>{shownNode(error.children as React.ReactNode)}</p>
+      )}
       {...props}
     />
   )
@@ -233,7 +251,7 @@ function QuestionnairePrevious({
       )}
       {...props}
     >
-      {children ?? "Previous"}
+      {children ?? shownText("Previous")}
     </QuestionnairePrimitive.Previous>
   )
 }
@@ -258,7 +276,7 @@ function QuestionnaireSkip({
       )}
       {...props}
     >
-      {children ?? "Skip"}
+      {children ?? shownText("Skip")}
     </QuestionnairePrimitive.Skip>
   )
 }
@@ -283,7 +301,7 @@ function QuestionnaireNext({
       )}
       {...props}
     >
-      {children ?? "Next"}
+      {children ?? shownText("Next")}
     </QuestionnairePrimitive.Next>
   )
 }
@@ -308,7 +326,7 @@ function QuestionnaireSubmit({
       )}
       {...props}
     >
-      {children ?? "Submit"}
+      {children ?? shownText("Submit")}
     </QuestionnairePrimitive.Submit>
   )
 }

@@ -39,6 +39,7 @@ import {
   modelSize,
 } from "@/features/prepare/fixtures/fixture-picture"
 import { openDialog } from "@/features/shell/dialogs"
+import { shownText } from "@/i18n/renderer"
 import { fixtureKindLabel } from "./fixture-definition-dialog"
 
 /** A fixture definition with its picture, its kind and size: choosing it edits it. */
@@ -68,10 +69,10 @@ function FixtureItem({
           <button
             type="button"
             className="min-w-0 truncate text-left outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-[3px] focus-visible:after:ring-ring/50"
-            title={definition.name}
+            title={shownText(definition.name)}
             onClick={onEdit}
           >
-            {definition.name}
+            {shownText(definition.name)}
           </button>
         </ItemTitle>
         <ItemDescription className="truncate font-numeric">

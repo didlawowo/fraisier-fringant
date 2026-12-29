@@ -62,11 +62,12 @@ export const frJob: UiResources["job"] = {
       "Cela prend plus de temps que prévu. Le travail reste suivi ; vérifiez la machine.",
   },
   running: {
-    machineRuns: "La machine exécute le programme ; la timeline suit sa ligne.",
+    machineRuns:
+      "La machine exécute le programme ; la chronologie suit sa ligne.",
   },
   summary: {
     at: "au niveau de",
-    anchorFallback: "son ancrage",
+    anchorFallback: "son repère",
     noPlate: "Aucune plaque",
     runAt: "Lancement à {{time}}",
     startedElsewhere:
@@ -146,7 +147,7 @@ export const frJob: UiResources["job"] = {
     g38Only:
       "La machine ne transmet pas la mesure de ce toucher : elle touche avec G38.2.",
     anchorOnly:
-      "La machine ne transmet ses mesures que lorsqu’elle sonde depuis un ancrage enregistré, l’origine de travail restant relative à celui-ci.",
+      "La machine ne transmet ses mesures que lorsqu’elle palpe depuis un repère enregistré, l’origine de travail restant relative à celui-ci.",
   },
   transfer: {
     preparingTitle: "Préparation de la machine",
@@ -172,7 +173,7 @@ export const frJob: UiResources["job"] = {
     completedDescription: "La machine a signalé la fin du programme.",
     stoppedTitle: "Travail arrêté",
     stoppedDescription:
-      "Arrêt a stoppé la machine. Faites sa prise d’origine dans l’onglet Périphérique avant le prochain travail.",
+      "La machine a été arrêtée. Faites sa prise d’origine dans l’onglet Machine avant le prochain travail.",
     failedTitle: "Travail interrompu",
     failedDescription: "La machine a interrompu le programme.",
     unverifiedTitle: "Fin non vérifiée",
@@ -182,7 +183,7 @@ export const frJob: UiResources["job"] = {
     lostDescription:
       "Le travail est peut-être encore en cours sur la machine. Vérifiez-la avant de vous reconnecter.",
     stopHint:
-      "Arrêt a stoppé la machine. Faites sa prise d’origine dans l’onglet Périphérique avant le prochain travail.",
+      "La machine a été arrêtée. Faites sa prise d’origine dans l’onglet Machine avant le prochain travail.",
   },
   part: {
     of: "Partie {{number}} sur {{count}}",
@@ -222,12 +223,13 @@ export const frJob: UiResources["job"] = {
     unavailable: "Indisponible.",
   },
   check: {
-    device: "Périphérique connecté",
-    program: "La plaque compile",
+    device: "Machine connectée",
+    program: "La plaque est sans erreur",
     platesClear: "Plaques espacées les unes des autres",
     platesOverlap:
       "Sa matière touche celle de {{plate}} ; écartez-les sur le plateau.",
-    probeClear: "Sonde à l'écart des bords et des autres pièces",
+    probeClear:
+      "La sonde passe à bonne distance des bords et des autres pièces",
     probeTheStock: "la matière",
     probeStartOffHits:
       "{{operation}} : la sonde part hors du dessus de {{piece}}, et sa première touche n'y trouvera rien. Pointez de nouveau le départ dessus.",
@@ -265,17 +267,41 @@ export const frJob: UiResources["job"] = {
       "{{operation}} : la sonde doit toucher le bord de la matière à moins de {{margin}} mm d'une découpe, et pourrait le manquer. Déplacez le départ le long du bord, ou palpez un autre coin.",
     probeOutOfTravel:
       "{{operation}} : la sonde descend hors de la zone de travail de la machine. Palpez un autre coin, ou déplacez la matière.",
-    tools: "Outils assignés",
+    tools: "Outils attribués",
     operations: "Opérations à jour",
     designRules: "Règles de conception respectées",
     matchesMachine: "La plaque correspond à la machine",
-    transfer: "Le programme est transférable",
+    transfer: "Le programme peut être envoyé",
     machine: "Machine prête",
+    failing: {
+      device: "Machine non connectée",
+      "plates-clear": "Des plaques se touchent",
+      "probe-clear": "La sonde passerait trop près d’un bord ou d’une pièce",
+      program: "La plaque a un problème",
+      tools: "Un outil ne convient pas",
+      operations: "Une opération n’est pas à jour",
+      "design-rules": "Des règles de conception ne sont pas respectées",
+      setup: "La plaque ne correspond pas à la machine",
+      transfer: "Le programme ne peut pas être envoyé",
+      machine: "La machine n’est pas prête",
+    },
+    subject: {
+      device: "Connexion à la machine",
+      "plates-clear": "Espace entre les plaques",
+      "probe-clear": "Passage de la sonde",
+      program: "Contenu de la plaque",
+      tools: "Outils",
+      operations: "Opérations",
+      "design-rules": "Règles de conception",
+      setup: "Accord entre la plaque et la machine",
+      transfer: "Envoi du programme",
+      machine: "État de la machine",
+    },
     connecting: "Connexion…",
-    connectFirst: "Connectez d’abord un périphérique.",
+    connectFirst: "Connectez d’abord une machine.",
     waitsForPlate: "En attente d’une plaque.",
-    waitsForDevice: "En attente d’un périphérique connecté.",
-    waitsForCompiled: "En attente d’une plaque qui compile.",
+    waitsForDevice: "En attente d’une machine connectée.",
+    waitsForCompiled: "En attente d’une plaque sans erreur.",
     checkingProgram:
       "Vérification du programme selon le dialecte de la machine…",
     noProgram: "Il n’y a pas de programme à vérifier.",
@@ -310,18 +336,18 @@ export const frJob: UiResources["job"] = {
     preflightExact: "Le lancement envoie exactement le G-code listé à droite.",
     todoAria: "Vérifications de lancement à faire",
     passedAria: "Vérifications de lancement réussies",
-    allPass_one: "Les {{count}} vérification réussit",
-    allPass_other: "Les {{count}} vérifications réussissent",
+    allPass_one: "{{count}} vérification réussie",
+    allPass_other: "Les {{count}} vérifications sont réussies",
     morePass_one: "{{count}} vérification de plus réussit",
     morePass_other: "{{count}} vérifications de plus réussissent",
   },
   fix: {
-    openDevice: "Ouvrir le périphérique",
+    openDevice: "Ouvrir la machine",
     openPrepare: "Ouvrir Préparer",
     openOperation: "Ouvrir l’opération",
     connect: "Connecter",
     showInPrepare: "Voir dans Préparer",
-    readingAnchors: "Lecture des ancrages…",
+    readingAnchors: "Lecture des repères…",
   },
   details: {
     kind: "Type",
@@ -338,7 +364,7 @@ export const frJob: UiResources["job"] = {
     notInTable:
       "T{{number}} n’est pas dans la table d’outils de la plaque telle qu’elle a été exécutée.",
     noLibraryTool:
-      "T{{number}} n’avait aucun outil de bibliothèque assigné lors de l’exécution du travail.",
+      "T{{number}} n’avait aucun outil de bibliothèque attribué lors de l’exécution du travail.",
     dialogTitle: "Changer l’outil",
     resumesWith: "Le travail reprend avec {{name}} après confirmation.",
     resumes: "Le travail reprend après confirmation.",
@@ -377,32 +403,32 @@ export const frJob: UiResources["job"] = {
   },
   anchor: {
     followHint:
-      "La machine conserve ses autres ancrages comme des décalages par rapport au premier, et les établissements de plaque conservent les leurs par rapport à lui aussi ; ils se déplacent donc avec lui sauf s’ils restent où ils sont.",
-    name: "Ancrage {{number}}",
+      "La machine conserve ses autres repères comme des décalages par rapport au premier, et les configurations du plateau conservent les leurs par rapport à lui aussi ; ils se déplacent donc avec lui sauf s’ils restent où ils sont.",
+    name: "Repère {{number}}",
     changeLabel: "{{name}} {{axis}}",
     fromLabel: "{{name}} {{axis}} depuis {{origin}}",
-    bedSetups: "les ancrages des établissements de plaque",
+    bedSetups: "les repères des configurations du plateau",
     savedAs: "Enregistré comme « {{name}} ».",
     resetNote:
       "Réinitialisez la machine pour que ses propres déplacements l’utilisent.",
     savedInBed: "Enregistré comme « {{name}} » de {{bed}}.",
-    save: "Enregistrer comme ancrage",
-    dialogTitle: "Enregistrer comme ancrage ?",
+    save: "Enregistrer comme repère",
+    dialogTitle: "Enregistrer comme repère ?",
     toolSetterNote:
-      "La place aussi son conserveur d’outils et son magasin d’outils par rapport à {{name}}, une fois réinitialisée.",
+      "La place aussi son palpeur d’outil et son magasin d’outils par rapport à {{name}}, une fois réinitialisée.",
     resetUseNote: "La machine l’utilise une fois réinitialisée.",
     bedNote:
       "{{bed}} le conserve depuis {{origin}} ; les plaques dessus le suivent.",
-    anchorField: "Ancrage",
-    newInBed: "Nouvel ancrage dans {{bed}}",
+    anchorField: "Repère",
+    newInBed: "Nouveau repère dans {{bed}}",
     moveWith: "Déplacer {{others}} avec lui",
     listSeparator: " et ",
-    tableAnchor: "Ancrage",
+    tableAnchor: "Repère",
     tableMachineMm: "Machine · mm",
     tableMm: "mm",
     cancel: "Annuler",
-    writeAnchors: "Écrire les ancrages",
-    saveAnchor: "Enregistrer l’ancrage",
+    writeAnchors: "Écrire les repères",
+    saveAnchor: "Enregistrer le repère",
     writing: "Écriture…",
   },
   cut: {
@@ -514,7 +540,7 @@ export const frJob: UiResources["job"] = {
     follow: "Suivi",
     runLabel: "G-code à exécuter",
     emptyTitle: "Pas de programme",
-    emptyDescription: "Ajoute une plaque avec des opérations dans Préparer.",
+    emptyDescription: "Ajoutez une plaque avec des opérations dans Préparer.",
     part: "Partie {{index}} sur {{total}}",
     operation: "Opération",
     lineLabel: "Ligne {{line}} : {{text}}{{note}}",

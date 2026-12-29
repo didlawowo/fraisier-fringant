@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react"
-import { toast } from "sonner"
+import { toast } from "@/components/ui/toast"
 import { TELEMETRY_FRESH_MS, isFresh, isJobActive } from "@/machine/contract"
 import {
   machineErrorCode,

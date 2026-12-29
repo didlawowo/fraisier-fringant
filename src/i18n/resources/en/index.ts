@@ -2,10 +2,12 @@ import { enCommon } from "./common"
 import { enDesignRules } from "./designRules"
 import { enDevice } from "./device"
 import { enFusion360 } from "./fusion360"
+import { enGcode } from "./gcode"
 import { enGlossary } from "./glossary"
 import { enJob } from "./job"
 import { enMeasure } from "./measure"
 import { enMenu } from "./menu"
+import { enMessages } from "./messages"
 import { enModels } from "./models"
 import { enNative } from "./native"
 import { enPcb } from "./pcb"
@@ -41,6 +43,8 @@ export const enResources = {
   glossary: enGlossary,
   designRules: enDesignRules,
   measure: enMeasure,
+  messages: enMessages,
+  gcode: enGcode,
 }
 
 export type UiResources = typeof enResources

@@ -31,6 +31,10 @@ export const enNative = {
     },
   },
   errors: {
+    start: "OpenSpindle failed to start",
+    log: "The log was not exported",
+    unexpected: "OpenSpindle ran into an error",
+    unexpectedDetail: "{{name}}: {{message}}\n\nError ID: {{id}}",
     crashing: "OpenSpindle keeps crashing",
     crashingDetail:
       "The window's page crashed repeatedly and was not reloaded again. Restart OpenSpindle to try again.",

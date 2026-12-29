@@ -1,6 +1,7 @@
 import { useMemo } from "react"
 import { cva } from "class-variance-authority"
 import type { VariantProps } from "class-variance-authority"
+import { shownNode } from "@/i18n/shown-node"
 import { cn } from "cn"
 
 import { Label } from "@/components/ui/label"
@@ -22,6 +23,7 @@ function FieldSet({ className, ...props }: React.ComponentProps<"fieldset">) {
 function FieldLegend({
   className,
   variant = "legend",
+  children,
   ...props
 }: React.ComponentProps<"legend"> & { variant?: "legend" | "label" }) {
   return (
@@ -33,7 +35,9 @@ function FieldLegend({
         className
       )}
       {...props}
-    />
+    >
+      {shownNode(children)}
+    </legend>
   )
 }
 
@@ -114,7 +118,11 @@ function FieldLabel({
   )
 }
 
-function FieldTitle({ className, ...props }: React.ComponentProps<"div">) {
+function FieldTitle({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="field-label"
@@ -123,11 +131,17 @@ function FieldTitle({ className, ...props }: React.ComponentProps<"div">) {
         className
       )}
       {...props}
-    />
+    >
+      {shownNode(children)}
+    </div>
   )
 }
 
-function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
+function FieldDescription({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<"p">) {
   return (
     <p
       data-slot="field-description"
@@ -138,7 +152,9 @@ function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
         className
       )}
       {...props}
-    />
+    >
+      {shownNode(children)}
+    </p>
   )
 }
 
@@ -201,7 +217,7 @@ function FieldError({
       <ul className="ml-4 flex list-disc flex-col gap-1">
         {uniqueErrors.map(
           (error, index) =>
-            error?.message && <li key={index}>{error.message}</li>
+            error?.message && <li key={index}>{shownNode(error.message)}</li>
         )}
       </ul>
     )
@@ -218,7 +234,7 @@ function FieldError({
       className={cn("text-xs/relaxed font-normal text-destructive", className)}
       {...props}
     >
-      {content}
+      {shownNode(content)}
     </div>
   )
 }

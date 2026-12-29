@@ -9,7 +9,7 @@ import { surveyContext } from "./survey-context"
 import { useEffect, useEffectEvent, useState } from "react"
 import { X } from "lucide-react"
 import { useTranslation } from "react-i18next"
-import { toast } from "sonner"
+import { toast } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -25,6 +25,7 @@ import { Toggle } from "@/components/ui/toggle"
 import { dimensions } from "@/domain/probing/survey"
 import type { Survey } from "@/domain/probing/survey"
 import { formatMillimetres as mm } from "@/domain/geometry/millimetres"
+import { shownText } from "@/i18n/renderer"
 
 type Point = [number, number, number]
 
@@ -77,7 +78,7 @@ function Cloud({ points, step }: { points: Point[]; step: number }) {
                 fill="currentColor"
                 fontSize="9"
               >
-                {label}
+                {shownText(label)}
               </text>
             </g>
           )
@@ -316,7 +317,9 @@ export function SurveyView({
             </p>
           ))
         )}
-        {survey?.fault && <p className="text-destructive">{survey.fault}</p>}
+        {survey?.fault && (
+          <p className="text-destructive">{shownText(survey.fault)}</p>
+        )}
         {survey && <Replay key={survey.run} survey={survey} />}
       </CardContent>
       <CardFooter className="flex flex-wrap gap-2">

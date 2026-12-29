@@ -12,6 +12,7 @@ import type {
 } from "@/machine/contract"
 import { MeasurementInput } from "@/components/workspace/measurement-input"
 import { ReasonButton } from "@/components/workspace/reason-button"
+import { shownText } from "@/i18n/renderer"
 import { numberText } from "./device-format"
 import { ControlCard } from "./device-control-card"
 
@@ -106,11 +107,15 @@ export function DeviceSpindleCard({
       <dl className="flex flex-wrap justify-between gap-4 [&_dd]:font-numeric">
         <div className="flex items-center gap-2">
           <dt className="text-muted-foreground">{t("spindle.actual")}</dt>
-          <dd>{numberText(telemetry?.spindleRpm)} rpm</dd>
+          <dd>
+            {numberText(telemetry?.spindleRpm)} {shownText("rpm")}
+          </dd>
         </div>
         <div className="flex items-center gap-2">
           <dt className="text-muted-foreground">{t("spindle.requested")}</dt>
-          <dd>{numberText(telemetry?.spindleTargetRpm)} rpm</dd>
+          <dd>
+            {numberText(telemetry?.spindleTargetRpm)} {shownText("rpm")}
+          </dd>
         </div>
       </dl>
     </ControlCard>

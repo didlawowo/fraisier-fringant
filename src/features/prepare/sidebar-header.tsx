@@ -1,5 +1,5 @@
 import { ChevronRight, Cpu, Plus, RotateCcw } from "lucide-react"
-import { toast } from "sonner"
+import { toast } from "@/components/ui/toast"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import {

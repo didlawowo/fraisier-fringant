@@ -10,6 +10,7 @@ import type {
   MachineSnapshot,
   Telemetry,
 } from "@/machine/contract"
+import { shownText } from "@/i18n/renderer"
 
 type DeviceT = TFunction<"device">
 
@@ -44,12 +45,13 @@ export function commandReason(
   t: DeviceT
 ): string | null {
   const entry = snapshot.availability[key]
-  if (!entry.allowed) return entry.reason ?? t("common.unavailable")
+  if (!entry.allowed)
+    return entry.reason ? shownText(entry.reason) : t("common.unavailable")
   if (action && !MachineCommandSchema.safeParse(action).success)
     return t("panel.rangeError")
-  return action && snapshot.limits
-    ? outsideLimits(action, snapshot.limits)
-    : null
+  const outside =
+    action && snapshot.limits ? outsideLimits(action, snapshot.limits) : null
+  return outside && shownText(outside)
 }
 
 /** Shared display and command rules. Each page supplies its own pending state. */

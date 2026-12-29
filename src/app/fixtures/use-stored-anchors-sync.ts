@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent } from "react"
 import { createAtom, useSelector } from "@tanstack/react-store"
-import { toast } from "sonner"
+import { toast } from "@/components/ui/toast"
 import {
   anchorsToStore,
   anchorsToWrite,

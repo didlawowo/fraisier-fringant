@@ -25,6 +25,7 @@ import type { StageFailure } from "@/domain/rules/stages"
 import { QUICK_FIX_LABELS } from "@/features/prepare/quick-fix"
 import type { MachineSnapshot } from "@/machine/contract"
 import type { PrepareSearch } from "@/routes/_workspace/prepare"
+import { shownText } from "@/i18n/renderer"
 import type { ProgramCheck } from "./program-check"
 import type { JobT } from "./job-view"
 
@@ -134,7 +135,7 @@ export function fixFor(diagnostic: Diagnostic, t: JobT): RunFix {
       label: operation ? t("fix.openOperation") : t("fix.openPrepare"),
       search: operation ? { operation } : {},
     }
-  const label = QUICK_FIX_LABELS[fix.kind]
+  const label = shownText(QUICK_FIX_LABELS[fix.kind])
   switch (fix.kind) {
     case "assign-rack":
     case "assign-tool":
@@ -227,7 +228,7 @@ export const platesClear: RunCheckRow = {
     if (!plate) return pending(t("check.waitsForPlate"))
     if (!stockConflict) return pass()
     return fail(
-      t("check.platesOverlap", { plate: stockConflict }),
+      t("check.platesOverlap", { plate: shownText(stockConflict) }),
       openPrepare(t)
     )
   },
@@ -235,7 +236,7 @@ export const platesClear: RunCheckRow = {
 
 /** A piece's name in a message: the plate's own stock is "the stock", in the checklist's language. */
 const pieceName = (name: string, t: JobT) =>
-  name === STOCK ? t("check.probeTheStock") : name
+  name === STOCK ? t("check.probeTheStock") : shownText(name)
 
 /** Why a probe's run could hit something, in the words of the Run checklist. */
 export function reachProblem(
@@ -248,7 +249,7 @@ export function reachProblem(
     // Stryker disable next-line OptionalChaining,StringLiteral -- a reach comes from one of the plate's own operations
     plate.operations.find(({ id }) => id === reach.operationId)?.name ?? ""
   const values = {
-    operation,
+    operation: shownText(operation),
     piece: pieceName(reach.piece, t),
     margin: PLACEMENT_MARGIN,
   }
@@ -288,7 +289,7 @@ export function reachProblem(
     case "near-photo":
       return t("check.probeNearPhoto", {
         ...values,
-        name: hazard.name,
+        name: shownText(hazard.name),
         margin: PHOTO_MARGIN,
       })
     case "start-too-low":
@@ -510,16 +511,24 @@ export type RunChecklist = {
   readonly blocker: string | null
 }
 
+/** What a check is called: what holds once it passes, what is wrong when it fails, else its subject. */
+function checkTitle(row: RunCheckRow, result: RunCheckResult, t: JobT) {
+  const label = t(row.label, { defaultValue: row.label })
+  if (result.status === "fail")
+    return t(`check.failing.${row.id}`, { defaultValue: label })
+  if (result.status === "pass" && !result.warning) return label
+  return t(`check.subject.${row.id}`, { defaultValue: label })
+}
+
 export function evaluateRunChecklist(
   context: RunContext,
   t: JobT,
   rows: readonly RunCheckRow[] = RUN_CHECKLIST
 ): RunChecklist {
-  const checks = rows.map((row) => ({
-    id: row.id,
-    label: t(row.label, { defaultValue: row.label }),
-    result: row.show(context, t),
-  }))
+  const checks = rows.map((row) => {
+    const result = row.show(context, t)
+    return { id: row.id, label: checkTitle(row, result, t), result }
+  })
   const blocked = checks.find((check) => check.result.status !== "pass")
   return {
     checks,
@@ -527,7 +536,7 @@ export function evaluateRunChecklist(
     blocker: blocked
       ? t("check.blocker", {
           label: blocked.label,
-          reason: blocked.result.reason ?? t("check.notYet"),
+          reason: shownText(blocked.result.reason ?? "") || t("check.notYet"),
         })
       : null,
   }

@@ -27,6 +27,7 @@ import type { SectionKind } from "@/domain/compile/sections"
 import type { Operation } from "@/domain/operations/operation"
 import { useOperationIcon } from "@/features/prepare/operation-icon"
 import type { ProgramChange } from "@/machine/contract"
+import { shownText } from "@/i18n/renderer"
 import { CHANGE_LABELS, buildListingModel } from "./listing-model"
 import type { ListingHeader, ListingHeaderKind } from "./listing-model"
 import type { JobT } from "./job-view"
@@ -99,7 +100,7 @@ function HeaderRow({ label, icon: Icon }: { label: string; icon: LucideIcon }) {
   return (
     <div className="flex h-full items-center gap-2 bg-muted px-2 text-xs/relaxed">
       <Icon className="size-3 shrink-0" aria-hidden />
-      <span className="truncate">{label}</span>
+      <span className="truncate">{shownText(label)}</span>
     </div>
   )
 }
@@ -219,7 +220,7 @@ export function GCodeLines({
       ref={viewport}
       className={cn("min-h-0 flex-1 overflow-auto", className)}
       role="listbox"
-      aria-label={label}
+      aria-label={shownText(label)}
       aria-activedescendant={shown ? rowId(line) : undefined}
       tabIndex={0}
       onKeyDown={seekFromKeyboard}
@@ -246,7 +247,7 @@ export function GCodeLines({
                 }}
               >
                 <HeaderRow
-                  label={row.header.label}
+                  label={shownText(row.header.label)}
                   icon={headerIcon(row.header)}
                 />
               </div>

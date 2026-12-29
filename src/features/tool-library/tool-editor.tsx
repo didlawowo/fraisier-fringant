@@ -2,7 +2,7 @@ import { useId, useState } from "react"
 import type { ComponentType } from "react"
 import { useTranslation } from "react-i18next"
 import { Copy, Plus, Trash2, X } from "lucide-react"
-import { toast } from "sonner"
+import { toast } from "@/components/ui/toast"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -36,6 +36,7 @@ import {
 } from "@/domain/tools/tool"
 import type { ProbeProfile, ToolSegment, ToolSource } from "@/domain/tools/tool"
 import { OptionSelect } from "@/components/option-select"
+import { shownText } from "@/i18n/renderer"
 import { toolKindLabel } from "./tool-format"
 import type { TFunction } from "i18next"
 import type { Choice, ToolForm } from "./tool-form"
@@ -188,7 +189,12 @@ function GeneralSection({ form, source }: SectionProps) {
         <FieldGroup className="grid grid-cols-2 gap-4">
           <form.AppField name="name">
             {(field) => (
-              <field.TextField label={t("fields.name")} required wide />
+              <field.TextField
+                label={t("fields.name")}
+                required
+                wide
+                translated
+              />
             )}
           </form.AppField>
           <form.AppField
@@ -462,10 +468,14 @@ function PresetFields({ form, index }: { form: ToolForm; index: number }) {
   return (
     <FieldGroup className="grid grid-cols-2 gap-4">
       <form.AppField name={`${preset}.name`}>
-        {(field) => <field.TextField label={t("fields.presetName")} required />}
+        {(field) => (
+          <field.TextField label={t("fields.presetName")} required translated />
+        )}
       </form.AppField>
       <form.AppField name={`${preset}.material`}>
-        {(field) => <field.TextField label={t("fields.stockMaterial")} />}
+        {(field) => (
+          <field.TextField label={t("fields.stockMaterial")} translated />
+        )}
       </form.AppField>
       <form.AppField name={`${preset}.description`}>
         {(field) => (
@@ -919,7 +929,7 @@ export function ToolEditor({
                   )}
                 </ItemTitle>
                 <ItemDescription>
-                  {draft.vendor ?? toolKindLabel(draft.kind)}
+                  {shownText(draft.vendor ?? toolKindLabel(draft.kind))}
                   {draft.productId ? ` · ${draft.productId}` : ""}
                   {catalogName
                     ? t("editor.catalogNote", { name: catalogName })

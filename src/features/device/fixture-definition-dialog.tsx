@@ -1,7 +1,7 @@
 import { useEffect } from "react"
 import { useTranslation } from "react-i18next"
 import type { TFunction } from "i18next"
-import { toast } from "sonner"
+import { toast } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -55,6 +55,7 @@ import { modelDetails } from "@/features/models/models-dialog"
 import { AppDialog } from "@/features/shell/app-dialog"
 import { openDialog } from "@/features/shell/dialogs"
 import type { WorkspaceDialog } from "@/features/shell/dialogs"
+import { shownText } from "@/i18n/renderer"
 import { FixtureOrientationField } from "./fixture-orientation-field"
 import { MountPointsField } from "./mount-points-field"
 
@@ -444,7 +445,7 @@ export function FixtureDefinitionDialog({
                   }}
                 />
                 <FieldLabel htmlFor={`fixture-compatible-${machine.id}-${id}`}>
-                  {machine.label}
+                  {shownText(machine.label)}
                 </FieldLabel>
               </Field>
             ))}

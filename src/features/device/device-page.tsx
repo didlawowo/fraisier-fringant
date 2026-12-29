@@ -2,7 +2,7 @@ import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useIsMutating } from "@tanstack/react-query"
 import { Crosshair } from "lucide-react"
-import { toast } from "sonner"
+import { toast } from "@/components/ui/toast"
 import { ReasonButton } from "@/components/workspace/reason-button"
 import {
   useFixtureLibrary,

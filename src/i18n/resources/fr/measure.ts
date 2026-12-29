@@ -89,7 +89,7 @@ export const frMeasure: UiResources["measure"] = {
     thickness:
       "L'épaisseur reste à {{thickness}} mm comme saisie : le dessus a été trouvé à {{gap}} mm de la hauteur qu'elle donne.",
     unmeasured: "Pas mesurés",
-    touchedOnce: "À vérifier avant d'usiner au ras",
+    touchedOnce: "À vérifier avant d'usiner près de ces bords",
     touchedOnceWhy:
       "Ces bords de découpe n'ont été touchés qu'une fois : une bavure à cet endroit les décalerait.",
     apply: "Appliquer au projet",

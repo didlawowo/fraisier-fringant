@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { cn } from "cn"
+import { shownText } from "@/i18n/renderer"
 
 /**
  * A problem and what resolves it, as lists of problems show them: "Problem: …", then
@@ -22,12 +23,12 @@ export function ProblemText({
     <div className={cn("flex flex-col gap-0.5", className)}>
       <div>
         <span className="font-medium">{t("problemText.problem")}</span>{" "}
-        {problem}
+        {shownText(problem)}
       </div>
       <div className="flex items-baseline justify-between gap-2">
         <div>
           <span className="font-medium">{t("problemText.suggested")}</span>{" "}
-          {suggestion}
+          {shownText(suggestion)}
         </div>
         {action}
       </div>

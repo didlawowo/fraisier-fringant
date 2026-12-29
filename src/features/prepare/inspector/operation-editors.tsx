@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo } from "react"
 import { useTranslation } from "react-i18next"
 import { FileCode2, RefreshCw } from "lucide-react"
-import { toast } from "sonner"
+import { toast } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
 import {
   Field,
