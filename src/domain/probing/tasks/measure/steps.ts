@@ -21,8 +21,9 @@ export function measureStep(
     return null
   const shot = program.shots[routines]
   if (shot.touches.length === 0) return { kind: "top", plateId: shot.plateId }
-  if (shot.touches.some(({ wall }) => wall.cutout !== null))
-    return { kind: "cutouts", plateId: shot.plateId }
+  // Between two pieces, a routine started from one may touch the other's cut-out.
+  const cutout = shot.touches.find(({ wall }) => wall.cutout !== null)
+  if (cutout) return { kind: "cutouts", plateId: cutout.wall.plateId }
   return { kind: "edges", plateId: shot.plateId }
 }
 

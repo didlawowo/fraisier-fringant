@@ -15,7 +15,7 @@ describe("measureStep", () => {
     const edges = shot("piece-1", [{ wall: { cutout: null } }])
     const cutout = shot("piece-1", [
       { wall: { cutout: null } },
-      { wall: { cutout: 2 } },
+      { wall: { cutout: 2, plateId: "piece-3" } },
     ])
     const top = shot("piece-2")
     const current = program([edges, cutout, top])
@@ -26,7 +26,7 @@ describe("measureStep", () => {
     })
     expect(measureStep(current, 1)).toEqual({
       kind: "cutouts",
-      plateId: "piece-1",
+      plateId: "piece-3",
     })
     expect(measureStep(current, 2)).toEqual({
       kind: "top",

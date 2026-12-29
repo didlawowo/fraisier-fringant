@@ -51,9 +51,9 @@ export const frMeasure: UiResources["measure"] = {
   during: {
     planning: "Calcul du programme suivant…",
     waiting: "En attente : {{reason}}",
-    stepEdges: "Bords de {{piece}}",
-    stepCutouts: "Découpes de {{piece}}",
-    stepTop: "Dessus de {{piece}}",
+    stepEdges: "Bords : {{piece}}",
+    stepCutouts: "Découpes : {{piece}}",
+    stepTop: "Dessus : {{piece}}",
     contacts: "Points trouvés : {{found}} sur {{planned}}",
     minutes: "{{minutes}} min",
     duration: "{{hours}} h {{minutes}} min",
