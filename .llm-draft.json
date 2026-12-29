@@ -9,6 +9,10 @@
   "corrections": 2,
   "chemins_exclus": [
     ".llm-draft.json",
+    ".npmrc",
+    "package.json",
+    "package-lock.json",
+    "tsconfig*",
     "CHANGELOG.md",
     "SECURITY.md",
     "electron*",
