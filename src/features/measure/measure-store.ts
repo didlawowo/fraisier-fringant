@@ -1,10 +1,11 @@
 import { Store, useSelector } from "@tanstack/react-store"
 import type { FollowUp } from "./reopen"
-export { placementKey } from "./reopen"
 import type { Anomaly } from "@/domain/probing/tasks/measure/ingest"
 import type { MeasureContext } from "@/domain/probing/tasks/measure/program"
 import type { MeasureProgram } from "@/domain/probing/tasks/measure/sequence"
 import type { Missing, World } from "@/domain/probing/tasks/measure/world"
+
+export { placementKey } from "./reopen"
 
 /** Why a measure ended before its end; nothing runs after it until the user starts another. */
 export type MeasureStop =
