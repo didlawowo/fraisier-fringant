@@ -102,6 +102,8 @@ export function afterJob(
   })
   if (anomaly) return stopped({ code: "anomaly", anomaly })
   const fault = job.error ?? job.faults.at(0)?.message ?? null
+  // Stop was pressed and the machine reported nothing else: the probe met nothing unexpected.
+  if (outcome === "stopped" && fault === null) return stopped({ code: "user" })
   if (outcome !== "completed" || fault !== null)
     return stopped({ code: "job", message: fault })
   if (atSensor === null) return stopped({ code: "sensor" })

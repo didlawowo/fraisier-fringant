@@ -27,6 +27,17 @@ export function classifyLine(raw: string): Line {
 }
 
 /**
+ * What the firmware prints because it was told to stop, not because something went wrong:
+ * SerialConsole.cpp and WifiProvider.cpp answer ^X with "ALARM: Abort during cycle", and the
+ * lines still queued are refused with "error:Alarm lock". The simulator says "ALARM: Halted".
+ */
+export function isStopReply(text: string): boolean {
+  return /^(?:alarm:\s*(?:abort during cycle|halted)\b|error:\s*alarm lock\b)/i.test(
+    text.trim()
+  )
+}
+
+/**
  * Player.cpp on_main_loop prints "  File size %ld" to every connection once the ESP32 serves the
  * file a play asked for by the CRC-16 of its path, before the player reports progress.
  */

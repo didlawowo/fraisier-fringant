@@ -7,6 +7,7 @@ import type {
   Telemetry,
 } from "../../contract/index.ts"
 import type { CompletionTracker, CompletionUpdate, Line } from "../adapter.ts"
+import { isStopReply } from "./lines.ts"
 import { MakeraMeasurements } from "./measurements.ts"
 
 const MAX_FAULTS = 50
@@ -114,6 +115,8 @@ export class MakeraCompletion implements CompletionTracker {
       case "error":
       case "alarm":
       case "job-fault":
+        // A stop that was asked for is no fault; anything else the machine says still is.
+        if (this.stopRequestedAt !== null && isStopReply(line.text)) break
         if (this.faults.length < MAX_FAULTS)
           this.faults.push({
             at: this.now(),
