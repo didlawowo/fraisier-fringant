@@ -2,6 +2,10 @@
 
 One module owns the machine: `MachineController` in `src/machine/core`, hosted in the machine process, an Electron utility process of its own ([architecture.md](architecture.md#the-machine)). The renderer and the native menu reach it only through a `MachineGateway` for their principal, each over its own port. Requests are the closed `MachineCommand` union (Zod-validated at the RPC boundary and again in the controller), plus Run, reads, writing the stored anchors or firmware configuration, a line typed in the [console](#protocol-trace-and-console) and Stop.
 
+## The machine button
+
+The button at the top right of every tab says in words what the machine does: not connected, connecting, ready, moving, paused or in alarm. A machine that is connected but whose status is missing, more than 5 s old, asleep or not one the app knows reads **Unknown state**, never ready. A **Simulation** badge marks a simulator. Its menu names the connected machine and its address, opens the window that chooses one (**Choose the machine…**), and leads to the Machine and Panel pages. The state is `machineHeadline` in `src/features/device/machine-controls.ts`.
+
 ## Admission and availability
 
 Every request passes one admission chain, the command rules (`contract/command-rules.ts`, [rules](workspace-model.md#rules)) that `core/admission.ts` runs, before anything is sent:
