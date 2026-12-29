@@ -14,6 +14,7 @@ import { PROJECT_SCHEMA_VERSION, ProjectDocumentSchema } from "./document"
 import type { ProjectDocument } from "./document"
 import { retainedSourceField, upgradeWorkspaceSources } from "./upgrade"
 import { ruleSettingsFromDesignRules } from "./rule-settings"
+import { withFullSources, withSharedSources } from "./shared-sources"
 import { decodeStepNc, encodeStepNc } from "./step-nc"
 import type {
   RestoredPayload,
@@ -101,7 +102,10 @@ export function encodeProject(document: ProjectDocument): string {
     throw new Error(
       `Refusing to save an invalid project: ${z.prettifyError(parsed.error)}`
     )
-  return encodeStepNc(projectArchive(parsed.data), parsed.data)
+  return encodeStepNc(
+    projectArchive(parsed.data),
+    withSharedSources(parsed.data)
+  )
 }
 
 const VersionSchema = z.looseObject({ schemaVersion: z.int().positive() })
@@ -199,7 +203,7 @@ function readPayload(
     savedNames = upgraded.savedNames
   } else {
     current = {
-      ...(payload as Record<string, unknown>),
+      ...withFullSources(payload as Record<string, unknown>),
       schemaVersion: PROJECT_SCHEMA_VERSION,
     }
   }

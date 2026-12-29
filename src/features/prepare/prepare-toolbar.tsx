@@ -33,7 +33,6 @@ import {
 import { useFindObstacles } from "@/features/bed-photo/use-find-obstacles"
 import { usePhotographBed } from "@/features/bed-photo/use-photograph-bed"
 import { checkPlateDesignRules } from "@/features/design-rules/design-rule-check"
-import { openMeasure, useMeasure } from "@/features/measure/measure-store"
 import { openDialog } from "@/features/shell/dialogs"
 import {
   useProbingDescription,
@@ -63,7 +62,6 @@ export function PrepareToolbar({
   const probingDescription = useProbingDescription()
   const probingReason = useProbingReason()
   const { t: mt } = useTranslation("measure")
-  const measuring = useMeasure()?.status === "running"
   const navigate = useNavigate()
   const workspace = useWorkspaceStore()
   const hasPlate = useWorkspace((state) => selectedPlate(state) !== null)
@@ -96,11 +94,8 @@ export function PrepareToolbar({
           <ToolbarButton
             label={mt("title")}
             description={mt("description")}
-            reason={measuring ? mt("running") : probingReason}
-            onClick={() => {
-              openMeasure()
-              void navigate({ to: "/job" })
-            }}
+            reason={probingReason}
+            onClick={() => void navigate({ to: "/measure" })}
           >
             <Ruler data-icon="inline-start" />
           </ToolbarButton>

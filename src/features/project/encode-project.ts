@@ -15,7 +15,11 @@ export async function encodeWorkspace(
   host: Host,
   bedPhoto?: ProjectBedPhoto
 ) {
-  const { models, missing } = await projectModels(state.plates, host.models)
+  const { models, missing } = await projectModels(
+    state.plates,
+    host.models,
+    state.versions ?? []
+  )
   const contents = encodeProject(projectDocument(state, models, bedPhoto))
   return { contents, missing }
 }

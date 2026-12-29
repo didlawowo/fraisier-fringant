@@ -4,20 +4,22 @@ export const frMeasure: UiResources["measure"] = {
   title: "Mesurer le plateau",
   description:
     "Palper chaque pièce du plateau : position, rotation, dimensions, découpes et hauteur.",
-  running: "Une mesure est en cours : elle se suit dans l'onglet Travail.",
+  running: "Une mesure est en cours : elle se suit dans l'onglet Mesurer.",
   close: "Fermer",
   run: "Mesurer le plateau",
+  launch: "Lancer la mesure",
   stop: "Arrêter la mesure",
   again: "Mesurer à nouveau",
   minutes: "environ {{minutes}} min",
   noDuration: "durée inconnue",
   before: {
+    prepare: "Préparer d’abord la mesure avec « Mesurer le plateau ».",
     ready: "Prêt à mesurer",
     planning: "Choix des points à toucher…",
     summary:
       "Programmes prévus : {{programs}}. Contacts : {{contacts}}. Durée : {{duration}}. Chaque programme est calculé d'après ce que le précédent a trouvé : il peut y en avoir un ou deux de plus ou de moins.",
     approval:
-      "Un seul clic sur Mesurer le plateau les lance tous. Arrêter reste disponible du début à la fin. À la première alarme ou au premier contact imprévu, tout s'arrête et rien ne repart.",
+      "Un seul clic sur Lancer la mesure les lance tous. Arrêter reste disponible du début à la fin. À la première alarme ou au premier contact imprévu, tout s'arrête et rien ne repart.",
     probe:
       "La machine demande d'abord la sonde 3D : vérifiez qu'elle est dans la broche, droite et branchée.",
     screws:
@@ -131,4 +133,8 @@ export const frMeasure: UiResources["measure"] = {
     of: "Découpe {{number}}, {{side}}",
   },
   map: "Points à toucher sur le plateau",
+  indicator: {
+    openTab: "Ouvrir l’onglet Mesurer",
+    running: "Mesure en cours",
+  },
 }

@@ -87,6 +87,7 @@ export const frMessages: UiResources["messages"] = {
     "Un programme qui démarre la broche (M3) avant de régler une vitesse avec S tourne à la vitesse réglée avant lui, et ne se combine pas avec d’autres opérations.",
   aProjectHoldsAtMostHeightMaps:
     "Un projet contient au plus {{p0}} cartes de hauteurs.",
+  aProjectHoldsAtMostVersions: "Un projet garde au plus {{p0}} versions.",
   aProjectModelCarriesNoUploadedFile:
     "Un modèle de projet ne contient aucun fichier envoyé.",
   aProjectSetsAtMostRules: "Un projet règle au plus {{p0}} règles.",
@@ -94,6 +95,8 @@ export const frMessages: UiResources["messages"] = {
     "Un déplacement rapide (G0) entre dans la matière.",
   aReadAskedForWhileAProgramStreamsGoes:
     "Une lecture demandée pendant un programme se fait à la fin du programme. Un travail arrêté sur une pause peut lire la grille qu’il vient de palper.",
+  aSavedVersionUsesAnOperationSourceTheFile:
+    "Les données du projet ne sont pas valides : une version enregistrée utilise une source d’opération absente du fichier.",
   aSizeOrOffsetIsLargerThanTheFile:
     "une taille ou une position dépasse le fichier",
   aStartPlacedFromTheMachinesFactoryDefaultAnchor:
@@ -109,6 +112,7 @@ export const frMessages: UiResources["messages"] = {
     "Un tracé après le début de l’usinage vérifie le contour trop tard.",
   aTraceBefore3dProbingThatSetsWorkX:
     "Un tracé placé avant un palpage 3D qui règle X ou Y pièce suit l’ancienne origine pièce de la machine, pas l’endroit où vont les coupes, sauf si le programme règle d’abord l’origine pièce, ce qu’il fait une fois les repères de la plaque lus depuis sa machine.",
+  aVersionCannotBeItsOwnAncestor: "Une version ne peut pas venir d’elle-même.",
   aWorkOriginSetFromAnAnchorIsChecked:
     "Une origine pièce réglée depuis un repère est comparée aux repères enregistrés par la machine connectée, que Lire les repères charge.",
   aWorkOriginSetFromAnAnchorNeedsIts:
@@ -1386,6 +1390,8 @@ export const frMessages: UiResources["messages"] = {
   plate: "Plaque",
   plateAnchorsBelongToAnotherDevice:
     "Les repères de la plaque appartiennent à une autre machine.",
+  plateIdAppearsMoreThanOnceInThisVersion:
+    "La plaque « {{p0}} » apparaît plusieurs fois dans cette version.",
   plateSettingsAndEditableOperationsExceedThe32Mib:
     "Les réglages de la plaque et ses opérations modifiables dépassent la limite de 32 Mio.",
   plateV2: "plaque",
@@ -1668,7 +1674,7 @@ export const frMessages: UiResources["messages"] = {
     "La vitesse de broche doit être un entier entre {{p0}} et {{p1}} tr/min.",
   spotDrill: "foret à pointer",
   spotDrillV2: "Foret à pointer",
-  staleJobView: "La vue Travail n’est plus à jour",
+  staleJobView: "L’affichage du travail n’est plus à jour",
   standOutFromTheSurface: "{{p0}} s’écartent de la surface : {{p1}}.",
   standsOutFromTheSurface: "{{p0}} s’écarte de la surface : {{p1}}.",
   startAt: "Démarrer à {{p0}}",
@@ -1754,6 +1760,12 @@ export const frMessages: UiResources["messages"] = {
   switchesAreReadFromAMachineThatReportsThem:
     "Les contacts se lisent depuis une machine qui les communique.",
   switchesReported: "Contacts communiqués",
+  theParentVersionIsNotInTheProject:
+    "La version d’origine « {{p0}} » n’est pas dans le projet.",
+  theParentVersionNoLongerExists: "La version d’origine n’existe plus.",
+  theVersionIsInvalid: "La version n’est pas valide.",
+  theVersionNoLongerExists: "La version n’existe plus.",
+  theWorkspaceAlreadyHoldsThisVersion: "Le projet contient déjà cette version.",
   tIsAlreadyInUse: "T{{p0}} est déjà utilisé.",
   tIsNotInUse: "T{{p0}} n’est pas utilisé.",
   tIsReservedForThe: "T{{p0}} est réservé : {{p1}}.",

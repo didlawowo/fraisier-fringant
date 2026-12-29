@@ -73,7 +73,7 @@ G53 G0 X-182.4 Y-189.3
 - `G10 L20 P0 Z0` sets Z0 of the active work coordinate system at the contact. The Z1's firmware also makes the current tool, the calibrated probe, the reference for later tool lengths, so every tool change afterwards keeps that Z. G54 is saved by the firmware and stays after the job.
 - `M494.1` and `M494.2` switch the probe indicator on and off, as the firmware's own Z probe does. With a 3D probe the program has no `M494.2`: the firmware keeps its indicator on while the probe is held.
 
-The explicit touches report nothing, as lines a file plays reply to a null stream, so the operation's card in the Job tab shows no touch point and says the machine does not report it.
+The explicit touches report nothing, as lines a file plays reply to a null stream, so the operation's card in the Cut tab shows no touch point and says the machine does not report it.
 
 ## The Z1's Z probe
 
@@ -101,7 +101,7 @@ M2
 
 The title names the probe in the plate's T0 entry. The program sets work X and Y before its operations, so the touch point is known in work coordinates, and `M495` with zero `O`/`F` offsets runs the firmware's own Z probe from there (`ATCHandler::fill_zprobe_scripts`). It rises to the clearance and goes over X Y, where the `G53` travel already is, touches fast and slowly like OpenSpindle's touch, sets work Z0 at the contact (`atc.probe.probe_height_mm`, 0 in Z1 configurations) and lifts 1 mm, leaving `G91` on, which the program's `G90` undoes before it lifts to the clearance height. It switches the probe's laser itself, so the program has no `M494.1` or `M494.2`.
 
-The firmware's routine replies to every connection, even from a played file, so the machine reports the touch (`[PRB:x,y,z:1]`) and the operation's card in the Job tab shows where it touched the stock top, at machine X and Y and at work X and Y, and the top's machine Z ([device-jobs.md](device-jobs.md#the-job-tab)).
+The firmware's routine replies to every connection, even from a played file, so the machine reports the touch (`[PRB:x,y,z:1]`) and the operation's card in the Cut tab shows where it touched the stock top, at machine X and Y and at work X and Y, and the top's machine Z ([device-jobs.md](device-jobs.md#the-job-tab)).
 
 ## Sections and combining
 
