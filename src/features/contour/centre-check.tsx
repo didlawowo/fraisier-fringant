@@ -6,10 +6,12 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { toast } from "@/components/ui/toast"
+import { DeviceCamera } from "@/components/workspace/device-camera"
 import { centreKey, cutter } from "@/domain/cutting/contour-setup"
 import { nudge } from "@/domain/cutting/dry-run"
 import { useRunChecklist } from "@/features/job/job-hooks"
 import { useCompiledProgramCheck } from "@/features/job/program-check"
+import { SimulatedCamera } from "@/features/viewer/simulated-camera"
 import { isJobActive, toDisplayName } from "@/machine/contract"
 import {
   useFreshTelemetry,
@@ -53,7 +55,7 @@ export function CentreCheck({
   const [interrupted, interrupt] = useState(false)
   const [cancelled, cancel] = useState<string | null>(null)
   const lock = useRef(false)
-  const { connection, job, availability } = useMachineSnapshot()
+  const { connection, job, availability, features } = useMachineSnapshot()
   const telemetry = useFreshTelemetry()
   const run = useRunProgram()
   const stop = useStopMachine()
@@ -230,7 +232,7 @@ export function CentreCheck({
         <Dialog open>
           <DialogContent
             showCloseButton={false}
-            className="flex max-h-[90vh] flex-col"
+            className="flex max-h-[90vh] flex-col sm:max-w-2xl"
           >
             <Button variant="destructive" className="shrink-0" onClick={halt}>
               {t("cut.stop")}
@@ -240,6 +242,20 @@ export function CentreCheck({
                 ? t("cut.raise")
                 : t("cut.mark", { number: index + 1, total: count })}
             </DialogTitle>
+            {features?.camera === true && (
+              <DeviceCamera
+                device={connection.device}
+                available
+                variant="overlay"
+                autoStart
+                className="w-full shrink-0"
+                simulated={
+                  <SimulatedCamera
+                    shown={compiled && { plate: prepared.plate, compiled }}
+                  />
+                }
+              />
+            )}
             <div className="flex flex-col gap-3 overflow-y-auto">
               {finished ? (
                 <Button
