@@ -4,6 +4,14 @@ Every notable change to OpenSpindle, newest first. The project follows
 [semantic versioning](https://semver.org/) and
 [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [0.24.0] — 2026-12-29
+
+### Features
+
+- *(viewer)* Un seul plateau dans toutes les vues (#149)
+- *(bed-photo)* Choisir la matière et confirmer la taille du commerce après la photo (#154)
+- *(cutting)* Une découpe se range dans le projet et suit la plaque mesurée (#157)
+
 ## [0.23.0] — 2026-12-29
 
 ### Features
