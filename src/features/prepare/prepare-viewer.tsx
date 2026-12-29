@@ -26,8 +26,7 @@ import {
 import type { RowSelectionState } from "@tanstack/react-table"
 import { compilePlate } from "@/domain/compile/compile"
 import type { CompiledPlate } from "@/domain/compile/compile"
-import { bedScrewHoles, freeScrewHoles } from "@/domain/fixtures/bed-screws"
-import { kitForPlate } from "@/domain/fixtures/catalog"
+import { clampHolesOn } from "@/features/prepare/arrange/clamp-holes"
 import { diagnosticOperation } from "@/domain/diagnostics"
 import type { Operation } from "@/domain/operations/operation"
 import { isSuppressed } from "@/domain/plate/active"
@@ -448,18 +447,8 @@ export function PrepareViewer() {
         .filter((held) => held.setup.stockLocked)
         .map((held) => held.id),
       hiddenFixtures,
-      clampHoles: (plateId, fixtureId) => {
-        const considered = camera.oneBed
-          ? workspacePlates
-          : workspacePlates.filter(({ id }) => id === plateId)
-        const current = considered.find(({ id }) => id === plateId)
-        if (!current) return null
-        const kit = kitForPlate(current)
-        return {
-          holes: bedScrewHoles(kit, considered),
-          free: freeScrewHoles(kit, considered, fixtureId),
-        }
-      },
+      clampHoles: (plateId, fixtureId) =>
+        clampHolesOn(workspacePlates, camera.oneBed, plateId, fixtureId),
       picking: picked(),
       cutout: shownCutout,
       // Clicks select paths unless they move a setup item.

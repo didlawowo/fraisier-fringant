@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest"
 import { screwFixture } from "@/domain/fixtures/bed-screws"
+import { screwOfClamp } from "@/domain/fixtures/clamp-slide"
 import { fixtureInstance } from "@/domain/fixtures/definitions"
 import type { FixtureInstance } from "@/domain/fixtures/definitions"
 import { Z1TopClamp } from "@/domain/fixtures/makera-z1/top-clamp"
@@ -34,9 +35,12 @@ describe("clampDelta", () => {
   test("moves a clamp to a free hole when pulled far enough", () => {
     const clamp = clampAt(0, 0)
 
-    expect(clampDelta(clamp, [55, 0, 3], [hole], [freeHole])).toEqual([
-      55, 0, 0,
-    ])
+    const taken = clampDelta(clamp, [55, 0, 3], [hole], [freeHole])
+    expect(taken).toEqual([55, 0, 0])
+    const moved = clampAt(taken![0], taken![1])
+    expect(screwOfClamp(moved, [hole, freeHole])).toEqual(freeHole)
+    // Without a free hole, its own screw holds it back.
+    expect(clampDelta(clamp, [55, 0, 3], [hole], [])![0]).toBeLessThan(40)
   })
 
   test("leaves a locked clamp to the ordinary move", () => {

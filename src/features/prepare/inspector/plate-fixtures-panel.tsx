@@ -28,10 +28,13 @@ import { Toggle } from "@/components/ui/toggle"
 import { OptionSelect } from "@/components/option-select"
 import { PointFields } from "@/components/workspace/coordinate-input"
 import { FixtureOriginSelect } from "@/components/workspace/fixture-origin-select"
-import { useWorkspaceStore } from "@/app/workspace/workspace-context"
+import {
+  useWorkspace,
+  useWorkspaceStore,
+} from "@/app/workspace/workspace-context"
+import { useBedPicture } from "@/features/bed-photo/bed-picture"
+import { clampHolesOn } from "@/features/prepare/arrange/clamp-holes"
 import type { ModelId } from "@/domain/models/model"
-import { bedScrewHoles } from "@/domain/fixtures/bed-screws"
-import { kitForPlate } from "@/domain/fixtures/catalog"
 import { screwOfClamp, turnClamp } from "@/domain/fixtures/clamp-slide"
 import type { Vec2 } from "@/domain/geometry/frame"
 import type { Point3 } from "@/domain/nc/gcode"
@@ -235,7 +238,8 @@ export function PlateFixturesPanel({ plate }: { plate: Plate }) {
   const { t } = useTranslation("prepare")
   const workspace = useWorkspaceStore()
   const setup = plate.setup
-  const screwHoles = bedScrewHoles(kitForPlate(plate), [plate])
+  const plates = useWorkspace((state) => state.plates)
+  const { oneBed } = useBedPicture()
   const { definitions } = usePlateBedSetup(plate)
   const models = useModelLibrary().data
   const library = useMemo(
@@ -348,7 +352,12 @@ export function PlateFixturesPanel({ plate }: { plate: Plate }) {
                   onChange={(rotation) =>
                     update(
                       instance.id,
-                      rotationPatch(instance, rotation, screwHoles)
+                      rotationPatch(
+                        instance,
+                        rotation,
+                        clampHolesOn(plates, oneBed, plate.id, instance.id)
+                          ?.holes ?? []
+                      )
                     )
                   }
                 />

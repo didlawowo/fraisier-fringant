@@ -1441,7 +1441,10 @@ export class SetupArranger {
     return best
   }
 
-  /** The displacement that keeps a dragged clamp on its screw, within the chosen axes. */
+  /**
+   * The displacement that keeps a dragged clamp on its screw. `raw` follows the chosen axis; a
+   * clamp at an angle still leaves it a little, since its screw holds it.
+   */
   private clampSlideFor(drag: Drag, raw: Point3): Point3 | null {
     const item = drag.item
     if (item.kind !== "fixture" || drag.axes === "z") return null
@@ -1450,10 +1453,7 @@ export class SetupArranger {
     if (!instance) return null
     const holes = this.state.clampHoles?.(drag.plateId, item.id)
     if (!holes) return null
-    const delta = clampDelta(instance, raw, holes.holes, holes.free)
-    if (!delta) return null
-    const [x, y] = moveAxesMask(drag.axes)
-    return [x ? delta[0] : 0, y ? delta[1] : 0, 0]
+    return clampDelta(instance, raw, holes.holes, holes.free)
   }
 
   /** The screw snap, in millimetres, before the ordinary point snap. */
