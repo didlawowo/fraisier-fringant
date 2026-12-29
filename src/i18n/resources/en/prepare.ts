@@ -321,6 +321,8 @@ export const enPrepare = {
     },
     hint: {
       dragStock: "Drag it, or use the Move tool (M).",
+      dragClamp:
+        "Drag it along its screw (hold Alt to move it freely), or use the Move tool (M).",
       moveTool: "Move it with the move tool (M).",
       drag: "{{moved}} mm",
       dragSnapped: "{{moved}} mm, on {{snappedTo}}",

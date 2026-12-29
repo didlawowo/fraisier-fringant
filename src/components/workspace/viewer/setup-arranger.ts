@@ -15,6 +15,7 @@ import { isBedKind } from "@/domain/fixtures/definitions"
 import { snapStockToStops, stockStops } from "@/domain/plate/stock-stops"
 import { stockCorners } from "@/domain/plate/stock-turn"
 import type { Point3 } from "@/domain/nc/gcode"
+import type { Vec2 } from "@/domain/geometry/frame"
 import { toMicrometre } from "@/domain/primitives"
 import { sameEdge } from "@/domain/plate/item-edges"
 import type { ItemEdge, ItemEdgeRef } from "@/domain/plate/item-edges"
@@ -38,6 +39,7 @@ import type { CutoutDrag, CutoutSelection } from "./cutout-interaction"
 import type { StockCutout } from "@/domain/stock/stock"
 import type { CutoutHandle } from "@/domain/stock/cutout-handles"
 import { dragCutoutHandle, moveCutout } from "@/domain/stock/cutout-handles"
+import { clampDelta } from "./clamp-interaction"
 
 /** Pointer travel in CSS pixels that still counts as a click. */
 export const CLICK_TOLERANCE = 5
@@ -146,6 +148,11 @@ export type ArrangeView = {
   readonly lockedStocks?: readonly string[]
   /** Fixtures hidden in the viewer, by plate, which cannot serve as screw stops. */
   readonly hiddenFixtures?: Readonly<Record<string, readonly string[]>>
+  /** The bed holes and free holes a clamp can slide between. */
+  readonly clampHoles?: (
+    plateId: string,
+    fixtureId: string
+  ) => { holes: readonly Vec2[]; free: readonly Vec2[] } | null
   readonly picking: ArrangePicking | null
   /** The cutout selected in the viewer and the Prepare panel. */
   readonly cutout?: CutoutSelection | null
@@ -243,7 +250,7 @@ type Drag = {
   readonly item: SetupItemRef
   readonly grab: THREE.Vector3
   readonly axes: MoveAxes
-  /** A direct stock drag, which always stays in X and Y. */
+  /** A direct drag, which always stays in X and Y. */
   readonly direct: boolean
   readonly own: readonly SetupPoint[]
   readonly targets: readonly SetupPoint[]
@@ -531,16 +538,22 @@ export class SetupArranger {
     }
     // Move mode moves the selected item only.
     if (moving) return
-    // A free stock can be grabbed directly, without first selecting it or entering move mode.
+    // A free stock or clamp can be grabbed directly, without first selecting it or entering move mode.
     const hit = this.itemAt(event)
-    if (
-      !hit ||
-      hit.item.kind !== "stock" ||
-      this.state.lockedStocks?.includes(hit.plateId) ||
-      !this.host.view(hit.plateId)?.plate.stock
-    )
-      return
-    const direct = { plateId: hit.plateId, item: hit.item }
+    if (!hit) return
+    const view = this.host.view(hit.plateId)
+    const item = hit.item
+    const fixture =
+      item.kind === "fixture"
+        ? view?.plate.fixtures?.find(({ id }) => id === item.id)
+        : undefined
+    const stock =
+      item.kind === "stock" &&
+      !this.state.lockedStocks?.includes(hit.plateId) &&
+      !!view?.plate.stock
+    const clamp = fixture?.definition.kind === "clamp" && !fixture.locked
+    if (!stock && !clamp) return
+    const direct = { plateId: hit.plateId, item }
     this.startDrag(direct, event.pointerId, event, hit.grab, true)
   }
 
@@ -747,7 +760,7 @@ export class SetupArranger {
       this.drag = null
       this.release(event.pointerId)
       this.host.canvas.style.cursor = drag.direct ? "" : "grab"
-      // A press on a stock that never travelled is a click, on whatever is drawn there.
+      // A press on a stock or clamp that never travelled is a click, on whatever is drawn there.
       if (drag.direct && !drag.moved) return false
       this.events.drag(null)
       if (drag.moved && !isZero(drag.delta))
@@ -1428,6 +1441,21 @@ export class SetupArranger {
     return best
   }
 
+  /**
+   * The displacement that keeps a dragged clamp on its screw. `raw` follows the chosen axis; a
+   * clamp at an angle still leaves it a little, since its screw holds it.
+   */
+  private clampSlideFor(drag: Drag, raw: Point3): Point3 | null {
+    const item = drag.item
+    if (item.kind !== "fixture" || drag.axes === "z") return null
+    const view = this.host.view(drag.plateId)
+    const instance = view?.plate.fixtures?.find(({ id }) => id === item.id)
+    if (!instance) return null
+    const holes = this.state.clampHoles?.(drag.plateId, item.id)
+    if (!holes) return null
+    return clampDelta(instance, raw, holes.holes, holes.free)
+  }
+
   /** The screw snap, in millimetres, before the ordinary point snap. */
   private screwSnapFor(drag: Drag, raw: Point3): Point3 | null {
     if (
@@ -1494,13 +1522,16 @@ export class SetupArranger {
       target.z - drag.grab.z,
     ]
     if (!raw.every(Number.isFinite)) return
-    const screw = event.altKey ? null : this.screwSnapFor(drag, raw)
+    const clamp = event.altKey ? null : this.clampSlideFor(drag, raw)
+    const screw =
+      clamp === null && !event.altKey ? this.screwSnapFor(drag, raw) : null
     const snapped =
-      !screw && this.state.snap && !event.altKey
+      !clamp && !screw && this.state.snap && !event.altKey
         ? this.snapFor(drag, raw)
         : null
     drag.snapped = snapped
     drag.delta =
+      clamp ??
       screw ??
       (snapped
         ? plus(
