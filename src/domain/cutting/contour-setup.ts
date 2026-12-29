@@ -36,13 +36,18 @@ export function cutter(tool: Tool): tool is Tool & { diameter: number } {
 export const cutters = (tools: readonly Tool[]) =>
   tools.filter(cutter).sort((a, b) => b.diameter - a.diameter)
 
+/** Libraries store rates converted from other units, such as 12000.032 rpm. */
+const rounded = (value: number | null | undefined, digits: number) =>
+  value ? Number(value.toFixed(digits)) : null
+
+/** The tool's own rates, rounded to what a person would type; a rate it lacks is left out. */
 export function presetRates(tool: Tool): Partial<Rates> {
   const preset = tool.presets.at(0)
   const values = [
-    preset?.rpm,
-    preset?.feedRate,
-    preset?.plungeFeed,
-    preset?.useStepdown === false ? null : preset?.stepdown,
+    rounded(preset?.rpm, 0),
+    rounded(preset?.feedRate, 1),
+    rounded(preset?.plungeFeed, 1),
+    preset?.useStepdown === false ? null : rounded(preset?.stepdown, 3),
   ]
   return Object.fromEntries(
     rates.flatMap((key, i) =>

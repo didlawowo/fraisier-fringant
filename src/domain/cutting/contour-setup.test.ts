@@ -69,6 +69,8 @@ test("8: missing or disabled feeds and stepdown require explicit input", () => {
     stepdown: 0.4,
   }
   expect(presetRates({ ...tool, presets: [preset] })).toEqual(values)
+  const converted = { ...preset, rpm: 10000.0321, feedRate: 350.0017 }
+  expect(presetRates({ ...tool, presets: [converted] })).toEqual(values)
   expect(
     missingRates(
       presetRates({

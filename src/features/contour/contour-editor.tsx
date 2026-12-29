@@ -106,7 +106,7 @@ export function ContourEditor({ plate, id }: { plate: Plate; id: string }) {
         })}
       </p>
       <p className="font-numeric">
-        {tool?.name} · Ø {tool?.diameter} mm
+        {tool && `${shownText(tool.name)} · Ø ${tool.diameter} mm`}
       </p>
       <Button variant="outline" onClick={() => edit(!editing)}>
         {t(editing ? "cut.cancel" : "cut.edit")}
