@@ -7,6 +7,7 @@ OpenSpindle is an Electron desktop app for preparing and running jobs on a Maker
 - `npm ci` installs everything; `npm run dev` runs the app with the renderer dev server. The build scripts run TypeScript directly, so they need Node.js 22.18 or later.
 - Before handing over a change, `npm run typecheck`, `npm run lint` and `npm run check` (Prettier; `npm run format` fixes what it finds) must pass, and `npm run build` must succeed.
 - The app runs a simulated Makera Z1 on 127.0.0.1:2223 (Settings › General › Z1 Simulator device). `npm run sim:z1` starts another on 127.0.0.1:2222 to connect to without a machine; `npm run sim:z1 -- --help` lists its port, speed and fault injection options.
+- When tests are asked for, run the ones concerned: `npx vitest run <path>`. CI runs Node.js 24; with Node.js 26 the appearance and viewer toolbar tests fail locally on `localStorage` alone.
 
 # Pull requests
 
@@ -35,6 +36,10 @@ OpenSpindle is an Electron desktop app for preparing and running jobs on a Maker
 - Reuse the component that already does a job, with the same title, labels and behaviour, instead of making a variant. Keep panels lean: no helper links, explanatory notes or decorative icons unless asked.
 - Tools that act on the 3D view's selection go in the Prepare toolbar (`src/features/prepare/prepare-toolbar.tsx`), next to Probing; the viewer's left toolbar holds view options only. Prepare toolbar tools show their icon and name; hovering one shows what it does or why it is unavailable (`ToolbarButton` and `ToolbarToggle` in `src/components/workspace/toolbar-button.tsx`).
 - When behaviour changes, update the README paragraph or the `docs/` page that describes it in the same change. Describe behaviour as it is now, without the history of earlier versions or plans.
+- Only the user adds a plate: recognising a photo, measuring or changing tab must not. A new project must start empty, without the last photo. Follow this and the next rule in any work on these screens, some of which do not yet.
+- Probing must ask for no typed distances: the user picks a piece or a corner, and OpenSpindle works out the start and the searches.
+- A screw standing against a piece is a stop, and the piece touches its shank, not its head. A clamp always stays on its screw, which its slot slides along. The cylinder at the bed's back right is the tool setter, never a screw.
+- A program is not sent to a Z1 in one long piece for a measure: it was seen to stop reading one partway (docs/measure-bed.md, The programs).
 
 # Code layout
 
@@ -49,6 +54,8 @@ See docs/architecture.md. In short:
 - `tools/atc-actuator` holds the firmware, Raspberry Pi bridge and bench tool of the ESP32 that presses the collet lever for the automatic tool changer; `docs/atc-actuator.md` is its protocol, the contract OpenSpindle follows. A protocol change updates both in the same change. The firmware never moves on its own, never retries a command, and keeps directions and polarities as settings.
 - Problems the user must see are `Diagnostic`s with quick fixes, not exceptions. Machine disabled reasons come only from `snapshot.availability`.
 - Log through `log` (`src/app/errors/log.ts` in the renderer, `electron/main/diagnostics/log.ts` in main), not `console`. Unexpected errors reach the user in the error dialog with their Sentry ID, and leave the computer only as the user allows (docs/architecture.md, Errors and logs).
+- A new English message, default name or shipped label needs its entry in both `src/i18n/resources/en/messages.ts` and `fr/messages.ts` (docs/architecture.md, Language); CI compares both with the snapshot in `src/i18n/resources/__snapshots__`.
+- A field added to the saved project raises `PROJECT_SCHEMA_VERSION`, with its line in docs/step-nc-projects.md: an older app would otherwise drop it silently when it saves.
 - Validate untrusted data with Zod schemas; derive types with `z.infer`. Use TanStack Form for forms, TanStack Table/Virtual for long lists, TanStack Query mutations for async workspace work.
 
 ## Écarts assumés
