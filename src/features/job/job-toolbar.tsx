@@ -32,22 +32,35 @@ function JobControls({
 }: {
   view: JobView
   actions: JobActions
-  run: MachineAction
+  run: MachineAction | null
   runLabel?: string
   between: StopBetween | null
 }) {
   const { t } = useTranslation("job")
   const { features } = useMachineSnapshot()
-  // No job runs, but the next one is on its way.
+  // No job runs, but the next one is on its way. Keep a disabled Run beside Stop
+  // when the caller has one to explain why it cannot start.
   if (between && (view.kind === "idle" || view.kind === "ended"))
     return (
-      <Button variant="destructive" onClick={between.run}>
-        <Square data-icon="inline-start" fill="currentColor" />
-        {between.label}
-      </Button>
+      <>
+        {run && (
+          <MachineActionButton
+            action={run}
+            label={runLabel ?? t("controls.run")}
+            pendingLabel={t("controls.sending")}
+            variant="default"
+            icon={<Play data-icon="inline-start" />}
+          />
+        )}
+        <Button variant="destructive" onClick={between.run}>
+          <Square data-icon="inline-start" fill="currentColor" />
+          {between.label}
+        </Button>
+      </>
     )
   switch (view.kind) {
     case "idle":
+      if (!run) return null
       return (
         <MachineActionButton
           action={run}
@@ -148,8 +161,8 @@ export function JobToolbar({
 }: {
   view: JobView
   actions: JobActions
-  /** Disabled with the Run checklist's first blocker. */
-  run: MachineAction
+  /** Disabled with the Run checklist's first blocker, or null when there is no launch. */
+  run: MachineAction | null
   /** What Run is called when it starts more than the plate's program. */
   runLabel?: string
   /** The Stop of programs that run one after the other, while none does. */
@@ -171,6 +184,11 @@ export function JobToolbar({
         runLabel={runLabel}
         between={between}
       />
+      {between && run?.reason && (
+        <p role="alert" className="w-full text-sm text-muted-foreground">
+          {run.reason}
+        </p>
+      )}
       {view.kind === "idle" && keepTool && (
         <KeepToolSwitch keepTool={keepTool} />
       )}

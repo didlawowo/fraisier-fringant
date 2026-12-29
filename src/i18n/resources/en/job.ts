@@ -492,7 +492,7 @@ export const enJob = {
     toolOffset: "Tool offset",
   },
   indicator: {
-    openTab: "Open the Job tab",
+    openTab: "Open the Cut tab",
   },
   jobPage: {
     region: "Job",

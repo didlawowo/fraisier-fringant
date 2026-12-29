@@ -507,7 +507,7 @@ export const frJob: UiResources["job"] = {
     toolOffset: "Décalage d’outil",
   },
   indicator: {
-    openTab: "Ouvrir l’onglet Travail",
+    openTab: "Ouvrir l’onglet Usiner",
   },
   jobPage: {
     region: "Travail",

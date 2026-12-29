@@ -1,9 +1,9 @@
-/** Strings of the bed measure: its toolbar button and its panel on the Job tab. */
+/** Strings of the bed measure: its toolbar button and its panel on the Measure tab. */
 export const enMeasure = {
   title: "Measure the bed",
   description:
     "Probe every piece on the bed: its position, turn, sizes, cut-outs and height.",
-  running: "A measure is running: follow it on the Job tab.",
+  running: "A measure is running: follow it on the Measure tab.",
   close: "Close",
   run: "Measure the bed",
   stop: "Stop measuring",
@@ -128,4 +128,8 @@ export const enMeasure = {
     of: "Cut-out {{number}}, {{side}}",
   },
   map: "Points to touch on the bed",
+  indicator: {
+    openTab: "Open the Measure tab",
+    running: "Measure running",
+  },
 }

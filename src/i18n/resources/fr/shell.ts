@@ -4,7 +4,8 @@ export const frShell: UiResources["shell"] = {
   tabs: {
     workspace: "Espace de travail",
     prepare: "Préparer",
-    job: "Travail",
+    measure: "Mesurer",
+    job: "Usiner",
     device: "Machine",
     panel: "Panneau",
     running: "(en cours)",

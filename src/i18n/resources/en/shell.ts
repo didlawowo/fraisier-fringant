@@ -2,7 +2,8 @@ export const enShell = {
   tabs: {
     workspace: "Workspace",
     prepare: "Prepare",
-    job: "Job",
+    measure: "Measure",
+    job: "Cut",
     device: "Device",
     panel: "Panel",
     running: "(running)",

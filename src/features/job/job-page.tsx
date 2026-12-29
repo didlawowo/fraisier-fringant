@@ -49,10 +49,14 @@ import { useProbeReview } from "./probe-review"
 import { useJobView } from "./use-job-view"
 import { MeasurePanel } from "@/features/measure/measure-panel"
 import {
+  openMeasure,
   startMeasure,
   stopMeasure,
   useMeasure,
 } from "@/features/measure/measure-store"
+import { useProbingReason } from "@/features/prepare/add-operation/probing-picker"
+
+export type JobPageMode = "job" | "measure"
 
 /**
  * The job panel: the connected device and the job's controls on top, then its stages from the
@@ -63,24 +67,28 @@ function JobPanel({
   view,
   subject,
   check,
+  mode,
 }: {
   camera: ReturnType<typeof useCameraSurvey>
   view: JobView
   subject: JobSubject | null
   check: ProgramCheck
+  mode: JobPageMode
 }) {
   const { t } = useTranslation("job")
   const actions = useJobActions()
   const runJob = useRunJob()
   const { t: mt } = useTranslation("measure")
   const measure = useMeasure()
+  const probingReason = useProbingReason()
   const { connection } = useMachineSnapshot()
   const library = useWorkspace((state) => state.tools)
+  const measuring = mode === "measure"
   const checklist = useRunChecklist(
     subject?.plate ?? null,
     subject?.compiled ?? null,
     check,
-    measure?.status === "planned"
+    measuring
   )
   // The machine holds the program's first tool: Run may keep it rather than change to it.
   const held = useFreshTelemetry()?.tool ?? null
@@ -92,13 +100,17 @@ function JobPanel({
   const [keep, setKeep] = useState(false)
   const keepable =
     // A measure keeps the probe itself, once its first program measured it.
+    !measuring &&
     (measure?.status ?? "finished") === "finished" &&
     view.kind === "idle" &&
     firstTool !== null &&
     held === firstTool
   const review = useProbeReview(camera, view, checklist, keepable && keep)
   const plateRun: MachineAction = {
-    reason: checklist.blocker ?? review.reason,
+    reason:
+      measure?.status === "running"
+        ? mt("running")
+        : (checklist.blocker ?? review.reason),
     pending: runJob.pending,
     run: () => {
       if (review.verify) {
@@ -108,10 +120,12 @@ function JobPanel({
       } else start()
     },
   }
-  const run = measureRun() ?? plateRun
-  /** Run while a measure is prepared: it starts the measure, or waits for it to be ready. */
+  const run = measuring ? measureRun() : plateRun
+  /** The Measure tab's one launch, or the reason it cannot launch yet. */
   function measureRun(): MachineAction | null {
-    if (measure?.status === "opening")
+    if (!measure)
+      return { reason: probingReason, pending: false, run: openMeasure }
+    if (measure.status === "opening")
       return {
         reason: mt(
           measure.missing.length ? "before.missing" : "before.planning"
@@ -119,7 +133,7 @@ function JobPanel({
         pending: false,
         run: () => {},
       }
-    if (measure?.status !== "planned") return null
+    if (measure.status !== "planned") return null
     return {
       reason: measure.next ? checklist.blocker : mt("before.unreachable"),
       pending: false,
@@ -155,7 +169,14 @@ function JobPanel({
         view={view}
         actions={actions}
         run={run}
-        runLabel={measure?.status === "planned" ? mt("run") : undefined}
+        runLabel={
+          measuring &&
+          (!measure ||
+            measure.status === "opening" ||
+            measure.status === "planned")
+            ? mt("run")
+            : undefined
+        }
         between={
           measure?.status === "running"
             ? {
@@ -165,16 +186,18 @@ function JobPanel({
             : null
         }
         keepTool={
-          keepable
+          !measuring && keepable
             ? { tool: firstTool, kept: keep, onKeptChange: setKeep }
             : null
         }
       />
       <ScrollArea className="min-h-0 flex-1">
         <div className="flex flex-col gap-3 p-3">
-          {review.failed && <p role="alert">{t("supervision.failed")}</p>}
-          {!measure && review.panel}
-          <MeasurePanel />
+          {!measuring && review.failed && (
+            <p role="alert">{t("supervision.failed")}</p>
+          )}
+          {!measuring && !measure && review.panel}
+          {measuring && <MeasurePanel emptyReason={probingReason} />}
           <JobSummary view={view} subject={subject} />
           <MachineDiagnosis />
           <RunStageList
@@ -249,17 +272,18 @@ function ProgramPanel({
 }
 
 /**
- * The Job tab: preview and run a plate, then follow the job on the machine, handle its tool
- * changes, pauses and height-map reviews, and dismiss it when it ends. The job panel is on the
- * left, the 3D view and its timeline in the middle, and the G-code and console on the right.
+ * The Cut and Measure tabs share the program viewer, but never share a launch: Cut shows the
+ * selected plate, while Measure shows only the bed measure's programs.
  */
 export function JobPage({
   requestedLine,
   onRequestedLineShown,
+  mode = "job",
 }: {
   /** A program line to show once, for example from a deep link. */
   requestedLine: number | null
   onRequestedLineShown: () => void
+  mode?: JobPageMode
 }) {
   const { t } = useTranslation("job")
   const view = useJobView()
@@ -274,20 +298,49 @@ export function JobPage({
     [selectedPlate, selectedCompiled]
   )
   const measure = useMeasure()
-  // A measure shows, checks and sends its own programs; the plate is not the one to run.
-  const probed = measure && measure.status !== "opening" ? measure.next : null
+  const isMeasure = mode === "measure"
+  // Each phase shows only its own job. In particular, Cut never shows a measure's program.
+  let displayView: JobView = view
+  if (isMeasure) {
+    displayView = { kind: "idle" }
+    if (
+      measure &&
+      measure.status !== "opening" &&
+      view.kind !== "idle" &&
+      view.session?.measure === measure.id
+    ) {
+      displayView = view
+      // Between two programs, show the next one rather than the last job's session.
+      if (
+        measure.status === "running" &&
+        view.kind === "ended" &&
+        measure.next !== null
+      )
+        displayView = { kind: "idle" }
+    }
+  } else if (
+    view.kind !== "idle" &&
+    (view.session?.measure != null || measure?.status === "running")
+  ) {
+    displayView = { kind: "idle" }
+  }
+  const probed =
+    isMeasure && measure && measure.status !== "opening" ? measure.next : null
   const measuring = useCompiledPlate(probed?.plate ?? null)
-  const shown = useMemo(
-    () =>
-      probed && measuring
-        ? { plate: probed.plate, compiled: measuring }
-        : selected,
-    [probed, measuring, selected]
+  const measureSubject =
+    probed && measuring ? { plate: probed.plate, compiled: measuring } : null
+  const shown = isMeasure ? measureSubject : selected
+  const camera = useCameraSurvey(
+    shown,
+    displayView.kind === "idle" && !isMeasure && measure?.status !== "running"
   )
-  const camera = useCameraSurvey(shown, view.kind === "idle")
-  const subject = jobSubject(view, camera.preview)
+  const shownMeasureSession =
+    isMeasure && displayView.kind !== "idle" ? displayView.session : null
+  const subject = isMeasure
+    ? (shownMeasureSession ?? measureSubject)
+    : jobSubject(displayView, camera.preview)
   const check = useCompiledProgramCheck(subject?.compiled ?? null)
-  const timeline = useJobTimeline(subject, followTarget(view))
+  const timeline = useJobTimeline(subject, followTarget(displayView))
   const prediction = useCutPrediction(subject)
   const layout = useDefaultLayout({
     id: "openspindle-job",
@@ -317,7 +370,13 @@ export function JobPage({
         maxSize={640}
         groupResizeBehavior="preserve-pixel-size"
       >
-        <JobPanel camera={camera} view={view} subject={subject} check={check} />
+        <JobPanel
+          camera={camera}
+          view={displayView}
+          subject={subject}
+          check={check}
+          mode={mode}
+        />
       </ResizablePanel>
       <ResizableHandle withHandle aria-label={t("jobPage.resizeJobPanel")} />
       <ResizablePanel id="job-viewer" minSize={320}>

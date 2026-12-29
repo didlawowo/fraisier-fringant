@@ -31,7 +31,7 @@ const PATIENCE = 20_000
 const UNSEEN_PATIENCE = 60_000
 
 /**
- * Plans the measure that was asked for, and follows the one the user started from the Job tab,
+ * Plans the measure that was asked for, and follows the one the user started from the Measure tab,
  * whatever tab shows: `nextMove` decides, this does it.
  */
 export function MeasureRunner() {

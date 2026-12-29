@@ -4,7 +4,7 @@ export const frMeasure: UiResources["measure"] = {
   title: "Mesurer le plateau",
   description:
     "Palper chaque pièce du plateau : position, rotation, dimensions, découpes et hauteur.",
-  running: "Une mesure est en cours : elle se suit dans l'onglet Travail.",
+  running: "Une mesure est en cours : elle se suit dans l'onglet Mesurer.",
   close: "Fermer",
   run: "Mesurer le plateau",
   stop: "Arrêter la mesure",
@@ -131,4 +131,8 @@ export const frMeasure: UiResources["measure"] = {
     of: "Découpe {{number}}, {{side}}",
   },
   map: "Points à toucher sur le plateau",
+  indicator: {
+    openTab: "Ouvrir l’onglet Mesurer",
+    running: "Mesure en cours",
+  },
 }

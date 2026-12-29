@@ -1,10 +1,10 @@
 # Measuring the bed
 
-**Measure the bed**, on the Prepare toolbar, finds every piece of stock on the bed with the 3D probe: where it is, how it is turned, its width and depth, its cut-outs and how high its top stands. The pieces, clamps and other fixtures only need placing roughly, as the bed photo does. OpenSpindle chooses the points to touch, and one click on **Measure the bed** on the Job tab, where Run usually is, runs them all. No value is typed.
+**Measure the bed**, on the Prepare toolbar, opens the Measure tab without preparing or starting anything. It finds every piece of stock on the bed with the 3D probe: where it is, how it is turned, its width and depth, its cut-outs and how high its top stands. The pieces, clamps and other fixtures only need placing roughly, as the bed photo does. OpenSpindle chooses the points to touch, and one click on **Measure the bed** on the Measure tab runs them all. No value is typed.
 
 ## Before the start
 
-The Job tab lists what must be settled first:
+The Measure tab lists what must be settled first:
 
 - A clamp whose place comes only from the photo is compared with the bed and confirmed there.
 - A clamp with no screw hole of the bed under its slot cannot be where the project has it, and is moved on Prepare.
@@ -36,7 +36,7 @@ Each program is made of the firmware's own routines ([3d-probing.md](3d-probing.
 | A clamp's screw                   | 15 mm above the clamp, along all of its slot                                  |
 | A fixture whose height is unknown | Never flown over low                                                          |
 
-**Stop** works throughout, and **Stop measuring** between two programs. After each program its contacts are compared with what was planned. The chain ends, and nothing more is sent, at the first alarm, missing or unexpected contact, value out of tolerance, lost connection, refused check or change to the plates. What was found is kept and shown. Nothing starts again on its own: after an alarm, check the probe and understand the cause, then measure again.
+**Stop** works throughout on Measure and Cut, and **Stop measuring** is available between two programs. After each program its contacts are compared with what was planned. The chain ends, and nothing more is sent, at the first alarm, missing or unexpected contact, value out of tolerance, lost connection, refused check or change to the plates. What was found is kept and shown. Nothing starts again on its own: after an alarm, check the probe and understand the cause, then measure again.
 
 ## The result
 
