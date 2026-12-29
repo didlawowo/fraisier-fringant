@@ -86,12 +86,15 @@ export const enMessages = {
   aProgramThatStartsTheSpindleM3BeforeIt:
     "A program that starts the spindle (M3) before it sets a speed with S runs at the speed set before it, and does not combine with other operations.",
   aProjectHoldsAtMostHeightMaps: "A project holds at most {{p0}} height maps.",
+  aProjectHoldsAtMostVersions: "A project holds at most {{p0}} versions.",
   aProjectModelCarriesNoUploadedFile:
     "A project model carries no uploaded file.",
   aProjectSetsAtMostRules: "A project sets at most {{p0}} rules.",
   aRapidMoveG0GoesIntoTheStock: "A rapid move (G0) goes into the stock.",
   aReadAskedForWhileAProgramStreamsGoes:
     "A read asked for while a program streams goes when the program ends. A job waiting at a program pause may read the grid it just probed.",
+  aSavedVersionUsesAnOperationSourceTheFile:
+    "The project data is invalid: a saved version uses an operation source the file does not hold.",
   aSizeOrOffsetIsLargerThanTheFile: "a size or offset is larger than the file",
   aStartPlacedFromTheMachinesFactoryDefaultAnchor:
     "A start placed from the machine's factory default anchor positions lands wherever the device's own anchors differ from them.",
@@ -106,6 +109,7 @@ export const enMessages = {
     "A trace after machining has started checks the outline too late.",
   aTraceBefore3dProbingThatSetsWorkX:
     "A trace before 3D probing that sets work X or Y follows where the machine's work origin was left, not where the cuts go, unless the program sets the work origin first, which it does once the plate's anchors are read from its device.",
+  aVersionCannotBeItsOwnAncestor: "A version cannot be its own ancestor.",
   aWorkOriginSetFromAnAnchorIsChecked:
     "A work origin set from an anchor is checked against the connected device's current stored anchors, which Read anchors loads.",
   aWorkOriginSetFromAnAnchorNeedsIts:
@@ -1327,6 +1331,8 @@ export const enMessages = {
   plasticV3: "PLASTIC",
   plate: "Plate",
   plateAnchorsBelongToAnotherDevice: "Plate anchors belong to another device.",
+  plateIdAppearsMoreThanOnceInThisVersion:
+    'Plate id "{{p0}}" appears more than once in this version.',
   plateSettingsAndEditableOperationsExceedThe32Mib:
     "Plate settings and editable operations exceed the 32 MiB limit.",
   plateV2: "plate",
@@ -1674,6 +1680,13 @@ export const enMessages = {
   switchesAreReadFromAMachineThatReportsThem:
     "Switches are read from a machine that reports them.",
   switchesReported: "Switches reported",
+  theParentVersionIsNotInTheProject:
+    'The parent version "{{p0}}" is not in the project.',
+  theParentVersionNoLongerExists: "The parent version no longer exists.",
+  theVersionIsInvalid: "The version is invalid.",
+  theVersionNoLongerExists: "The version no longer exists.",
+  theWorkspaceAlreadyHoldsThisVersion:
+    "The workspace already holds this version.",
   tIsAlreadyInUse: "T{{p0}} is already in use.",
   tIsNotInUse: "T{{p0}} is not in use.",
   tIsReservedForThe: "T{{p0}} is reserved for the {{p1}}.",
