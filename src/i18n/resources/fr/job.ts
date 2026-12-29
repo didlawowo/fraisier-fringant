@@ -7,6 +7,7 @@ export const frJob: UiResources["job"] = {
     moving: "Machine en mouvement",
     simulation: "Simulation : la machine ne bouge pas",
     elapsed: "Temps passé {{time}}",
+    pausedLeft: "{{time}} restantes, en pause",
   },
   supervision: {
     stopPhoto: "Arrêter après ce mouvement",
@@ -175,6 +176,12 @@ export const frJob: UiResources["job"] = {
     startingDescription:
       "En attente que la machine signale le programme en cours d’exécution.",
     progressAria: "Progression de l’envoi",
+  },
+  stopNotice: {
+    title: "Arrêté à votre demande",
+    locked:
+      "La machine s’est verrouillée d’elle-même, comme après chaque arrêt. Il faut la déverrouiller, puis refaire sa prise d’origine avant le prochain travail.",
+    home: "Prise d’origine à refaire avant le prochain travail : la position de la machine peut avoir changé.",
   },
   outcome: {
     completedTitle: "Travail terminé",

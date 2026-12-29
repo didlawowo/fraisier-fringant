@@ -1490,6 +1490,7 @@ exports[`translation resources > the English resources match their recorded text
       "elapsed": "Elapsed {{time}}",
       "estimate": "Estimated {{duration}} · Finish around {{time}} excluding pauses",
       "moving": "Machine in motion",
+      "pausedLeft": "{{time}} left, paused",
       "simulation": "Simulation: the machine does not move",
       "unknown": "Estimate unavailable",
     },
@@ -1601,6 +1602,11 @@ exports[`translation resources > the English resources match their recorded text
       "stopped": "Stopped",
       "upNext": "Up next",
       "waiting": "Waiting",
+    },
+    "stopNotice": {
+      "home": "Home the machine before the next job: its position may have changed.",
+      "locked": "The machine locked itself, as after every Stop. It needs unlocking, then homing before the next job.",
+      "title": "Stopped at your request",
     },
     "summary": {
       "anchorFallback": "its anchor",
@@ -6710,6 +6716,7 @@ exports[`translation resources > the French resources match their recorded text 
       "elapsed": "Temps passé {{time}}",
       "estimate": "Durée estimée {{duration}} · Fin vers {{time}} hors pauses",
       "moving": "Machine en mouvement",
+      "pausedLeft": "{{time}} restantes, en pause",
       "simulation": "Simulation : la machine ne bouge pas",
       "unknown": "Estimation indisponible",
     },
@@ -6821,6 +6828,11 @@ exports[`translation resources > the French resources match their recorded text 
       "stopped": "Arrêté",
       "upNext": "À suivre",
       "waiting": "En attente",
+    },
+    "stopNotice": {
+      "home": "Prise d’origine à refaire avant le prochain travail : la position de la machine peut avoir changé.",
+      "locked": "La machine s’est verrouillée d’elle-même, comme après chaque arrêt. Il faut la déverrouiller, puis refaire sa prise d’origine avant le prochain travail.",
+      "title": "Arrêté à votre demande",
     },
     "summary": {
       "anchorFallback": "son repère",

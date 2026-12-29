@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge"
 import { useMeasure } from "@/features/measure/measure-store"
 import { followedTab } from "./job-phase"
 import { JobStatusBadge } from "./job-status-badge"
+import { useJobFollow } from "./use-job-follow"
 import { useJobView } from "./use-job-view"
 
 /** The job's phase in the workspace header, linking to the tab it is followed on; hidden there. */
@@ -13,6 +14,7 @@ export function JobIndicator() {
   const view = useJobView()
   const measure = useMeasure()
   const matches = useMatchRoute()
+  useJobFollow()
   const tab = followedTab(view, measure)
   if (!tab || matches({ to: `/${tab}` })) return null
   const title =

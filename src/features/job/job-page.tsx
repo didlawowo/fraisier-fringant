@@ -37,6 +37,7 @@ import { JobCamera } from "./job-camera"
 import { useJobActions, useRunChecklist, useRunJob } from "./job-hooks"
 import type { MachineAction } from "./job-hooks"
 import { JobSummary } from "./job-stages"
+import { StopNotice, useStopFinding } from "./stop-notice"
 import { JobTimelineBar } from "./job-timeline"
 import { JobToolbar } from "./job-toolbar"
 import { followTarget, jobSubject } from "./job-view"
@@ -138,6 +139,12 @@ function JobPanel({
       } else start()
     },
   }
+  // A measure also stops the machine itself, on an unexpected contact: that is no user's stop.
+  const askedToStop =
+    !measuring ||
+    (measure?.status === "stopped" && measure.stop?.code === "user")
+  const ownStop = useStopFinding(view)
+  const stopFinding = askedToStop ? ownStop : null
   // Without a program of a measure, there is nothing to check yet: the plates are not at fault.
   const prepared = !measuring || subject !== null
   const run = measuring ? measureRun() : plateRun
@@ -228,7 +235,11 @@ function JobPanel({
           {!measuring && !measure && review.panel}
           {measuring && <MeasurePanel emptyReason={probingReason} />}
           {prepared && <JobSummary view={view} subject={subject} />}
-          <MachineDiagnosis />
+          {stopFinding ? (
+            <StopNotice finding={stopFinding} />
+          ) : (
+            <MachineDiagnosis />
+          )}
           {prepared && (
             <RunStageList
               view={view}
