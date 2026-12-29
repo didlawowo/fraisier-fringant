@@ -26,7 +26,7 @@ export function cutter(tool: Tool): tool is Tool & { diameter: number } {
 }
 
 export function presetRates(tool: Tool): Partial<Rates> {
-  const preset = tool.presets[0]
+  const preset = tool.presets.at(0)
   const values = [
     preset?.rpm,
     preset?.feedRate,

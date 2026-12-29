@@ -1,7 +1,6 @@
 import { AddContour } from "@/features/contour/add-contour"
-import { Scissors } from "lucide-react"
+import { Scissors, ArrowLeft, CircuitBoard, Crosshair } from "lucide-react"
 import { useState } from "react"
-import { ArrowLeft, CircuitBoard, Crosshair } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { FieldSet } from "@/components/ui/field"

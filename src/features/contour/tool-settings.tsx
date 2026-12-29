@@ -90,7 +90,7 @@ export function ToolSettings({
   const { t } = useTranslation("prepare")
   const tools = useWorkspace((state) => state.tools).filter(cutter)
   const [choice, choose] = useState(current?.id)
-  const tool = tools.find((item) => item.id === choice) ?? tools[0]
+  const tool = tools.find((item) => item.id === choice) ?? tools.at(0)
   if (!tool) return <p>{t("cut.empty")}</p>
   const initial =
     tool.id === current?.id && values
