@@ -8,6 +8,7 @@ import { createPreset, createTool } from "../tools/tool"
 import {
   centreKey,
   cutDepth,
+  cutters,
   initialContour,
   loosePartRisk,
   missingRates,
@@ -151,4 +152,19 @@ test("13: visual approval binds shape, stock placement, plate and actual cutter"
     ).not.toBe(key)
   expect(centreKey(plate, source, { ...tool, id: "other" })).not.toBe(key)
   expect(centreKey(plate, source, { ...tool, diameter: 3 })).not.toBe(key)
+})
+
+test("only straight tools are offered for a cut, the widest first", () => {
+  const of = (kind: string, diameter: number) => ({
+    ...createTool(),
+    id: kind,
+    kind,
+    diameter,
+  })
+  const shaped = ["ball end mill", "chamfer mill", "thread mill", "engraving"]
+  const tools = [...shaped.map((kind) => of(kind, 6)), of("flat end mill", 1)]
+  expect(cutters([...tools, of("End_Mill", 3)]).map((t) => t.id)).toEqual([
+    "End_Mill",
+    "flat end mill",
+  ])
 })

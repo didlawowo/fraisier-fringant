@@ -10,7 +10,7 @@ export const frPrepare: UiResources["prepare"] = {
     photo:
       "La photo place la forme à environ 1 mm près. Vérifiez le centre sur la machine.",
     tool: "Fraise",
-    empty: "Ajoutez une fraise avec un diamètre à la bibliothèque.",
+    empty: "Ajoutez une fraise droite avec un diamètre à la bibliothèque.",
     spindleSpeed: "Broche (tr/min)",
     cutFeed: "Avance (mm/min)",
     plungeFeed: "Plongée (mm/min)",

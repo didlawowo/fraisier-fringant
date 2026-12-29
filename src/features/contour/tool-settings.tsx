@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import {
-  cutter,
+  cutters,
   missingRates,
   presetRates,
   rates,
@@ -88,7 +88,7 @@ export function ToolSettings({
   apply: Apply
 }) {
   const { t } = useTranslation("prepare")
-  const tools = useWorkspace((state) => state.tools).filter(cutter)
+  const tools = cutters(useWorkspace((state) => state.tools))
   const [choice, choose] = useState(current?.id)
   const tool = tools.find((item) => item.id === choice) ?? tools.at(0)
   if (!tool) return <p>{t("cut.empty")}</p>

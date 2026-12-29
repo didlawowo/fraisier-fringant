@@ -16,15 +16,25 @@ export const rates = [
 ] as const
 export type Rates = Pick<ContourSource, (typeof rates)[number]>
 
+/** Tips and flanks that leave a lip, a slope or a thread where a cut must go straight through. */
+const SHAPED =
+  /\b(ball|bull|chamfer|taper|tapered|thread|face|radius|engraving|v|dovetail|lollipop|drill)\b/
+
+/** Whether a tool cuts a straight wall through the stock, as a contour needs. */
 export function cutter(tool: Tool): tool is Tool & { diameter: number } {
   return (
     !isProbe(tool) &&
+    !SHAPED.test(toolKindKey(tool.kind)) &&
     !!tool.diameter &&
     tool.diameter > 0 &&
     Number.isFinite(tool.diameter) &&
     /\b(mill|endmill|router|cutter|bit)\b/.test(toolKindKey(tool.kind))
   )
 }
+
+/** The tools a contour can use, the widest first: a thin one breaks more easily. */
+export const cutters = (tools: readonly Tool[]) =>
+  tools.filter(cutter).sort((a, b) => b.diameter - a.diameter)
 
 export function presetRates(tool: Tool): Partial<Rates> {
   const preset = tool.presets.at(0)

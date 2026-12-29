@@ -1,6 +1,6 @@
 # Preparing a cutout
 
-Select a plate with stock in Prepare. Choose Add operation → Cutout → Circle or Rectangle. Select a library cutter and review its first preset. Supply any missing spindle speed, cutting feed, plunge feed and depth per pass. Apply adds the operation. Changing the cutter and its settings together is one undoable edit.
+Select a plate with stock in Prepare. Choose Add operation → Cutout → Circle or Rectangle. Select a library cutter, among the straight ones with the widest first, and review its first preset. Supply any missing spindle speed, cutting feed, plunge feed and depth per pass. Apply adds the operation. Changing the cutter and its settings together is one undoable edit.
 
 Drag inside the selected shape to move it. Drag the white handle to resize. Releasing commits one edit. The inspector uses millimetres from the stock's minimum corner before rotation. The photo only locates a feature to about 1 mm.
 

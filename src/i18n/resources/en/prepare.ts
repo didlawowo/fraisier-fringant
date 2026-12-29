@@ -8,7 +8,7 @@ export const enPrepare = {
     photo:
       "Photo placement is accurate to about 1 mm. Verify the centre on the machine.",
     tool: "Cutter",
-    empty: "Add a cutter with a diameter to the library.",
+    empty: "Add a flat end mill with a diameter to the library.",
     spindleSpeed: "Spindle (rpm)",
     cutFeed: "Feed (mm/min)",
     plungeFeed: "Plunge (mm/min)",
