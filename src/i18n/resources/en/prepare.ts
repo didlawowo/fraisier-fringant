@@ -141,6 +141,16 @@ export const enPrepare = {
     thickness: "Thickness (mm)",
     cutout: "{{name}} · Cut out {{size}} mm",
     clamps: "Clamps",
+    doubtful:
+      "Narrow and without visible thickness: it may be a reflection. Check the machine before taking it.",
+    doubtfulCutout:
+      "To check: the photos are not enough to be sure of its edges.",
+    screws: "Screws",
+    screw: "{{letter}} · Screw",
+    screwName: "Screw",
+    screwPlace: "X {{x}} Y {{y}}",
+    screwSeen: "Something light shows in this hole of the bed: check it.",
+    screwHidden: "The photo does not show this hole: check it on the machine.",
     askew: "Turned on the bed: set it square to use it.",
     cropped: "The photo ends on it: it may be larger. Complete its size.",
     already: "A plate's stock is already here.",
@@ -179,6 +189,12 @@ export const enPrepare = {
     stock:
       "As wide as a piece: add its stock to the project first, then search again to see what touches it.",
     added: "Added by hand.",
+    screw: "Screw {{letter}}",
+    screwName: "Screw",
+    screwSeen: "Something light shows in this hole of the bed: check it.",
+    screwHidden: "The photo does not show this hole: check it on the machine.",
+    onStock:
+      "In a hole under something as wide as a piece: add that stock to the project first, then search again.",
     none: "Nothing found on the bare part of the bed.",
     unseen:
       "Nothing is searched for on the stock, fixtures and wasteboards, or right beside them, and something dark can go unseen: check the machine before probing.",

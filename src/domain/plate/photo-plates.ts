@@ -4,6 +4,7 @@ import { stockPlace } from "../fixtures/bed-objects"
 import type { PlanePoint } from "../fixtures/bed-photo"
 import { heldStock } from "../fixtures/bed-pieces"
 import type { BedFindings, BedPiece } from "../fixtures/bed-pieces"
+import { hasScrewAt } from "../fixtures/bed-screws"
 import { stockSupportHeight } from "../fixtures/definitions"
 import type { FixtureInstance } from "../fixtures/definitions"
 import { fail, newId, ok, toMicrometre } from "../primitives"
@@ -67,6 +68,10 @@ export type PhotoChoice = {
     readonly place: PlanePoint
   }[]
   readonly clamps: readonly FixtureInstance[]
+  /** Screws in the bed's holes, which go with the pieces as the clamps do. */
+  readonly screws?: readonly FixtureInstance[]
+  /** The fixtures of the plates on the same bed: a screw there is already is not added again. */
+  readonly onBed?: readonly FixtureInstance[]
   /** The definitions of the clamps the photo shows, taken or not. */
   readonly found: ReadonlySet<string>
 }
@@ -99,16 +104,27 @@ export function photoPlace(
  * The commands that bring what is taken from the photo to the project, one step to undo. A
  * plate's stock moves with the design on it, as dragging it does. Each clamp goes to the plate
  * of the piece nearest to it: one clamp on the bed is one fixture. A plate there is keeps its
- * fixtures, and gets no clamp where it has one of the kind (`SAME_CLAMP`). `setup` is the bed new
- * plates are on, and `message` the notice they keep until it is dismissed.
+ * fixtures, and gets no clamp where it has one of the kind (`SAME_CLAMP`). No screw is added in
+ * a hole that has one, on whichever plate of the bed. `setup` is the bed new plates are on, and
+ * `message` the notice they keep until it is dismissed.
  */
 export function photoCommands(
   setup: PlateSetup,
-  { added, moved, clamps, found }: PhotoChoice,
+  { added, moved, clamps, screws = [], onBed = [], found }: PhotoChoice,
   message: string
 ): Result<WorkspaceCommand[]> {
   const pieces = [...moved, ...added].map(({ piece }) => piece)
-  const nearest = clamps.map(({ position }) =>
+  const there = [
+    ...onBed,
+    ...[setup, ...moved.map(({ plate }) => plate.setup)].flatMap(
+      ({ fixtures }) => fixtures
+    ),
+  ]
+  const held = [
+    ...clamps,
+    ...screws.filter(({ position }) => !hasScrewAt(there, position)),
+  ]
+  const nearest = held.map(({ position }) =>
     pieces.reduce(
       (best, piece, index) =>
         distanceTo(piece, position) < distanceTo(pieces[best], position)
@@ -118,7 +134,7 @@ export function photoCommands(
     )
   )
   const clampsOf = (index: number) =>
-    clamps.filter((_, at) => nearest[at] === index)
+    held.filter((_, at) => nearest[at] === index)
   const has = (plate: Plate, clamp: FixtureInstance) =>
     plate.setup.fixtures.some(
       ({ definition, position }) =>
