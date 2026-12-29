@@ -6,6 +6,7 @@ export const enJob = {
     moving: "Machine in motion",
     simulation: "Simulation: the machine does not move",
     elapsed: "Elapsed {{time}}",
+    pausedLeft: "{{time}} left, paused",
   },
   supervision: {
     stopPhoto: "Stop after this move",
@@ -169,6 +170,12 @@ export const enJob = {
     startingDescription:
       "Waiting for the machine to report the program running.",
     progressAria: "Transfer progress",
+  },
+  stopNotice: {
+    title: "Stopped at your request",
+    locked:
+      "The machine locked itself, as after every Stop. It needs unlocking, then homing before the next job.",
+    home: "Home the machine before the next job: its position may have changed.",
   },
   outcome: {
     completedTitle: "Job completed",

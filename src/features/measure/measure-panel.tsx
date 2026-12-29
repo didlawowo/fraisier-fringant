@@ -42,11 +42,10 @@ import {
   pointsFound,
 } from "@/domain/probing/tasks/measure/steps"
 import type { Missing, World } from "@/domain/probing/tasks/measure/world"
-import { remainingOf } from "@/domain/tracking/remaining"
 import { dispatchAndKeep } from "@/features/history/auto-save"
 import { StageCard } from "@/features/job/stage-card"
 import { useJobView } from "@/features/job/use-job-view"
-import { progressOf } from "./contacts"
+import { progressOf, routineEndedAt } from "./contacts"
 import {
   heightFacts,
   pieceFacts,
@@ -61,6 +60,7 @@ import { MeasureMap } from "./measure-map"
 import {
   changeMeasure,
   closeMeasure,
+  onlyPiece,
   openMeasure,
   placementKey,
   useMeasure,
@@ -225,7 +225,11 @@ function Planned({ measure }: { measure: Measure }) {
   const { t } = useTranslation("measure")
   const { forecast, context, start } = measure
   const { programs } = forecast
-  const reports = useMemo(() => reportOf(forecast.world, false), [forecast])
+  const only = onlyPiece(measure)
+  const reports = useMemo(
+    () => reportOf(forecast.world, false, only),
+    [forecast, only]
+  )
   const clamps = useMemo(() => clampsOver(context.plates), [context])
   const seconds = measureSeconds(programs, context.kit.probing?.pace)
   return (
@@ -288,7 +292,7 @@ function Planned({ measure }: { measure: Measure }) {
 }
 
 /** How far each piece is: the edges touched of those it has, and its top. */
-function PieceProgress({ world }: { world: World }) {
+function PieceProgress({ world, only }: { world: World; only: string | null }) {
   const { t } = useTranslation("measure")
   return (
     <ItemGroup aria-label={t("before.pieces")}>
@@ -299,8 +303,14 @@ function PieceProgress({ world }: { world: World }) {
             <ItemContent>
               <ItemTitle>{piece.name}</ItemTitle>
               <ItemDescription>
-                {t("during.edges", edges)}{" "}
-                {t(piece.tops.length ? "during.top" : "during.noTop")}
+                {only !== null && piece.plateId !== only ? (
+                  t("outside")
+                ) : (
+                  <>
+                    {t("during.edges", edges)}{" "}
+                    {t(piece.tops.length ? "during.top" : "during.noTop")}
+                  </>
+                )}
               </ItemDescription>
             </ItemContent>
           </Item>
@@ -337,15 +347,18 @@ function Running({ measure }: { measure: Measure }) {
   const pace = context.kit.probing?.pace
   const all = Math.max(forecast.programs.length, done.length + (next ? 1 : 0))
   const count = next?.shots.length ?? 0
-  const left = measureRemaining({ forecast: forecast.programs, done, pace })
-  // From the start of the measure, as the elapsed time the pace is corrected with.
-  const spent = measureSeconds(done, pace) ?? 0
-  const time = remainingOf({
-    startedAt: startedAt ?? now,
-    now,
-    pausedMs: 0,
-    planTime: spent + (pace ? routines * pace.routine : 0),
-    planDuration: left === null ? null : spent + left,
+  const since = startedAt ?? now
+  const elapsed = Math.max(0, now - since) / 1000
+  const touchedAt =
+    (job && routineEndedAt(job, routines)) ?? measure.touchedAt ?? since
+  const remaining = measureRemaining({
+    forecast: forecast.programs,
+    done,
+    next,
+    routines,
+    elapsed,
+    marked: Math.max(0, touchedAt - since) / 1000,
+    pace,
   })
   const formatDuration = (seconds: number) => {
     const minutes = Math.round(seconds / 60)
@@ -356,12 +369,12 @@ function Running({ measure }: { measure: Measure }) {
     })
   }
   const end =
-    time.endsAt === null
+    remaining === null
       ? null
       : new Intl.DateTimeFormat(i18n.language, {
           hour: "2-digit",
           minute: "2-digit",
-        }).format(time.endsAt)
+        }).format(now + remaining * 1000)
   const step = measureStep(next, routines)
   const stepTitles = {
     edges: "during.stepEdges",
@@ -385,16 +398,16 @@ function Running({ measure }: { measure: Measure }) {
         value={(100 * (done.length + (count ? routines / count : 0))) / all}
       />
       <FieldDescription className="font-numeric">
-        {time.remaining === null
-          ? t("during.unknown", { elapsed: formatDuration(time.elapsed) })
+        {remaining === null
+          ? t("during.unknown", { elapsed: formatDuration(elapsed) })
           : t("during.time", {
-              elapsed: formatDuration(time.elapsed),
-              left: formatDuration(time.remaining),
+              elapsed: formatDuration(elapsed),
+              left: formatDuration(remaining),
               end: end ?? "",
             })}
       </FieldDescription>
       <MeasureMap world={world} programs={next ? [next] : []} />
-      <PieceProgress world={world} />
+      <PieceProgress world={world} only={onlyPiece(measure)} />
     </StageCard>
   )
 }
@@ -415,6 +428,13 @@ function FactList({ facts }: { facts: readonly Fact[] }) {
 function PieceResult({ report }: { report: PieceReport }) {
   const { t } = useTranslation("measure")
   const heights = heightFacts(report, t)
+  if (report.outside)
+    return (
+      <div className="flex flex-col gap-2">
+        <h3>{report.name}</h3>
+        <FieldDescription>{t("outside")}</FieldDescription>
+      </div>
+    )
   return (
     <div className="flex flex-col gap-2">
       <h3>{report.name}</h3>
@@ -445,7 +465,11 @@ function Ended({ measure }: { measure: Measure }) {
   const plates = useWorkspace((state) => state.plates)
   const { status, stop, world, start, id, applied } = measure
   const stopped = status === "stopped"
-  const reports = useMemo(() => reportOf(world, stopped), [world, stopped])
+  const only = onlyPiece(measure)
+  const reports = useMemo(
+    () => reportOf(world, stopped, only),
+    [world, stopped, only]
+  )
   const kept = Math.max(0, pointsFound(world) - pointsFound(start))
   const userStopped = stop?.code === "user"
   const checkProbe = stop ? needsProbeCheck(stop.code) : false
@@ -486,6 +510,13 @@ function Ended({ measure }: { measure: Measure }) {
           </AlertDescription>
         </Alert>
       )}
+      {/* Before the results, which are long: it needs nothing cleared first. */}
+      <div>
+        <Button variant="outline" size="sm" onClick={openMeasure}>
+          <RotateCcw data-icon="inline-start" />
+          {t("again")}
+        </Button>
+      </div>
       <MeasureMap world={world} programs={[]} />
       {reports.map((report) => (
         <PieceResult key={report.plateId} report={report} />
@@ -502,10 +533,6 @@ function Ended({ measure }: { measure: Measure }) {
           <Check data-icon="inline-start" />
           {t("after.apply")}
         </ReasonButton>
-        <Button variant="outline" size="sm" onClick={openMeasure}>
-          <RotateCcw data-icon="inline-start" />
-          {t("again")}
-        </Button>
         <CloseButton />
       </div>
     </StageCard>

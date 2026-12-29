@@ -52,6 +52,13 @@ export type Progress = {
   readonly atSensor: number | null
 }
 
+/** When the last of a job's first `routines` routines ended (epoch ms); null before any did. */
+export function routineEndedAt(job: JobState, routines: number) {
+  const contacts = job.measurements.filter((each) => each.kind === "contacts")
+  const last = contacts.slice(0, routines).at(-1)
+  return last ? (last.times?.at(-1) ?? last.at) : null
+}
+
 /** What the running program's job found so far, from the routines that reported every contact. */
 export function progressOf(measure: Measure, job: JobState): Progress {
   const { next, context, world, atSensor } = measure
@@ -147,5 +154,6 @@ export function afterJob(
     atSensor,
     status: next ? "running" : "finished",
     endedAt: next ? null : Date.now(),
+    touchedAt: routineEndedAt(job, routines),
   }
 }

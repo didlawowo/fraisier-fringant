@@ -2,11 +2,11 @@ import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useJobTracking } from "@/app/job/tracking-store"
 import { blocking } from "@/domain/diagnostics"
-import { remainingOf } from "@/domain/tracking/remaining"
 import { shownText } from "@/i18n/renderer"
 import { formatDuration } from "./format"
 import type { ActiveJobView, JobSubject } from "./job-view"
 import { runStages } from "./run-stages"
+import { timingOf, useJobLeft } from "./use-job-follow"
 import type { JobEta } from "./use-job-timeline"
 
 export function RunEstimate({
@@ -48,25 +48,18 @@ export function RunEstimate({
 export function RunMonitor({ view }: { view: ActiveJobView }) {
   const { t } = useTranslation("job")
   const tracking = useJobTracking()
-  const { job, session } = view
-  const tracked = session && tracking?.jobId === job.id ? tracking : null
-  const estimate = tracked?.state.estimate
-  const known =
-    estimate && (estimate.status === "locked" || estimate.status === "waiting")
-  const stage = runStages(view, session).operations?.find(
+  const timing = timingOf(view, tracking)
+  const left = useJobLeft(view, timing?.remaining ?? null)
+  const stage = runStages(view, view.session).operations?.find(
     (op) => op.status === "active" || op.status === "waiting"
   )
-  // The player's elapsed clock already spans program parts. Use its reading
-  // instead of counting upload time or extrapolating during a hold.
-  const timing =
-    job.progress &&
-    remainingOf({
-      startedAt: job.startedAt,
-      now: job.startedAt + job.progress.elapsedSeconds * 1000,
-      pausedMs: 0,
-      planTime: known ? estimate.time : Number.NaN,
-      planDuration: tracked?.index.duration,
-    })
+  const leftText = () => {
+    if (left.seconds === null) return t("monitor.unknown")
+    const time = formatDuration(left.seconds)
+    return left.paused
+      ? t("monitor.pausedLeft", { time })
+      : t("eta.left", { time })
+  }
   return (
     <div className="flex flex-wrap gap-x-3 px-3 py-2 font-numeric text-sm">
       {stage && (
@@ -77,11 +70,7 @@ export function RunMonitor({ view }: { view: ActiveJobView }) {
           {t("monitor.elapsed", { time: formatDuration(timing.elapsed) })}
         </span>
       )}
-      <span>
-        {timing?.remaining == null
-          ? t("monitor.unknown")
-          : t("eta.left", { time: formatDuration(timing.remaining) })}
-      </span>
+      <span>{leftText()}</span>
     </div>
   )
 }

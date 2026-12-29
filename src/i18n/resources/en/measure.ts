@@ -25,6 +25,7 @@ export const enMeasure = {
   launch: "Start measuring",
   stop: "Stop measuring",
   again: "Measure again",
+  outside: "Not part of this measure",
   minutes: "about {{minutes}} min",
   noDuration: "duration unknown",
   before: {
@@ -89,6 +90,8 @@ export const enMeasure = {
     moved: "Moved from the project",
     turn: "Turn",
     top: "Top above the bed",
+    topMeasured: "Top above the bed, measured",
+    thicknessEntered: "Thickness, entered and not measured",
     seeHeights: "See the heights",
     heights: "Points touched",
     slope: "Slope",
@@ -139,7 +142,7 @@ export const enMeasure = {
       "The piece will be turned {{degrees}}° in the project. Toolpaths stay square to the bed, up to {{shift}} mm off at the corners.",
     skew: "Turn not known: the sizes may be off by {{skew}} mm for each degree the piece is turned.",
     thickness:
-      "The thickness stays at {{thickness}} mm as entered: the top was found {{gap}} mm from where that puts it.",
+      "The probe does not see the underside, so it does not measure the thickness: {{thickness}} mm is the value entered, and the project keeps it. The top was found {{gap}} mm from where that puts it.",
     unmeasured: "Not measured",
     touchedOnce: "Check before cutting close to these",
     touchedOnceWhy:

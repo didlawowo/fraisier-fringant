@@ -39,6 +39,8 @@ export type Unmeasured = {
 export type PieceReport = {
   readonly plateId: string
   readonly name: string
+  /** The measure was of another piece only: nothing here was to be touched. */
+  readonly outside: boolean
   readonly estimate: Estimate
   /** How far its middle is from where the project had it, mm; null along an axis not touched. */
   readonly moved: readonly [number | null, number | null]
@@ -196,10 +198,18 @@ function reasonOf(
   return most ? most.reason : { code: "path" }
 }
 
-/** Every piece as measured so far. `stopped` when the measure ended before it was done. */
-export function reportOf(world: World, stopped: boolean): PieceReport[] {
+/**
+ * Every piece as measured so far. `stopped` when the measure ended before it was done; `only` is
+ * the plate of the one piece it was asked for, when it was not for all.
+ */
+export function reportOf(
+  world: World,
+  stopped: boolean,
+  only: string | null = null
+): PieceReport[] {
   const left = leftOver(world).walls
   return world.pieces.map((piece) => {
+    const outside = only !== null && piece.plateId !== only
     const estimate = estimateOf(piece, world.ball)
     const { outer } = piece
     const width = outer.right.placed - outer.left.placed
@@ -214,6 +224,7 @@ export function reportOf(world: World, stopped: boolean): PieceReport[] {
     return {
       plateId: piece.plateId,
       name: piece.name,
+      outside,
       estimate,
       moved: [moved(0), moved(1)],
       placed: { width, depth },
@@ -232,8 +243,9 @@ export function reportOf(world: World, stopped: boolean): PieceReport[] {
       thickness: piece.thickness,
       slope: slopeOf(piece),
       unmeasured: left
-        .filter(({ wall }) =>
-          pieceWalls(piece).some(({ id }) => id === wall.id)
+        .filter(
+          ({ wall }) =>
+            !outside && pieceWalls(piece).some(({ id }) => id === wall.id)
         )
         .map(({ wall, stretch }) => ({
           wall: { id: wall.id, cutout: wall.cutout, side: wall.side },

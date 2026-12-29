@@ -6,6 +6,7 @@ import { createTool } from "@/domain/tools/tool"
 import type { Tool } from "@/domain/tools/tool"
 import { fixtureInstance } from "@/domain/fixtures/definitions"
 import { checkpointOf } from "@/domain/probing/tasks/measure/checkpoint"
+import { reportOf } from "@/domain/probing/tasks/measure/report"
 import {
   checkRows,
   placementKey,
@@ -171,6 +172,20 @@ describe("reopening a measured bed", () => {
         plates: [{ ...plates[0], setup: { ...setup, ...patch } }, plates[1]],
       }
       expect(reopen(saved, changed, fresh, false)).toEqual({ kind: "changed" })
+    }
+  })
+  test("a measure of one piece leaves the other out of what it missed", () => {
+    const only = reportOf(fresh, true, "first")
+    expect(only[0].plateId).toBe("first")
+    expect(only[0].outside).toBe(false)
+    expect(only[0].unmeasured).not.toHaveLength(0)
+    expect(only[1].plateId).toBe("second")
+    expect(only[1].outside).toBe(true)
+    expect(only[1].unmeasured).toEqual([])
+    const all = reportOf(fresh, true)
+    expect(all.map(({ outside }) => outside)).toEqual([false, false])
+    for (const piece of all) {
+      expect(piece.unmeasured).not.toHaveLength(0)
     }
   })
 })

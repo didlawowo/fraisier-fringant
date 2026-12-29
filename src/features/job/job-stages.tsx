@@ -16,6 +16,7 @@ import type {
   TransferStep,
 } from "./job-view"
 import { StageCard } from "./stage-card"
+import { useSentHere } from "./use-job-follow"
 
 /** The job's translations, passed to the builders of stage text. */
 type JobT = TFunction<"job">
@@ -151,6 +152,7 @@ export function JobSummary({
 }) {
   const { t } = useTranslation("job")
   const index = usePlateIndex(subject?.plate.id)
+  const sentHere = useSentHere(view.kind === "idle" ? null : view.job.id)
   if (view.kind === "idle")
     return (
       <div className="flex min-w-0 flex-col gap-0.5">
@@ -167,7 +169,7 @@ export function JobSummary({
         {shownText(view.session?.label ?? view.job.name)}
       </h2>
       <FieldDescription className="font-numeric">
-        {view.session
+        {view.session || sentHere
           ? t("summary.runAt", {
               time: new Date(view.job.startedAt).toLocaleTimeString(),
             })
