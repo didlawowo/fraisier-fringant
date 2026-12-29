@@ -361,30 +361,6 @@ export function JobPage({
     onRequestedLineShown()
   }, [requestedLine])
 
-  const viewer = <JobViewer shown={subject} frames={timeline.frames} />
-  const timelineBar = (
-    <JobTimelineBar
-      timeline={timeline}
-      details={
-        <CutFacts
-          subject={subject}
-          prediction={prediction}
-          line={timeline.line}
-          tool={timeline.tool}
-        />
-      }
-    />
-  )
-  const cameraView = (
-    <JobCamera
-      shown={subject}
-      frames={timeline.live ? timeline.frames : undefined}
-      measure={measureRunning}
-      large={cameraLarge}
-      onToggle={() => setCameraSmall(!cameraSmall)}
-    />
-  )
-
   return (
     <ResizablePanelGroup
       orientation="horizontal"
@@ -415,34 +391,45 @@ export function JobPage({
           className="relative flex h-full min-h-0 min-w-0 flex-col"
           aria-label={t("jobPage.jobPreview")}
         >
-          {measureRunning ? (
-            <>
-              <div className="flex min-h-0 flex-1 flex-col gap-3 p-3">
-                <div
-                  className={cn(
-                    "min-h-0",
-                    cameraLarge ? "h-40 shrink-0" : "flex-1"
-                  )}
-                >
-                  <div className="h-full w-full">{viewer}</div>
-                </div>
-                {cameraAvailable ? (
-                  cameraView
-                ) : (
-                  <p role="status" className="shrink-0 text-sm">
-                    {t("camera.noCamera")}
-                  </p>
-                )}
-              </div>
-              {timelineBar}
-            </>
-          ) : (
-            <>
-              {viewer}
-              {timelineBar}
-              {cameraView}
-            </>
+          {/* The same tree whichever is large: a swap changes places, it remounts neither. */}
+          <div
+            className={cn(
+              "flex flex-col",
+              cameraLarge
+                ? "absolute top-12 right-2 z-10 h-45 w-80 overflow-hidden rounded-lg bg-background shadow-lg ring-1 ring-foreground/10"
+                : "min-h-0 flex-1"
+            )}
+          >
+            <JobViewer shown={subject} frames={timeline.frames} />
+          </div>
+          <JobCamera
+            shown={subject}
+            frames={timeline.live ? timeline.frames : undefined}
+            swap={
+              measureRunning
+                ? {
+                    large: cameraLarge,
+                    toggle: () => setCameraSmall(!cameraSmall),
+                  }
+                : null
+            }
+          />
+          {measureRunning && !cameraAvailable && (
+            <p className="px-3 py-2 text-sm text-muted-foreground">
+              {t("camera.none")}
+            </p>
           )}
+          <JobTimelineBar
+            timeline={timeline}
+            details={
+              <CutFacts
+                subject={subject}
+                prediction={prediction}
+                line={timeline.line}
+                tool={timeline.tool}
+              />
+            }
+          />
         </main>
       </ResizablePanel>
       {programOpen && (

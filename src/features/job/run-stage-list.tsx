@@ -19,6 +19,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import {
   Collapsible,
@@ -747,33 +748,31 @@ export function RunStageList({
       actions={actions}
     />
   ) : null
-  const summary =
+  const checks =
     view.kind === "idle" ? (
       <RunChecklistCard
         parts={parts}
         checklist={checklist}
         readAnchors={readAnchors}
       />
-    ) : (
-      prompt
-    )
+    ) : null
+  // Folded away, the list leaves out what waits for someone: it stays above.
+  const apart = collapsible && view.kind !== "running"
   const list = (
     <ol className="flex flex-col gap-2" aria-label={t("list.aria")}>
-      {(!collapsible || view.kind !== "idle") && (
+      {!(checks && apart) && (
         <li>
-          {view.kind === "idle" ? (
-            <RunChecklistCard
-              parts={parts}
-              checklist={checklist}
-              readAnchors={readAnchors}
-            />
-          ) : (
+          {checks ?? (
             <StageItem
               title={t("checks.title")}
               status={stages.preflight}
-              description={t("checks.passedAt", {
-                time: new Date(view.job.startedAt).toLocaleTimeString(),
-              })}
+              description={
+                view.kind === "idle"
+                  ? undefined
+                  : t("checks.passedAt", {
+                      time: new Date(view.job.startedAt).toLocaleTimeString(),
+                    })
+              }
             />
           )}
         </li>
@@ -794,11 +793,11 @@ export function RunStageList({
         )}
       </li>
       {/* Before the first operation, or for a job whose plate is unknown here. */}
-      {prompt && current < 0 && !collapsible && <li>{prompt}</li>}
+      {prompt && current < 0 && !apart && <li>{prompt}</li>}
       {subject &&
         operations?.map((stage, index) => (
           <li key={stage.operation.id}>
-            {index === current && prompt && !collapsible ? (
+            {index === current && prompt && !apart ? (
               prompt
             ) : (
               <OperationItem
@@ -815,19 +814,17 @@ export function RunStageList({
       </li>
     </ol>
   )
-  if (collapsible) {
-    return (
-      <div className="flex flex-col gap-2">
-        {summary && <div>{summary}</div>}
-        <Collapsible defaultOpen={false}>
-          <CollapsibleTrigger className="flex items-center justify-between rounded-md border px-3 py-2 text-left text-sm font-medium">
-            {t("list.toggle")}
-            <ChevronDown className="size-4" aria-hidden />
-          </CollapsibleTrigger>
-          <CollapsibleContent className="mt-2">{list}</CollapsibleContent>
-        </Collapsible>
-      </div>
-    )
-  }
-  return list
+  if (!collapsible) return list
+  return (
+    <div className="flex flex-col gap-2">
+      {apart && (checks ?? prompt)}
+      <Collapsible>
+        <CollapsibleTrigger render={<Button variant="outline" size="sm" />}>
+          {t("list.toggle")}
+          <ChevronDown data-icon="inline-end" />
+        </CollapsibleTrigger>
+        <CollapsibleContent className="pt-2">{list}</CollapsibleContent>
+      </Collapsible>
+    </div>
+  )
 }

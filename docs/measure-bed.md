@@ -36,7 +36,7 @@ Each program is made of the firmware's own routines ([3d-probing.md](3d-probing.
 | A clamp's screw                   | 15 mm above the clamp, along all of its slot                                  |
 | A fixture whose height is unknown | Never flown over low                                                          |
 
-While a measure runs, a machine camera fills the central viewer and the 3D view becomes a thumbnail. The swap button exchanges them and remembers the choice between launches. Without a camera, the 3D view stays central and the tab says so. The enlarged camera shows the machine state, with **Simulation** added on the simulator. The detailed stages start folded; a blocker or an action expected from you stays visible, and **Stop** remains available.
+While a measure runs, the machine camera starts and fills the centre, and the 3D view becomes a thumbnail. A button swaps them, and the choice is kept between launches. The enlarged picture carries the machine's state, with **Simulation** on the simulator. Without a camera, the 3D view stays in the centre and the tab says so. The detailed steps are folded behind **See the steps**; a blocker or an action expected from you stays visible, and so does **Stop**.
 
 **Stop** works throughout on Measure and Cut, and **Stop measuring** is available between two programs. After each program its contacts are compared with what was planned. The chain ends, and nothing more is sent, at the first alarm, missing or unexpected contact, value out of tolerance, lost connection, refused check or change to the plates. What was found is kept and shown. Nothing starts again on its own: after an alarm, check the probe and understand the cause, then measure again.
 

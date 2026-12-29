@@ -32,7 +32,7 @@ export const enJob = {
   },
   list: {
     aria: "Run stages",
-    toggle: "Show or hide stages",
+    toggle: "See the steps",
   },
   checks: {
     title: "Checks",
@@ -481,10 +481,9 @@ export const enJob = {
   },
   camera: {
     show: "Show camera",
-    showCamera: "Show camera",
+    enlarge: "Enlarge the camera",
     show3d: "Show 3D view",
-    simulation: "Simulation",
-    noCamera: "No camera is available; the 3D view stays in the centre.",
+    none: "This machine has no camera: the 3D view stays in the centre.",
     zoomIn: "Zoom in camera",
     zoomOut: "Zoom out camera",
     zoomInTitle: "Zoom in",

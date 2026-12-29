@@ -1243,13 +1243,12 @@ exports[`translation resources > the English resources match their recorded text
       "writing": "Writing…",
     },
     "camera": {
+      "enlarge": "Enlarge the camera",
       "minimize": "Minimize camera",
       "minimizeTitle": "Minimize",
-      "noCamera": "No camera is available; the 3D view stays in the centre.",
+      "none": "This machine has no camera: the 3D view stays in the centre.",
       "show": "Show camera",
       "show3d": "Show 3D view",
-      "showCamera": "Show camera",
-      "simulation": "Simulation",
       "zoomIn": "Zoom in camera",
       "zoomInTitle": "Zoom in",
       "zoomOut": "Zoom out camera",
@@ -1454,7 +1453,7 @@ exports[`translation resources > the English resources match their recorded text
     },
     "list": {
       "aria": "Run stages",
-      "toggle": "Show or hide stages",
+      "toggle": "See the steps",
     },
     "listing": {
       "aria": "G-code",
@@ -6382,13 +6381,12 @@ exports[`translation resources > the French resources match their recorded text 
       "writing": "Écriture…",
     },
     "camera": {
+      "enlarge": "Agrandir la caméra",
       "minimize": "Réduire la caméra",
       "minimizeTitle": "Réduire",
-      "noCamera": "Aucune caméra n’est disponible ; la vue 3D reste au centre.",
+      "none": "Cette machine n’a pas de caméra : la vue 3D reste au centre.",
       "show": "Afficher la caméra",
       "show3d": "Afficher la vue 3D",
-      "showCamera": "Afficher la caméra",
-      "simulation": "Simulation",
       "zoomIn": "Zoomer la caméra",
       "zoomInTitle": "Zoom avant",
       "zoomOut": "Dézoomer la caméra",
@@ -6593,7 +6591,7 @@ exports[`translation resources > the French resources match their recorded text 
     },
     "list": {
       "aria": "Étapes du travail",
-      "toggle": "Afficher ou masquer les étapes",
+      "toggle": "Voir les étapes",
     },
     "listing": {
       "aria": "G-code",
