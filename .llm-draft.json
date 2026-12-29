@@ -90,6 +90,7 @@
     "src/domain/tracking/",
     "src/domain/workspace/project-profile*",
     "src/domain/workspace/versions*",
+    "src/domain/workspace/workspace.*",
     "src/features/bed-photo.*",
     "src/features/bed-photo/",
     "src/features/contour.*",
