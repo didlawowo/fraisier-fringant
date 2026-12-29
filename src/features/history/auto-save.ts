@@ -1,39 +1,33 @@
+import type { Result } from "@/domain/primitives"
 import { applyCommand } from "@/domain/workspace/workspace"
 import type {
   WorkspaceCommand,
   WorkspaceState,
 } from "@/domain/workspace/workspace"
-import { PROJECT_VERSION_LIMIT, versionsOf } from "@/domain/workspace/versions"
-import type { Result } from "@/domain/primitives"
-
-/** The part of the workspace store needed to apply an edit and its automatic version. */
-export type AutoSaveWorkspace = {
-  readonly state: WorkspaceState
-  dispatch: (command: WorkspaceCommand) => Result<WorkspaceState>
-}
 
 /**
- * Applies a photo or measure edit and keeps its resulting plates in one atomic batch. At the
- * project's version limit the edit still applies, but no snapshot is added; the caller can explain
- * that the automatic save was skipped. A no-op edit does not create an empty version.
+ * Applies a command and keeps the work it leaves as a version, as one step to undo. When the
+ * version cannot be kept, as at a project's limit, the command applies alone and `onSkipped` gets
+ * the reason. A command that changes nothing keeps no version.
  */
-export function dispatchWithAutoSave(
-  workspace: AutoSaveWorkspace,
+export function dispatchAndKeep(
+  workspace: {
+    readonly state: WorkspaceState
+    dispatch: (command: WorkspaceCommand) => Result<WorkspaceState>
+  },
   command: WorkspaceCommand,
   name: string,
-  onLimit?: () => void
+  onSkipped: (reason: string) => void
 ): Result<WorkspaceState> {
-  const before = workspace.state
-  const preview = applyCommand(before, command)
-  if (!preview.ok) return preview
-  if (preview.value === before) return workspace.dispatch(command)
-  if (versionsOf(before).length >= PROJECT_VERSION_LIMIT) {
-    const result = workspace.dispatch(command)
-    if (result.ok) onLimit?.()
-    return result
-  }
-  return workspace.dispatch({
+  const applied = applyCommand(workspace.state, command)
+  if (!applied.ok || applied.value === workspace.state)
+    return workspace.dispatch(command)
+  const kept = workspace.dispatch({
     type: "batch",
     commands: [command, { type: "version.keep", name }],
   })
+  if (kept.ok) return kept
+  const alone = workspace.dispatch(command)
+  if (alone.ok) onSkipped(kept.error)
+  return alone
 }

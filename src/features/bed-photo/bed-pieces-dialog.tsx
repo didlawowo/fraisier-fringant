@@ -37,7 +37,7 @@ import { photoCommands, photoPlace } from "@/domain/plate/photo-plates"
 import type { TakenPiece } from "@/domain/plate/photo-plates"
 import { plateLabel } from "@/domain/plate/plate"
 import type { Plate } from "@/domain/plate/plate"
-import { dispatchWithAutoSave } from "@/features/history/auto-save"
+import { dispatchAndKeep } from "@/features/history/auto-save"
 import { usePlateBedSetup } from "@/features/prepare/fixtures/plate-fixtures"
 import { AppDialog } from "@/features/shell/app-dialog"
 import { currentDialog, openDialog } from "@/features/shell/dialogs"
@@ -185,7 +185,7 @@ function PieceChoices({
           },
         ]
       })
-      const result = dispatchWithAutoSave(
+      const result = dispatchAndKeep(
         workspace,
         {
           type: "batch",
@@ -207,7 +207,11 @@ function PieceChoices({
           ),
         },
         history("autoPhoto"),
-        () => toast.warning(history("limit"))
+        (reason) =>
+          toast.warning(
+            history("autoSkipped", { name: history("autoPhoto") }),
+            { description: reason }
+          )
       )
       if (!result.ok) {
         toast.error(t("bedPieces.failed"), { description: result.error })

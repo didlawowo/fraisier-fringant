@@ -35,7 +35,7 @@ import { reportOf } from "@/domain/probing/tasks/measure/report"
 import type { PieceReport } from "@/domain/probing/tasks/measure/report"
 import { contactCount } from "@/domain/probing/tasks/measure/sequence"
 import type { Missing, World } from "@/domain/probing/tasks/measure/world"
-import { dispatchWithAutoSave } from "@/features/history/auto-save"
+import { dispatchAndKeep } from "@/features/history/auto-save"
 import { StageCard } from "@/features/job/stage-card"
 import { useJobView } from "@/features/job/use-job-view"
 import { progressOf } from "./contacts"
@@ -422,16 +422,17 @@ function Ended({ measure }: { measure: Measure }) {
   const apply = () => {
     const command = applyMeasure(reports, plates)
     if (!command) return
-    const result = dispatchWithAutoSave(
+    const result = dispatchAndKeep(
       workspace,
       command,
       history("autoMeasure"),
-      () => toast.warning(history("limit"))
+      (reason) =>
+        toast.warning(
+          history("autoSkipped", { name: history("autoMeasure") }),
+          { description: reason }
+        )
     )
-    if (!result.ok) {
-      toast.error(history("saveFailed"), { description: result.error })
-      return
-    }
+    if (!result.ok) return
     changeMeasure(id, (current) => ({ ...current, applied: true }))
   }
   return (
