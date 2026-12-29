@@ -76,7 +76,7 @@ export const enMeasure = {
     notTold: "not known",
     slopeNotTold: "not known: it takes three spread touches",
     flatnessNotTold: "not known: it takes four spread touches",
-    reliefView: "Top relief seen from the side",
+    reliefView: "Top relief seen at an angle",
     reliefSlider: "Relief magnification",
     reliefMagnified: "Relief magnified ×{{magnification}}.",
     extremes: "+ highest · − lowest",

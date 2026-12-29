@@ -83,6 +83,9 @@ describe("classifyHeights", () => {
     const result = classifyHeights(reportOfTouches(irregular, 0.06))
     expect(result.status).toBe("irregular")
     expect(result.side).toBeNull()
+    expect(
+      classifyHeights(reportOfTouches(plane(0.01, 0.01), 0.05)).status
+    ).toBe("tilted")
   })
 
   test("names all four high sides from the rising axes", () => {

@@ -1684,7 +1684,7 @@ exports[`translation resources > the English resources match their recorded text
       "point": "X {{x}}, Y {{y}}: {{height}} mm",
       "reliefMagnified": "Relief magnified ×{{magnification}}.",
       "reliefSlider": "Relief magnification",
-      "reliefView": "Top relief seen from the side",
+      "reliefView": "Top relief seen at an angle",
       "seeHeights": "See the heights",
       "sideUnknown": "an unknown side",
       "sides": {
