@@ -46,16 +46,11 @@ export function stockLocalPoint(
 ): { x: number; y: number } | null {
   const { stock, stockAnchor, stockTurn = 0 } = plate
   if (!stock) return null
-  const middleX = stockAnchor[0] + stock.width / 2
-  const middleY = stockAnchor[1] + stock.depth / 2
-  const angle = (-stockTurn * Math.PI) / 180
-  const cosine = Math.cos(angle)
-  const sine = Math.sin(angle)
-  const dx = point.x - middleX
-  const dy = point.y - middleY
+  const unturned = stockTurned({ stock, stockAnchor, stockTurn: -stockTurn })
+  const [x, y] = unturned([point.x, point.y])
   return {
-    x: toMicrometre(middleX + dx * cosine - dy * sine - stockAnchor[0]),
-    y: toMicrometre(middleY + dx * sine + dy * cosine - stockAnchor[1]),
+    x: toMicrometre(x - stockAnchor[0]),
+    y: toMicrometre(y - stockAnchor[1]),
   }
 }
 

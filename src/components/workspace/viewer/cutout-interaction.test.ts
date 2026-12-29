@@ -34,6 +34,9 @@ describe("cutout interaction geometry", () => {
       stockTurn: plate.stockTurn,
     })
     expect(handles[0].position).toEqual([...turned([20, 40]), 7.2])
+    const dragged = { x: 0, y: 0, width: 5, depth: 5 }
+    const shown = cutoutHandlePositions(plate, 0, dragged)
+    expect(shown[0].position).toEqual([...turned([10, 22.5]), 7.2])
     expect(cutoutHandlePositions(plate, 4)).toEqual([])
   })
 
@@ -47,6 +50,16 @@ describe("cutout interaction geometry", () => {
     expect(cutoutAt(plate, { x, y })).toBe(0)
     expect(stockLocalPoint(plate, { x, y })).toEqual({ x: 10, y: 10 })
     expect(cutoutAt(plate, { x: 0, y: 0 })).toBeNull()
+    const cut = plate.stock!.cutouts![0]
+    for (const [dx, dy] of [
+      [-1, 5],
+      [cut.width + 1, 5],
+      [5, -1],
+      [5, cut.depth + 1],
+    ]) {
+      const outside = turned([10 + cut.x + dx, 20 + cut.y + dy])
+      expect(cutoutAt(plate, { x: outside[0], y: outside[1] })).toBeNull()
+    }
   })
 
   test("picks the nearest handle in screen pixels", () => {
@@ -65,7 +78,7 @@ describe("cutout interaction geometry", () => {
       defaultCutout({
         width: 100,
         depth: 80,
-        cutouts: [{ x: 0, y: 0, width: 60, depth: 80 }],
+        cutouts: [{ x: 20, y: 0, width: 40, depth: 80 }],
       })
     ).toEqual({ x: 70, y: 20, width: 20, depth: 40 })
     expect(defaultCutout({ width: 100, depth: 80 })).toEqual({

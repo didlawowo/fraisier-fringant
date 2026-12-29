@@ -375,6 +375,12 @@ export function PrepareViewer() {
       focusProblem(null)
   }, [focus, marked, results])
   const arrange = useArrange()
+  // Undoing or removing a cutout leaves its selection behind: only one still there is shown.
+  const cutoutPlate = plates.find(({ id }) => id === arrange.cutout?.plateId)
+  const shownCutout =
+    arrange.cutout && cutoutPlate?.stock?.cutouts?.[arrange.cutout.index]
+      ? arrange.cutout
+      : null
   const target = useArrangeTarget()
   const [menu, setMenu] = useState<ArrangeMenuRequest | null>(null)
   const [pick, setPick] = useState<ArrangePick>(NO_PICK)
@@ -418,7 +424,7 @@ export function PrepareViewer() {
         .map((held) => held.id),
       hiddenFixtures,
       picking: picked(),
-      cutout: arrange.cutout,
+      cutout: shownCutout,
       // Clicks select paths unless they move a setup item.
       paths:
         plate && !moving && selectableParts.length

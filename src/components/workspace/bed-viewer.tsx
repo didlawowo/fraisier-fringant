@@ -149,6 +149,7 @@ export function BedViewer({
     const arrangeEvents: ArrangeEvents | undefined = arrange.current && {
       select: (plateId, item) => arrange.current?.select(plateId, item),
       selectCutout: (selection) => arrange.current?.selectCutout(selection),
+      cutoutDrag: (drag) => arrange.current?.cutoutDrag(drag),
       changeCutout: (plateId, index, cut) =>
         arrange.current?.changeCutout(plateId, index, cut) ?? false,
       move: (plateId, item, delta) =>

@@ -6,7 +6,10 @@ import type {
   ArrangeSelection,
 } from "@/components/workspace/bed-viewer"
 import type { Plate } from "@/domain/plate/plate"
-import type { CutoutSelection } from "@/components/workspace/viewer/cutout-interaction"
+import type {
+  CutoutDrag,
+  CutoutSelection,
+} from "@/components/workspace/viewer/cutout-interaction"
 import { sameSetupItem, setupItem } from "@/domain/plate/setup-items"
 import type {
   MoveAxes,
@@ -50,8 +53,12 @@ const arrangeAtom = createAtom<ArrangeState>({
 /** How far a drag has moved its item, while it lasts. */
 export const dragAtom = createAtom<ArrangeDrag | null>(null)
 
+/** The dragged cutout as it is shown, while the drag lasts. */
+export const cutoutDragAtom = createAtom<CutoutDrag | null>(null)
+
 export const useArrange = () => useSelector(arrangeAtom)
 export const useArrangeDrag = () => useSelector(dragAtom)
+export const useCutoutDrag = () => useSelector(cutoutDragAtom)
 export const useCutoutSelection = () =>
   useSelector(arrangeAtom, (state) => state.cutout)
 

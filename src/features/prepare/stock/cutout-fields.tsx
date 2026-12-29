@@ -22,11 +22,14 @@ const FIELDS = [
   { key: "depth", label: "stock.depth" },
 ] as const
 
+const fieldValue = (value: number) => (Number.isNaN(value) ? "" : value)
+
 /** One draft cut, committed only when the entire stock remains valid. */
 function CutoutForm({
   cut,
   disabled,
   selected,
+  dragged,
   onSelect,
   onSave,
   onRemove,
@@ -34,9 +37,11 @@ function CutoutForm({
   cut: StockCutout
   disabled?: boolean
   selected?: boolean
+  /** The cut as it is being dragged in the 3D view, shown until it is released. */
+  dragged?: StockCutout
   onSelect?: () => void
   onSave: (cut: StockCutout) => string | null
-  onRemove?: () => void
+  onRemove: () => void
 }) {
   const { t } = useTranslation("prepare")
   const id = useId()
@@ -76,9 +81,7 @@ function CutoutForm({
                   className="font-numeric"
                   disabled={disabled}
                   aria-invalid={!!error}
-                  value={
-                    Number.isNaN(field.state.value) ? "" : field.state.value
-                  }
+                  value={fieldValue(dragged?.[key] ?? field.state.value)}
                   onBlur={field.handleBlur}
                   onChange={(event) =>
                     field.handleChange(event.currentTarget.valueAsNumber)
@@ -92,18 +95,16 @@ function CutoutForm({
       {error && <FieldError>{error}</FieldError>}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" variant="outline" disabled={disabled}>
-          {t(onRemove ? "stock.saveCutout" : "stock.addCutout")}
+          {t("stock.saveCutout")}
         </Button>
-        {onRemove && (
-          <Button
-            type="button"
-            variant="ghost"
-            disabled={disabled}
-            onClick={onRemove}
-          >
-            {t("stock.removeCutout")}
-          </Button>
-        )}
+        <Button
+          type="button"
+          variant="ghost"
+          disabled={disabled}
+          onClick={onRemove}
+        >
+          {t("stock.removeCutout")}
+        </Button>
       </div>
     </form>
   )
@@ -115,17 +116,19 @@ export function CutoutFields({
   disabled,
   onChange,
   selectedIndex = null,
+  dragged = null,
   onSelect,
 }: {
   stock: Stock
   disabled?: boolean
   onChange: (stock: Stock) => void
   selectedIndex?: number | null
+  /** The selected cut while it is dragged in the 3D view. */
+  dragged?: StockCutout | null
   onSelect?: (index: number | null) => void
 }) {
   const { t } = useTranslation("prepare")
   const cuts = stock.cutouts ?? []
-  const [adding, setAdding] = useState(false)
   const initialCutout = defaultCutout(stock)
   const cannotAdd =
     disabled || cuts.length >= STOCK_CUTOUT_LIMIT || !initialCutout
@@ -145,6 +148,7 @@ export function CutoutFields({
           cut={cut}
           disabled={disabled}
           selected={selectedIndex === index}
+          dragged={(selectedIndex === index && dragged) || undefined}
           onSelect={() => onSelect?.(index)}
           onSave={(value) =>
             save(cuts.map((item, i) => (i === index ? value : item)))
@@ -158,29 +162,17 @@ export function CutoutFields({
           }}
         />
       ))}
-      {adding ? (
-        <CutoutForm
-          cut={initialCutout ?? { x: 0, y: 0, width: 1, depth: 1 }}
-          disabled={cannotAdd}
-          onSave={(value) => {
-            const error = save([...cuts, value])
-            if (!error) {
-              setAdding(false)
-              onSelect?.(cuts.length)
-            }
-            return error
-          }}
-        />
-      ) : (
-        <Button
-          type="button"
-          variant="outline"
-          disabled={cannotAdd}
-          onClick={() => setAdding(true)}
-        >
-          {t("stock.addCutout")}
-        </Button>
-      )}
+      <Button
+        type="button"
+        variant="outline"
+        disabled={cannotAdd}
+        onClick={() => {
+          if (initialCutout && !save([...cuts, initialCutout]))
+            onSelect?.(cuts.length)
+        }}
+      >
+        {t("stock.addCutout")}
+      </Button>
     </FieldSet>
   )
 }

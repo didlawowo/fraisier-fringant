@@ -182,9 +182,9 @@ export function defaultCutout(stock: StockOutline): StockCutout | null {
   const width = largest.width / 2
   const depth = largest.depth / 2
   return {
-    x: largest.x + (largest.width - width) / 2,
-    y: largest.y + (largest.depth - depth) / 2,
-    width,
-    depth,
+    x: toMicrometre(largest.x + (largest.width - width) / 2),
+    y: toMicrometre(largest.y + (largest.depth - depth) / 2),
+    width: toMicrometre(width),
+    depth: toMicrometre(depth),
   }
 }

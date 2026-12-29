@@ -33,7 +33,7 @@ import {
   nearestCutoutHandle,
   stockLocalPoint,
 } from "./cutout-interaction"
-import type { CutoutSelection } from "./cutout-interaction"
+import type { CutoutDrag, CutoutSelection } from "./cutout-interaction"
 import type { StockCutout } from "@/domain/stock/stock"
 import type { CutoutHandle } from "@/domain/stock/cutout-handles"
 import { dragCutoutHandle, moveCutout } from "@/domain/stock/cutout-handles"
@@ -181,8 +181,10 @@ export type ArrangeMenuRequest = {
 export type ArrangeEvents = {
   /** An item was clicked; `item` null when a plate was clicked beside its items, or nothing. */
   select: (plateId: string | null, item: SetupItemRef | null) => void
-  /** Selects a cutout, or clears it when the pointer leaves it. */
-  selectCutout: (selection: CutoutSelection | null) => void
+  /** A cutout was clicked. */
+  selectCutout: (selection: CutoutSelection) => void
+  /** Where a dragged cutout is, while it is; null once released or dropped. */
+  cutoutDrag: (drag: CutoutDrag | null) => void
   /** Commits one dragged cutout; false when the workspace refuses it. */
   changeCutout: (plateId: string, index: number, cut: StockCutout) => boolean
   /** Moves an item; false when the move was refused. */
@@ -250,14 +252,21 @@ type Drag = {
   moved: boolean
 }
 
+type CutoutGrab = {
+  readonly selection: CutoutSelection
+  /** Null takes the whole cutout, from `point` in bed coordinates. */
+  readonly handle: CutoutHandle | null
+  readonly point: { x: number; y: number } | null
+}
+
 type CutoutDragState = {
   readonly pointerId: number
   readonly selection: CutoutSelection
   /** Null moves the whole cutout; otherwise one of its eight handles is pulled. */
   readonly handle: CutoutHandle | null
   readonly original: StockCutout
-  /** The pointer's start in the stock's unturned coordinate system. */
-  readonly start: { x: number; y: number }
+  /** Where the whole cutout was taken, in the stock's unturned coordinates. */
+  readonly start: { x: number; y: number } | null
   readonly x: number
   readonly y: number
   moved: boolean
@@ -493,31 +502,10 @@ export class SetupArranger {
       event.shiftKey
     )
       return
-    const selected = this.state.cutout
-    const selectedHandle = selected ? this.cutoutHandleAt(event) : null
-    if (selected && selectedHandle) {
-      const view = this.host.view(selected.plateId)
-      // The handle is on the cutout boundary; use its centre when the pointer is just outside.
-      const handlePosition =
-        view &&
-        cutoutHandlePositions(view.plate, selected.index).find(
-          ({ handle }) => handle === selectedHandle
-        )?.position
-      if (view && handlePosition) {
-        this.events.selectCutout(selected)
-        this.startCutoutDrag(selected, selectedHandle, event, {
-          x: handlePosition[0] - this.host.offset(selected.plateId),
-          y: handlePosition[1],
-        })
-        return
-      }
-    }
-    const cutout = this.cutoutAt(event)
-    if (cutout) {
-      const picked = { plateId: cutout.plateId, index: cutout.index }
-      const handle = this.cutoutHandleAt(event, picked)
-      this.events.selectCutout(picked)
-      this.startCutoutDrag(picked, handle, event, cutout.point)
+    // Only the selected cutout is pulled: a press on another one still turns the view.
+    const grabbed = this.cutoutGrabAt(event)
+    if (grabbed) {
+      this.startCutoutDrag(grabbed, event)
       return
     }
     if (moving && selection) {
@@ -584,12 +572,17 @@ export class SetupArranger {
     this.host.canvas.style.cursor = "grabbing"
   }
 
-  /** The cutout under the pointer, in its plate's bed coordinates. */
+  /**
+   * The cutout under the pointer, in its plate's bed coordinates; none where a piece, a clamp or
+   * a design is in the way, as a piece lodged in another's cutout is.
+   */
   private cutoutAt(
     event: MouseEvent
   ):
     | (CutoutSelection & { point: { x: number; y: number }; distance: number })
     | null {
+    const item = this.itemAt(event)
+    if (item && !this.isBackground(item.plateId, item.item)) return null
     this.host.aim(event)
     const { ray } = this.host.raycaster
     let best:
@@ -619,17 +612,12 @@ export class SetupArranger {
   }
 
   /** The selected cutout's handle nearest the pointer, in CSS pixels. */
-  private cutoutHandleAt(
-    event: MouseEvent,
-    selection = this.state.cutout
-  ): CutoutHandle | null {
+  private cutoutHandleAt(event: MouseEvent): CutoutHandle | null {
+    const selection = this.state.cutout
     if (!selection) return null
     const view = this.host.view(selection.plateId)
     if (!view) return null
-    const drag = this.cutoutDrag
-    const preview =
-      drag && sameCutout(drag.selection, selection) ? drag.cut : undefined
-    const handles = cutoutHandlePositions(view.plate, selection.index, preview)
+    const handles = cutoutHandlePositions(view.plate, selection.index)
     const rect = this.host.canvas.getBoundingClientRect()
     const at = { x: event.clientX - rect.left, y: event.clientY - rect.top }
     return nearestCutoutHandle(handles, at, (position) =>
@@ -637,24 +625,31 @@ export class SetupArranger {
     )
   }
 
+  /** What a press pulls of the selected cutout: a handle, or all of it from inside. */
+  private cutoutGrabAt(event: MouseEvent): CutoutGrab | null {
+    const selection = this.state.cutout
+    if (!selection) return null
+    const handle = this.cutoutHandleAt(event)
+    if (handle) return { selection, handle, point: null }
+    const under = this.cutoutAt(event)
+    return under && sameCutout(under, selection)
+      ? { selection, handle: null, point: under.point }
+      : null
+  }
+
   private startCutoutDrag(
-    selection: CutoutSelection,
-    handle: CutoutHandle | null,
-    start: { pointerId: number; clientX: number; clientY: number },
-    point: { x: number; y: number }
+    { selection, handle, point }: CutoutGrab,
+    start: { pointerId: number; clientX: number; clientY: number }
   ) {
-    const view = this.host.view(selection.plateId)
-    const stock = view?.plate.stock
-    const cut = stock?.cutouts?.[selection.index]
-    if (!view || !stock || !cut) return
-    const local = stockLocalPoint(view.plate, point)
-    if (!local) return
+    const plate = this.host.view(selection.plateId)?.plate
+    const cut = plate?.stock?.cutouts?.[selection.index]
+    if (!plate || !cut) return
     this.cutoutDrag = {
       pointerId: start.pointerId,
       selection,
       handle,
       original: cut,
-      start: local,
+      start: point && stockLocalPoint(plate, point),
       cut,
       x: start.clientX,
       y: start.clientY,
@@ -742,6 +737,7 @@ export class SetupArranger {
           cutout.selection.index,
           cutout.cut
         )
+      this.events.cutoutDrag(null)
       this.refresh()
       return true
     }
@@ -808,8 +804,16 @@ export class SetupArranger {
     }
     // The bed is what everything stands on: a click there is on empty space, which deselects.
     const hit = this.itemAt(event)
-    if (hit && !this.isBackground(hit.plateId, hit.item))
+    if (hit && !this.isBackground(hit.plateId, hit.item)) {
       this.events.select(hit.plateId, hit.item)
+      return
+    }
+    const cutout = this.cutoutAt(event)
+    if (cutout)
+      this.events.selectCutout({
+        plateId: cutout.plateId,
+        index: cutout.index,
+      })
     else this.events.select(this.host.plateAt(event), null)
   }
 
@@ -1123,6 +1127,7 @@ export class SetupArranger {
     this.cutoutDrag = null
     this.release(drag.pointerId)
     this.host.canvas.style.cursor = ""
+    this.events.cutoutDrag(null)
   }
 
   private cancelPress() {
@@ -1309,8 +1314,12 @@ export class SetupArranger {
     }
     // Move mode may have ended since the pointer moved.
     const { moving, selection } = this.state
-    if (!moving || !selection) return
     const canvas = this.host.canvas
+    if (this.state.cutout) {
+      canvas.style.cursor = this.cutoutGrabAt(event) ? "grab" : ""
+      return
+    }
+    if (!moving || !selection) return
     const point = this.pointAt(event)
     if (point?.key !== this.hover?.key) {
       this.hover = point
@@ -1518,7 +1527,7 @@ export class SetupArranger {
     }
     const view = this.host.view(drag.selection.plateId)
     const stock = view?.plate.stock
-    if (!view || !stock) return
+    if (!view || !stock?.cutouts?.[drag.selection.index]) return
     this.host.aim(event)
     const z = view.plate.stockAnchor[2] + stock.height
     const hit = this.host.raycaster.ray.intersectPlane(
@@ -1531,13 +1540,15 @@ export class SetupArranger {
       y: hit.y,
     })
     if (!local) return
-    const cut = drag.handle
-      ? dragCutoutHandle(stock, drag.selection.index, drag.handle, local)
-      : moveCutout(stock, drag.selection.index, {
-          dx: local.x - drag.start.x,
-          dy: local.y - drag.start.y,
-        })
-    drag.cut = cut
+    const { index } = drag.selection
+    if (drag.handle)
+      drag.cut = dragCutoutHandle(stock, index, drag.handle, local)
+    else if (drag.start)
+      drag.cut = moveCutout(stock, index, {
+        dx: local.x - drag.start.x,
+        dy: local.y - drag.start.y,
+      })
+    this.events.cutoutDrag({ ...drag.selection, cut: drag.cut })
     this.refresh()
   }
 
