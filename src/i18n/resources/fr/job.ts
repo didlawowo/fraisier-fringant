@@ -1,6 +1,13 @@
 import type { UiResources } from "../en"
 
 export const frJob: UiResources["job"] = {
+  monitor: {
+    unknown: "Estimation indisponible",
+    estimate: "Durée estimée {{duration}} · Fin vers {{time}} hors pauses",
+    moving: "Machine en mouvement",
+    simulation: "Simulation : la machine ne bouge pas",
+    elapsed: "Temps passé {{time}}",
+  },
   supervision: {
     stopPhoto: "Arrêter après ce mouvement",
     takePhoto: "Vérifié · Dégager et photographier le plateau",
@@ -224,6 +231,8 @@ export const frJob: UiResources["job"] = {
     unavailable: "Indisponible.",
   },
   check: {
+    neighbours: "Plaques voisines",
+    centerUnconfirmed: "Le centre de {{operation}} n’a pas été confirmé.",
     device: "Machine connectée",
     program: "La plaque est sans erreur",
     platesClear: "Plaques espacées les unes des autres",

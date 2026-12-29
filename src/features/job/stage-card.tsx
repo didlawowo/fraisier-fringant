@@ -1,7 +1,8 @@
 import type { ComponentProps, ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { Pause, Play, Square } from "lucide-react"
-import type { Button } from "@/components/ui/button"
+import { toast } from "@/components/ui/toast"
+import { Button } from "@/components/ui/button"
 import {
   Card,
   CardContent,
@@ -93,6 +94,18 @@ export function StopButton({ action }: { action: MachineAction }) {
 
 export function PauseButton({ action }: { action: MachineAction }) {
   const { t } = useTranslation("job")
+  const reason = action.reason
+  if (reason)
+    return (
+      <Button
+        variant="outline"
+        aria-description={shownText(reason)}
+        onClick={() => toast.info(reason)}
+      >
+        <Pause data-icon="inline-start" />
+        {t("controls.pause")}
+      </Button>
+    )
   return (
     <MachineActionButton
       action={action}

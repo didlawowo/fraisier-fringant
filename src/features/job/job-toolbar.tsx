@@ -54,6 +54,7 @@ function JobControls({
     return (
       <>
         {launch}
+        <PauseButton action={actions.pause} />
         <StopButton action={actions.stop} />
       </>
     )
@@ -73,7 +74,6 @@ function JobControls({
       return launch
     case "transferring":
     case "finishing":
-      return <StopButton action={actions.stop} />
     case "running":
       return (
         <>
@@ -84,6 +84,7 @@ function JobControls({
     case "waiting-tool":
       return (
         <>
+          <PauseButton action={actions.pause} />
           {/* On tool-changer machines, confirming would loosen the tool instead. */}
           {features?.atc !== true && (
             <MachineActionButton
@@ -102,6 +103,7 @@ function JobControls({
     case "held":
       return (
         <>
+          <PauseButton action={actions.pause} />
           <ResumeButton action={actions.resume} />
           <StopButton action={actions.stop} />
         </>

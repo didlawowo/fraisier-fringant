@@ -1,4 +1,12 @@
 export const enJob = {
+  monitor: {
+    unknown: "Estimate unavailable",
+    estimate:
+      "Estimated {{duration}} · Finish around {{time}} excluding pauses",
+    moving: "Machine in motion",
+    simulation: "Simulation: the machine does not move",
+    elapsed: "Elapsed {{time}}",
+  },
   supervision: {
     stopPhoto: "Stop after this move",
     takePhoto: "Checked · Park and photograph the bed",
@@ -217,6 +225,8 @@ export const enJob = {
     unavailable: "Unavailable.",
   },
   check: {
+    neighbours: "Neighbouring plates",
+    centerUnconfirmed: "The centre of {{operation}} has not been confirmed.",
     device: "Device connected",
     program: "Plate compiles",
     platesClear: "Plates clear of each other",

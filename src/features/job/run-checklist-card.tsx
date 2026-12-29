@@ -222,7 +222,11 @@ export function RunChecklistCard({
   // A check that passes with a warning stays in view.
   const folds = (check: RunCheck) =>
     check.result.status === "pass" && !check.result.warning
-  const open = checklist.checks.filter((check) => !folds(check))
+  const open = [
+    ...checklist.checks.filter(({ result }) => result.status === "fail"),
+    ...checklist.checks.filter(({ result }) => result.status === "pending"),
+    ...checklist.checks.filter(({ result }) => result.warning),
+  ]
   const passed = checklist.checks.filter(folds)
   const item = (check: RunCheck) => (
     <RunCheckItem key={check.id} check={check} readAnchors={readAnchors} />

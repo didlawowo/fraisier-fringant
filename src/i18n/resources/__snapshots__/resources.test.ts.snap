@@ -1258,6 +1258,7 @@ exports[`translation resources > the English resources match their recorded text
       "allPass_one": "All {{count}} check passes",
       "allPass_other": "All {{count}} checks pass",
       "blocker": "{{label}}: {{reason}}",
+      "centerUnconfirmed": "The centre of {{operation}} has not been confirmed.",
       "checkingProgram": "Checking the program against the machine's dialect…",
       "connectFirst": "Connect a device first.",
       "connecting": "Connecting…",
@@ -1286,6 +1287,7 @@ exports[`translation resources > the English resources match their recorded text
       "more": "(+{{count}} more)",
       "morePass_one": "{{count}} more check passes",
       "morePass_other": "{{count}} more checks pass",
+      "neighbours": "Neighbouring plates",
       "noProgram": "There is no program to check.",
       "notYet": "not yet.",
       "operations": "Operations up to date",
@@ -1483,6 +1485,13 @@ exports[`translation resources > the English resources match their recorded text
     },
     "machine": {
       "unavailable": "Unavailable.",
+    },
+    "monitor": {
+      "elapsed": "Elapsed {{time}}",
+      "estimate": "Estimated {{duration}} · Finish around {{time}} excluding pauses",
+      "moving": "Machine in motion",
+      "simulation": "Simulation: the machine does not move",
+      "unknown": "Estimate unavailable",
     },
     "origin": {
       "region": "Work origin",
@@ -6403,6 +6412,7 @@ exports[`translation resources > the French resources match their recorded text 
       "allPass_one": "{{count}} vérification réussie",
       "allPass_other": "Les {{count}} vérifications sont réussies",
       "blocker": "{{label}} : {{reason}}",
+      "centerUnconfirmed": "Le centre de {{operation}} n’a pas été confirmé.",
       "checkingProgram": "Vérification du programme selon le dialecte de la machine…",
       "connectFirst": "Connectez d’abord une machine.",
       "connecting": "Connexion…",
@@ -6431,6 +6441,7 @@ exports[`translation resources > the French resources match their recorded text 
       "more": "(+{{count}} de plus)",
       "morePass_one": "{{count}} vérification de plus réussit",
       "morePass_other": "{{count}} vérifications de plus réussissent",
+      "neighbours": "Plaques voisines",
       "noProgram": "Il n’y a pas de programme à vérifier.",
       "notYet": "pas encore.",
       "operations": "Opérations à jour",
@@ -6628,6 +6639,13 @@ exports[`translation resources > the French resources match their recorded text 
     },
     "machine": {
       "unavailable": "Indisponible.",
+    },
+    "monitor": {
+      "elapsed": "Temps passé {{time}}",
+      "estimate": "Durée estimée {{duration}} · Fin vers {{time}} hors pauses",
+      "moving": "Machine en mouvement",
+      "simulation": "Simulation : la machine ne bouge pas",
+      "unknown": "Estimation indisponible",
     },
     "origin": {
       "region": "Origine de travail",
