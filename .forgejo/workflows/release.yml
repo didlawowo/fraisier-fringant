@@ -1,0 +1,56 @@
+# The Forgejo version of .github/workflows/release.yml. Cuts a release from `main`: the shared
+# action takes the next version and its notes from the Conventional Commits since the last tag
+# (git-cliff, cliff.toml), writes them to package.json and CHANGELOG.md, then pushes the commit and
+# its tag and creates the release. Unlike the GitHub workflow's, that release is published at once,
+# not left as a draft, and its title is the tag.
+name: Release
+
+on:
+  push:
+    branches: [main]
+  # Finishes a release that stopped half-way, from the head of main.
+  workflow_dispatch:
+
+# One release at a time, never cancelled: a half-done release must not be replaced by
+# the next push's.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  release:
+    name: Version and release
+    if: github.ref == 'refs/heads/main'
+    runs-on: docker
+    container:
+      image: node:24-bookworm
+    timeout-minutes: 15
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          # The tags are what the next version is counted from.
+          fetch-depth: 0
+          persist-credentials: false
+
+      # With no tag the count would start again below the version already published: fail rather
+      # than tag a version that goes backwards.
+      - name: A starting tag must exist
+        run: |
+          if [ -z "$(git tag -l 'v[0-9]*')" ]; then
+            echo "::error::No version tag: no next version to compute. Import the repository's tags first."
+            exit 1
+          fi
+
+      - name: Version, notes, tag and release
+        uses: https://github.com/didlawowo/workflow-ci/.forgejo/actions/release@v1.30.1
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          cliff-config: cliff.toml
+          tag-prefix: v
+          # The app's own version, which electron-builder writes into the build.
+          version-files: |
+            package.json:^  "version": "(.+)",$
