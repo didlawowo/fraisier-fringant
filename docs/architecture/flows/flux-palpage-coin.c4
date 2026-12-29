@@ -13,11 +13,12 @@ views {
         app.page.travail -[appel]-> app.machine 'envoie et lance' { navigateTo flux-lancement }
         app.machine -[appel]-> z1 'palpe le dessus et deux côtés'
         app.machine <- z1 'contacts mesurés'
-        app.page.travail <- app.machine 'mesures et fin du travail'
-        app.page.travail -[donnees]-> app.page.etat 'garde le relevé dans le projet'
+        app.page.travail <- app.machine 'mesures, au fil du travail'
         opt 'coin complet, hors palpage supervisé' {
           app.page.travail -[donnees]-> app.page.etat 'position, et épaisseur si mesurée'
         }
+        app.page.travail <- app.machine 'fin du travail'
+        app.page.travail -[donnees]-> app.page.etat 'garde le relevé dans le projet'
       }
     }
   }

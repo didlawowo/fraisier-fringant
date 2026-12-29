@@ -105,7 +105,7 @@ model {
         metadata { source 'electron/main/simulator/simulator-service.ts, tools/z1-simulator/server.ts' }
       }
       fusion = component 'Liaison Fusion' {
-        description 'Appairage et réception des programmes'
+        description 'Appairage et récupération des programmes'
         metadata { source 'electron/main/services/fusion-service.ts' }
       }
       pcb = component 'Circuits imprimés' {
@@ -241,7 +241,7 @@ model {
     metadata { source 'electron/main/probe-files.ts' }
   }
   fusion360 = external 'Fusion 360' {
-    description 'Envoie des programmes par son module OpenSpindle Bridge'
+    description 'Ses programmes sont lus par le module OpenSpindle Bridge'
     metadata { source 'electron/main/services/fusion-service.ts' }
   }
   pcb2gcode = external 'pcb2gcode' {
@@ -315,7 +315,8 @@ model {
   app.principal.diagnostic -[donnees]-> app.journal 'écrit'
   app.principal.diagnostic -[donnees]-> app.donnees.reglages 'choix d’envoi'
   app.principal.hote -[incident]-> app.principal.diagnostic 'chute du processus machine'
-  app.principal.fusion -[appel]-> fusion360 'reçoit les programmes'
+  app.principal.fusion -[appel]-> fusion360 'récupère les programmes'
+  fusion360 -[evenement]-> app.principal.fusion 'demande l’appairage, en UDP local'
   app.principal.pcb -[appel]-> pcb2gcode 'convertit'
   app.principal.diagnostic -[incident]-> sentry 'erreurs autorisées'
   app.principal.diagnostic -[appel]-> github 'nouvelle version ?'
