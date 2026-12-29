@@ -114,6 +114,17 @@ describe("project versions", () => {
     expect(returned.versions).toHaveLength(1)
   })
 
+  test("returning keeps work that only the device's settings would hide", () => {
+    const kept = { ...keep(workspace(), "v1", null), currentVersionId: null }
+    const [first] = kept.plates
+    const edited = [{ ...first, setup: { ...first.setup, deviceId: "other" } }]
+    const back = dispatch(
+      { ...kept, plates: edited },
+      { type: "version.return", versionId: "v1" }
+    )
+    expect(versionsOf(back).at(-1)?.plates).toEqual(edited)
+  })
+
   test("renaming and deleting preserve branches and reattach children", () => {
     let state = keep(workspace(), "root", null)
     state = keep(state, "child", "root")

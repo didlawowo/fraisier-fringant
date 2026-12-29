@@ -220,9 +220,10 @@ export function returnVersion(
   if (!target) return fail("The version no longer exists.")
   const current = currentVersionOf(state)
   const { profile } = state.project
-  // Anchors read since the version was kept are no work of the user's.
+  // Anchors read since the version was kept are no work of the user's. The plates on screen are
+  // compared as they are: whatever the device would change of them is kept rather than lost.
   const divergent = !samePlates(
-    platesOnProject(state.plates, profile),
+    state.plates,
     platesOnProject((current ?? target).plates, profile)
   )
   let nextVersions = versions
