@@ -220,6 +220,10 @@ export function BedViewer({
       sceneRef.current?.setFrame(null)
     }
   }, [frames])
+  // Before the plates, so the view is framed on the arrangement they are drawn in.
+  useEffect(() => {
+    sceneRef.current?.setSharedBed(sharedBed)
+  }, [sharedBed])
   // Unchanged plates keep their objects; the scene renders only when something changed.
   useEffect(() => {
     sceneRef.current?.setPlates(plates)
@@ -232,15 +236,13 @@ export function BedViewer({
   useEffect(() => {
     if (shownProblem) sceneRef.current?.reveal(shownProblem)
   }, [shownProblem])
+  // Framed again when the plates come together or apart, or some would lie out of view.
   useEffect(() => {
     sceneRef.current?.setView(view)
-  }, [view, resetKey])
+  }, [view, resetKey, sharedBed])
   useEffect(() => {
     sceneRef.current?.setZoom(zoom)
   }, [zoom, resetKey])
-  useEffect(() => {
-    sceneRef.current?.setSharedBed(sharedBed)
-  }, [sharedBed])
   useEffect(() => {
     sceneRef.current?.setBedPicture(bedPicture)
   }, [bedPicture])

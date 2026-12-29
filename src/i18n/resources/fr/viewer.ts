@@ -12,7 +12,8 @@ export const frViewer: UiResources["viewer"] = {
     fit: "Ajuster le plateau à la vue",
     lockView: "Figer la vue",
     unlockView: "Défiger la vue",
-    oneBed: "Plaques sur un seul plateau",
+    oneBed: "Remettre les pièces sur un seul plateau",
+    separatePieces: "Séparer les pièces",
     bedPicture: "Photo du plateau",
     recognition:
       "Reconnaissance du plateau · bleu pour la matière probable, rose pour les fixations possibles, orange pour les zones incertaines",

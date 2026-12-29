@@ -36,8 +36,9 @@ import { PROJECT_LIMITS } from "./step-nc"
  * Version 12: stock can have through-cutouts.
  * Version 13: the bed's photo is saved with the project.
  * Version 14: saved project versions and the current version are kept with the plates.
+ * Version 15: a contour operation stores its machining parameters, not its NC.
  */
-export const PROJECT_SCHEMA_VERSION = 14
+export const PROJECT_SCHEMA_VERSION = 15
 
 /** The workspace fields a project stores exactly as the workspace holds them. */
 type WorkspaceData = Pick<

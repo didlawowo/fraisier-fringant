@@ -35,6 +35,8 @@ export function operationIcon(operation: Operation): LucideIcon {
     case "file":
     case "unsupported":
       return FileCode2
+    case "contour":
+      return SquareDashed
     case "pcb":
       return CircuitBoard
     case "probing":

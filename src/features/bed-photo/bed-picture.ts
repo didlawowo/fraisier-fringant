@@ -26,8 +26,8 @@ type BedPictureState = {
   /** Whether the 3D view draws it: a view setting. */
   readonly shown: boolean
   /**
-   * Whether the 3D views draw every plate on one bed, in every tab: a view setting. A photo turns
-   * it on, as it shows one real bed.
+   * Whether the 3D views draw every plate on one bed, in every tab: a view setting. It starts on,
+   * and a photo turns it on again, as it shows one real bed.
    */
   readonly oneBed: boolean
   readonly recognition: BedPicture | null
@@ -42,7 +42,7 @@ const bedPictureAtom = createAtom<BedPictureState>({
   picture: null,
   found: null,
   shown: true,
-  oneBed: false,
+  oneBed: true,
   recognition: null,
   inspecting: false,
   shooting: null,
@@ -107,7 +107,7 @@ export function clearBedPicture() {
     recognition: null,
     inspecting: false,
     shown: true,
-    oneBed: false,
+    oneBed: true,
     stopRequested: state.shooting !== null,
   }))
 }

@@ -1,3 +1,4 @@
+import materials from "@/data/materials.json"
 import { kitForSetup } from "../fixtures/catalog"
 import { stockPlace } from "../fixtures/bed-objects"
 import type { PlanePoint } from "../fixtures/bed-photo"
@@ -5,17 +6,42 @@ import { heldStock } from "../fixtures/bed-pieces"
 import type { BedFindings, BedPiece } from "../fixtures/bed-pieces"
 import { stockSupportHeight } from "../fixtures/definitions"
 import type { FixtureInstance } from "../fixtures/definitions"
-import { newId, toMicrometre } from "../primitives"
-import { STOCK_CUTOUT_LIMIT, UNSPECIFIED_STOCK_NAME } from "../stock/stock"
-import type { Stock } from "../stock/stock"
+import { fail, newId, ok, toMicrometre } from "../primitives"
+import type { Result } from "../primitives"
+import {
+  STOCK_CUTOUT_LIMIT,
+  StockSchema,
+  UNSPECIFIED_STOCK_NAME,
+} from "../stock/stock"
+import type { Stock, StockCutout } from "../stock/stock"
 import type { WorkspaceCommand } from "../workspace/workspace"
 import { createPlate, notice } from "./plate"
 import type { Plate, PlateSetup } from "./plate"
+
+/** A material offered when a piece is taken from the photo. */
+export type PhotoMaterial = {
+  readonly id: string
+  readonly name: string
+  readonly material: string
+  readonly color: string
+}
+
+export const PHOTO_MATERIALS: readonly PhotoMaterial[] = materials
+export const UNSPECIFIED_PHOTO_MATERIAL: PhotoMaterial = {
+  id: "unspecified",
+  name: UNSPECIFIED_STOCK_NAME,
+  material: "Unspecified",
+  color: "#a9b3c0",
+}
 
 /** A piece the photo proposes, as the user takes it. */
 export type TakenPiece = {
   readonly name: string
   readonly piece: BedPiece
+  readonly material: PhotoMaterial
+  /** The confirmed stock size, in millimetres. */
+  readonly width: number
+  readonly depth: number
   /** Its thickness, which the photo does not tell, in millimetres. */
   readonly thickness: number
 }
@@ -80,7 +106,7 @@ export function photoCommands(
   setup: PlateSetup,
   { added, moved, clamps, found }: PhotoChoice,
   message: string
-): WorkspaceCommand[] {
+): Result<WorkspaceCommand[]> {
   const pieces = [...moved, ...added].map(({ piece }) => piece)
   const nearest = clamps.map(({ position }) =>
     pieces.reduce(
@@ -119,8 +145,8 @@ export function photoCommands(
   })
   if (!added.length) {
     const first = moved.at(0)
-    if (!first) return []
-    return [...moves, { type: "plate.select", plateId: first.plate.id }]
+    if (!first) return ok([])
+    return ok([...moves, { type: "plate.select", plateId: first.plate.id }])
   }
   const plates = platesFromPhoto(
     setup,
@@ -129,13 +155,74 @@ export function photoCommands(
     found,
     message
   )
-  return [...moves, { type: "plates.add", plates, select: true }]
+  if (!plates.ok) return plates
+  return ok([
+    ...moves,
+    { type: "plates.add", plates: plates.value, select: true },
+  ])
+}
+
+/** How near a side of its piece, in mm, a cut-out reaches it. */
+const AT_SIDE = 0.001
+
+/**
+ * A cut-out's place along one side of the stock, from its place on the piece: an end that
+ * reached the piece's side stays on it, as no material was seen there, and another one moves by
+ * `shift`. Null once it is outside the stock.
+ */
+function resizedSpan(
+  start: number,
+  length: number,
+  seen: number,
+  size: number,
+  shift: number
+) {
+  const end = start + length
+  const from = start <= AT_SIDE ? 0 : toMicrometre(Math.max(0, start + shift))
+  const to =
+    end >= seen - AT_SIDE ? size : toMicrometre(Math.min(size, end + shift))
+  const kept = toMicrometre(to - from)
+  if (kept <= 0) return null
+  // The sum of two rounded lengths can pass the side by less than a micrometre.
+  return { from, length: from + kept > size ? size - from - AT_SIDE : kept }
+}
+
+/**
+ * The piece's cut-outs in stock of the confirmed size around the same centre. They are clipped
+ * to it; one wholly outside it cannot be dropped silently.
+ */
+function resizedCutouts(
+  piece: BedPiece,
+  width: number,
+  depth: number
+): Result<StockCutout[]> {
+  const resized: StockCutout[] = []
+  for (const { cutout } of piece.cutouts) {
+    const x = resizedSpan(
+      cutout.x,
+      cutout.width,
+      piece.width,
+      width,
+      (width - piece.width) / 2
+    )
+    const y = resizedSpan(
+      cutout.y,
+      cutout.depth,
+      piece.depth,
+      depth,
+      (depth - piece.depth) / 2
+    )
+    if (!x || !y) return fail("A cut-out disappears when the stock is resized.")
+    resized.push({ x: x.from, y: y.from, width: x.length, depth: y.length })
+  }
+  return ok(resized)
 }
 
 /**
  * A plate for each piece, on `setup`'s bed and with its other fixtures: its stock where the photo
- * shows it, of a material the photo does not tell, the work origin on its top front-left corner.
- * The setup's fixtures of a definition in `found` give way to the piece's own `clamps`.
+ * shows it, with the material and size confirmed by the user, and the work origin on its top
+ * front-left corner. The setup's fixtures of a definition in `found` give way to the piece's own
+ * `clamps`.
  */
 function platesFromPhoto(
   setup: PlateSetup,
@@ -143,27 +230,38 @@ function platesFromPhoto(
   clamps: readonly (readonly FixtureInstance[])[],
   found: ReadonlySet<string>,
   message: string
-): Plate[] {
+): Result<Plate[]> {
   const kept = setup.fixtures.filter(
     ({ definition }) => !found.has(definition.id)
   )
   const floor = kitForSetup(setup).tableTop
-  return taken.map(({ name, piece, thickness }, index) => {
-    const { corner, width, depth, cutouts } = piece
+  const plates: Plate[] = []
+  for (const [
+    index,
+    { name, piece, material, width, depth, thickness },
+  ] of taken.entries()) {
+    // Resizing around the centre keeps the piece where the photo showed it.
+    const corner: PlanePoint = [
+      toMicrometre(piece.corner[0] + (piece.width - width) / 2),
+      toMicrometre(piece.corner[1] + (piece.depth - depth) / 2),
+    ]
+    const resized = resizedCutouts(piece, width, depth)
+    if (!resized.ok) return resized
     const stock: Stock = {
       id: newId(),
-      name: UNSPECIFIED_STOCK_NAME,
-      material: "Unspecified",
-      color: "#a9b3c0",
+      name: material.name,
+      material: material.material,
+      color: material.color,
       width,
       depth,
       height: thickness,
-      ...(cutouts.length && {
-        cutouts: cutouts
-          .slice(0, STOCK_CUTOUT_LIMIT)
-          .map(({ cutout }) => cutout),
+      ...(resized.value.length && {
+        cutouts: resized.value.slice(0, STOCK_CUTOUT_LIMIT),
       }),
     }
+    const parsed = StockSchema.safeParse(stock)
+    if (!parsed.success)
+      return fail(parsed.error.issues[0]?.message ?? "The stock is invalid.")
     const [x, y] = corner
     const z = stockSupportHeight(kept, corner, stock, floor)
     const plate = createPlate({
@@ -177,6 +275,7 @@ function platesFromPhoto(
       machineOrigin: false,
       fixtures: [...kept, ...clamps[index]],
     })
-    return { ...plate, name, notices: [notice(message)] }
-  })
+    plates.push({ ...plate, name, notices: [notice(message)] })
+  }
+  return ok(plates)
 }
