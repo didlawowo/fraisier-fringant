@@ -4,6 +4,17 @@ Every notable change to OpenSpindle, newest first. The project follows
 [semantic versioning](https://semver.org/) and
 [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [0.32.0] — 2026-12-29
+
+### Features
+
+- *(prepare)* Ajouter une vis ou une bride en cliquant un trou du plateau (#190)
+
+
+### Fixes
+
+- *(prepare)* L'écran Préparer montre tous ses outils et des indications justes, dans la langue de l'app (#193)
+
 ## [0.31.0] — 2026-12-29
 
 ### Features
