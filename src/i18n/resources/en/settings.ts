@@ -2,6 +2,7 @@ export const enSettings = {
   title: "Settings",
   sections: {
     general: "General",
+    power: "Power",
     pcb: "PCB",
     privacy: "Privacy",
   },
@@ -41,6 +42,32 @@ export const enSettings = {
     autoReports: "Send error reports automatically",
     autoReportsHint:
       "Errors go to the OpenSpindle developers as they happen, with the app version, your system and what led up to them, never your projects. Otherwise you choose in the error dialog.",
+  },
+  power: {
+    intro:
+      "The smart plug the machine is plugged into, through Home Assistant. The machine menu then turns the machine on and off, and restarts it when it no longer answers.",
+    address: "Home Assistant address",
+    addressPlaceholder: "http://homeassistant.local:8123",
+    addressInvalid: "Enter an address such as http://homeassistant.local:8123.",
+    token: "Access token",
+    tokenHint:
+      "A long-lived access token, created in Home Assistant at the bottom of your profile's Security page. It is encrypted on this computer and sent to this server only.",
+    tokenKept: "Kept on this computer",
+    tokenInvalid: "Paste the whole token, without spaces.",
+    tokenSession:
+      "This computer cannot encrypt the token: it is forgotten when OpenSpindle quits.",
+    test: "Test and read the plugs",
+    testing: "Reading…",
+    found_one: "{{count}} switch found. Nothing was turned on or off.",
+    found_other: "{{count}} switches found. Nothing was turned on or off.",
+    outlet: "Machine's plug",
+    chooseOutlet: "Choose the plug",
+    outletHint:
+      "Choose the plug that powers the machine, and nothing else: OpenSpindle turns it on and off.",
+    save: "Save",
+    saving: "Saving…",
+    saved: "Saved. The plug is in the machine menu, at the top right.",
+    remove: "Remove",
   },
   pcb: {
     executable: "pcb2gcode executable",

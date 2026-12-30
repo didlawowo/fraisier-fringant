@@ -21,6 +21,71 @@ export const enShell = {
     choose: "Choose the machine…",
     simulation: "Simulation",
   },
+  power: {
+    states: {
+      on: "Power: on",
+      off: "Power: off",
+      unavailable: "Power: plug offline",
+      unknown: "Power: unknown",
+    },
+    steps: {
+      "turning-off": "Turning the plug off…",
+      waiting: "Off. Waiting 10 s before turning it on again…",
+      "turning-on": "Turning the plug on…",
+    },
+    leftOffShort: "Restart failed: off, not turned on again",
+    on: "Turn on…",
+    off: "Turn off…",
+    restart: "Restart the machine…",
+    cancel: "Cancel",
+    close: "Close",
+    working: "In progress…",
+    refusedTitle: "The machine is working",
+    confirm: {
+      on: {
+        title: "Turn the machine on?",
+        body: "The plug “{{outlet}}” is turned on and the machine starts. It may home by itself: its axes then move. Check that nothing is in their way.",
+        action: "Turn on",
+      },
+      off: {
+        title: "Turn the machine off?",
+        body: "The plug “{{outlet}}” cuts the machine's power at once. It stays off until you turn it on again.",
+        action: "Turn off",
+      },
+      restart: {
+        title: "Restart the machine?",
+        body: "The plug “{{outlet}}” cuts the machine's power at once, then turns it on again after 10 s. The machine may home by itself as it starts: its axes then move. Check that nothing is in their way.",
+        action: "Restart",
+      },
+    },
+    done: {
+      on: "The machine is on",
+      off: "The machine is off",
+      restart: "The machine was restarted",
+      onBody:
+        "The plug reports being on. The machine takes a moment to come back on the network; then choose it in the machine menu if it is not connected.",
+      offBody: "The plug reports being off.",
+    },
+    failed: {
+      leftOffTitle: "Turned off, NOT turned on again",
+      leftOffBody:
+        "The machine's power was cut, and the plug does not report being on again. OpenSpindle does not try again by itself: use Turn on once the network is back.",
+      onTitle: "The plug did not confirm turning on",
+      offTitle: "The plug did not confirm turning off",
+      restartTitle: "The restart stopped: turning off was not confirmed",
+      maybeOffBody:
+        "The machine may be off: the command was sent, and OpenSpindle did not turn the plug on again. It does not try again by itself: use Turn on once the network is back.",
+      unconfirmedBody:
+        "OpenSpindle sent nothing more and does not try again by itself. Check the machine.",
+      refusedTitle: "Nothing was sent to the plug",
+      state: {
+        on: "The plug now reports: on.",
+        off: "The plug now reports: off.",
+        unavailable: "The plug is offline: its state is unknown.",
+        unknown: "The plug cannot be read: its state is unknown.",
+      },
+    },
+  },
   program: "G-code and console",
   panel: {
     region: "Machine panel, 480 × 320",

@@ -12,6 +12,7 @@ import type { UnsavedChanges } from "../services/unsaved-changes"
 import type { PcbService } from "../pcb/service"
 import type { Diagnostics } from "../diagnostics/diagnostics"
 import type { SimulatorService } from "../simulator/simulator-service"
+import type { MachinePowerService } from "../power/machine-power-service"
 import type { LanguageService } from "../services/language-service"
 
 export type HostServices = {
@@ -27,6 +28,7 @@ export type HostServices = {
   readonly diagnostics: Diagnostics
   readonly simulator: SimulatorService
   readonly language: LanguageService
+  readonly power: MachinePowerService
 }
 
 /** Maps every host-contract method and event onto a main-process service. */
@@ -42,6 +44,7 @@ export function createHostHandlers(
     models,
     unsaved,
     diagnostics,
+    power,
   } = services
   return {
     methods: {
@@ -89,6 +92,12 @@ export function createHostHandlers(
         services.pcb.setExecutable(executable),
       "pcb.generate": (request, { signal }) =>
         services.pcb.generate(request, signal),
+      "power.snapshot": () => power.snapshot(),
+      "power.list": (server) => power.list(server),
+      "power.configure": (setup) => power.configure(setup),
+      "power.forget": () => power.forget(),
+      "power.refresh": () => power.refresh(),
+      "power.run": (request) => power.run(request),
       "simulator.status": () => services.simulator.status(),
       "simulator.update": (patch) => services.simulator.update(patch),
       "app.setLanguage": ({ preference }) => {
@@ -97,6 +106,7 @@ export function createHostHandlers(
     },
     events: {
       "fusion.changed": (_params, emit) => fusion.subscribe(emit),
+      "power.changed": (_params, emit) => power.subscribe(emit),
       "menu.command": (_params, emit) => menu.subscribe(emit),
       "files.opened": (_params, emit) => openedFiles.subscribe(emit),
       "diagnostics.mainError": (_params, emit) =>

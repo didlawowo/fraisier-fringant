@@ -2,12 +2,15 @@ import { createAtom, useSelector } from "@tanstack/react-store"
 import type { FoundObstacles } from "@/features/bed-photo/find-obstacles"
 import type { ImportPlan } from "@/app/workspace/import-plan"
 import type { ProjectCandidate } from "@/features/project/use-project"
+import type { PowerAction } from "@/platform/contract/machine-power"
 import type { SettingsSection } from "@/features/settings/settings-dialog"
 
 /** Every dialog of the workspace. One is open at a time; the dialog host renders it. */
 export type WorkspaceDialog =
   | { readonly kind: "device" }
   | { readonly kind: "device-configuration" }
+  /** Turning the machine's outlet on or off, or restarting the machine: asks first. */
+  | { readonly kind: "machine-power"; readonly action: PowerAction }
   /** The Models library; closing it goes back to the dialog it opened from. */
   | { readonly kind: "models"; readonly back?: WorkspaceDialog }
   | { readonly kind: "height-map" }

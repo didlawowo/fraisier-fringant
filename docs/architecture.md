@@ -9,7 +9,7 @@ An RPC endpoint (`packages/rpc`) serves at most 64 calls at once per budget, a m
 ## Layers
 
 ```
-electron/main/        the main process: window, app:// protocol, menus, services, the machine process's host, the app's Z1 simulator, PCB conversion
+electron/main/        the main process: window, app:// protocol, menus, services, the machine process's host, the app's Z1 simulator, PCB conversion, the machine's smart plug (machine-power.md)
 electron/machine/     the machine process: the machine controller, its Node ports and its program thread
 electron/preload/     a generic bridge that hands the renderer its RPC MessagePorts
 packages/rpc          typed RPC: Zod contracts, endpoints, cancellation, subscriptions, transports

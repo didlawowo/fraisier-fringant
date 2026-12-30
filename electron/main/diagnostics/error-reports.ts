@@ -22,12 +22,14 @@ const HELD_ERRORS = 20
 
 /**
  * Sentry integrations the app replaces: its own handlers log, report and offer each uncaught
- * error of the main process, and its preload includes Sentry's.
+ * error of the main process, and its preload includes Sentry's. NodeFetch would add the address of
+ * every server the main process asks, the user's own smart home server's included.
  */
 const REPLACED_INTEGRATIONS = new Set([
   "OnUncaughtException",
   "OnUnhandledRejection",
   "PreloadInjection",
+  "NodeFetch",
 ])
 
 const itemTypes = (envelope: Envelope) =>

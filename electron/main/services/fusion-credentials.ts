@@ -1,45 +1,19 @@
-import { chmod, readFile, rm } from "node:fs/promises"
-import { safeStorage } from "electron"
-import { writeFileAtomic } from "./atomic-write"
+import { encryptedSecret } from "./encrypted-secret"
+import type { SecretStore } from "./encrypted-secret"
 
 /** Where the Fusion connection's token is kept between app sessions. */
-export type FusionCredentials = {
-  /** The token kept; null without one, or when it cannot be read. */
-  readonly load: () => Promise<string | null>
-  /** Keeps `token`; false when the system cannot encrypt it, so it lasts this session only. */
-  readonly save: (token: string) => Promise<boolean>
-  readonly clear: () => Promise<void>
-}
+export type FusionCredentials = SecretStore
 
 const TOKEN = /^[A-Za-z0-9_-]{43}$/
 
-/**
- * The token in `filePath`, encrypted with the operating system's key store (Electron's
- * safeStorage: the macOS Keychain, Windows' DPAPI), readable by this user only. It is never
- * written unencrypted: without encryption the connection lasts for the session.
- */
+/** The token in `filePath`, encrypted; null for one that is not a Fusion connection's. */
 export function storedFusionCredentials(filePath: string): FusionCredentials {
+  const secret = encryptedSecret(filePath)
   return {
+    ...secret,
     async load() {
-      try {
-        // Read first: asking for encryption opens the Keychain, which may question the user,
-        // for nothing when Fusion was never connected.
-        const encrypted = await readFile(filePath)
-        if (!safeStorage.isEncryptionAvailable()) return null
-        const token = safeStorage.decryptString(encrypted)
-        return TOKEN.test(token) ? token : null
-      } catch {
-        return null
-      }
-    },
-    async save(token) {
-      if (!safeStorage.isEncryptionAvailable()) return false
-      await writeFileAtomic(filePath, safeStorage.encryptString(token))
-      await chmod(filePath, 0o600)
-      return true
-    },
-    async clear() {
-      await rm(filePath, { force: true })
+      const token = await secret.load()
+      return token !== null && TOKEN.test(token) ? token : null
     },
   }
 }

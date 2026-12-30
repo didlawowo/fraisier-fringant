@@ -1,5 +1,5 @@
 import { createI18n } from "../../src/i18n/core"
-import { Menu, app, dialog } from "electron"
+import { Menu, app, dialog, powerSaveBlocker } from "electron"
 import type { BrowserWindow } from "electron"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
@@ -11,10 +11,14 @@ import { DiagnosticsSettingsStore } from "./diagnostics/settings"
 import { MachineHost } from "./machine/machine-host"
 import { SimulatorService } from "./simulator/simulator-service"
 import { MACHINE_STOP_ITEM, buildApplicationMenu } from "./menu"
+import { homeAssistant } from "./power/home-assistant"
+import { MachinePowerService } from "./power/machine-power-service"
+import { settingsFile } from "./power/settings-file"
 import { PcbService } from "./pcb/service"
 import { handleAppProtocol, registerAppScheme } from "./protocol"
 import { createHostHandlers } from "./rpc/host-handlers"
 import { sendPort, serveHostConnections } from "./rpc/host-server"
+import { encryptedSecret } from "./services/encrypted-secret"
 import { FileService } from "./services/file-service"
 import { storedFusionCredentials } from "./services/fusion-credentials"
 import { FusionService } from "./services/fusion-service"
@@ -156,6 +160,23 @@ function start(diagnostics: Diagnostics, openedFiles: OpenedFileBus) {
       if (window && port) sendPort(window.webContents, "machine", port)
     },
   })
+  let powerBlocker: number | null = null
+  const power = new MachinePowerService({
+    settings: settingsFile(
+      path.join(app.getPath("userData"), "machine-power.json")
+    ),
+    secret: encryptedSecret(
+      path.join(app.getPath("userData"), "machine-power-token")
+    ),
+    provider: homeAssistant,
+    machine: () => machine.snapshot,
+    keepAwake: (awake) => {
+      if (powerBlocker !== null) powerSaveBlocker.stop(powerBlocker)
+      powerBlocker = awake
+        ? powerSaveBlocker.start("prevent-app-suspension")
+        : null
+    },
+  })
   const simulator = new SimulatorService(app.getPath("userData"))
   const language = new LanguageService(
     path.join(app.getPath("userData"), "language"),
@@ -186,6 +207,7 @@ function start(diagnostics: Diagnostics, openedFiles: OpenedFileBus) {
       diagnostics,
       simulator,
       language,
+      power,
     }),
     isTrusted: trustedSender(currentWindow, entry.origin),
     machine: () => machine.connectApp(),
@@ -228,7 +250,8 @@ function start(diagnostics: Diagnostics, openedFiles: OpenedFileBus) {
   updates.start()
 
   // The renderer flushes its last saves as the window closes; let them land first, and the
-  // machine process close the connection.
+  // machine process close the connection. A restart of the machine under way goes to its end:
+  // quitting halfway would leave it without power.
   let storageSettled = false
   app.on("will-quit", (event) => {
     if (storageSettled) {
@@ -241,14 +264,17 @@ function start(diagnostics: Diagnostics, openedFiles: OpenedFileBus) {
       return
     }
     event.preventDefault()
-    void Promise.all([storage.idle(), pcb.idle(), machine.close()]).finally(
-      () => {
-        storageSettled = true
-        // From a later task: with nothing left to write, idle() settles while this event is still
-        // being emitted, and until it returns Electron ignores app.quit() as already quitting.
-        setImmediate(() => app.quit())
-      }
-    )
+    void Promise.all([
+      storage.idle(),
+      pcb.idle(),
+      power.idle(),
+      machine.close(),
+    ]).finally(() => {
+      storageSettled = true
+      // From a later task: with nothing left to write, idle() settles while this event is still
+      // being emitted, and until it returns Electron ignores app.quit() as already quitting.
+      setImmediate(() => app.quit())
+    })
   })
 
   mainWindow = createMainWindow({ preload: PRELOAD, entry, icon: DEV_ICON })
