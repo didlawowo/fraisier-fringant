@@ -8,7 +8,7 @@ A machine that hangs or leaves the network can be restarted without going to it,
 2. In OpenSpindle, open **Settings › Power**. Enter the server's address, such as `http://homeassistant.local:8123` (the address of any of its pages will do), and paste the token.
 3. Choose **Test and read the plugs**. It only reads: nothing is turned on or off. Then choose the plug that powers the machine, and **Save**.
 
-Choose with care: OpenSpindle cannot check that the machine is on that plug. The list holds Home Assistant's `switch` entities. **Remove** forgets the address, the plug and the token; the token itself is revoked in Home Assistant.
+Choose with care: OpenSpindle cannot check that the machine is on that plug. The list holds Home Assistant's `switch` entities. **Remove** forgets the address, the plug and the token, after a question when a restart may have left the machine off; the token itself is revoked in Home Assistant.
 
 A token gives access to everything its user can do in Home Assistant. A user of its own, without administrator rights, limits that.
 
@@ -36,9 +36,9 @@ Each command is sent once and never again by itself. What the plug reports after
 
 Before it turns the plug on again, a restart waits up to 45 s for it to answer, so that a short network failure does not lose the command. After that it sends the command all the same, once.
 
-After a restart that did not end with the plug on, the machine button turns red and says **Off, not turned on again**, or **Maybe off**, on every tab. It says so until the plug is read on again, whoever turned it on, and also after OpenSpindle was closed or crashed: the restart is recorded on the disk before it cuts the power. The next launch reads the plug and sends nothing: turning it on remains your decision.
+After a restart that did not end with the plug on, the machine button turns red and says **Off, not turned on again**, or **Maybe off**, on every tab. It says so until the plug is read on again, whoever turned it on, or until you confirm **Turn off** and the plug reports being off. It still says so after OpenSpindle was closed or crashed: the restart is recorded on the disk before it cuts the power. Removing or replacing the plug ends the warning too, and asks first. For two minutes after the plug was told to turn off, a plug that reports being on may only be slow, and the warning stays. After that it is believed: OpenSpindle cannot tell when a plug reports being on without having heard from the device itself. The next launch reads the plug and sends nothing: turning it on remains your decision.
 
-Closing the window during a command asks first. If you quit all the same, OpenSpindle ends the command before it quits, which takes up to two minutes. While a command runs, it keeps the computer from falling asleep by itself, but not when you close a laptop's lid, choose Sleep or run out of battery: a restart interrupted this way can leave the plug off until you turn it on.
+Closing the window during a command asks first, and an update waits: **Restart to Install Update…** is refused until the command has ended. If you quit all the same, OpenSpindle ends the command before it quits, which takes up to two minutes. While a command runs, it keeps the computer from falling asleep by itself, but not when you close a laptop's lid, choose Sleep or run out of battery: a restart interrupted this way can leave the plug off until you turn it on.
 
 ## The access token
 
@@ -48,6 +48,6 @@ It goes only to the server it was entered for: another address asks for the toke
 
 ## For developers
 
-`electron/main/power` holds it. `outlets.ts` is the interface a kind of server implements (`OutletProvider`: list the outlets, read one, turn it on or off); `home-assistant.ts` is the only one, on [its REST API](https://developers.home-assistant.io/docs/api/rest/). `power-sequence.ts` runs a command. `machine-power-service.ts` keeps the settings, allows one command at a time, and keeps the record of a restart (`machine-power-left-off` in the data folder) from before the power is cut until the plug is read on. `confirm-quit.ts` asks before the window closes during a command.
+`electron/main/power` holds it. `outlets.ts` is the interface a kind of server implements (`OutletProvider`: list the outlets, read one, turn it on or off); `home-assistant.ts` is the only one, on [its REST API](https://developers.home-assistant.io/docs/api/rest/). `power-sequence.ts` runs a command. `machine-power-service.ts` keeps the settings, allows one command at a time, and keeps the record of a restart (`machine-power-left-off` in the data folder) from before the power is cut until the plug is read on. The record names its server and plug and the time of the command, stays in the data folder, and never goes to the log or to error reports. `confirm-quit.ts` asks before the window closes during a command.
 
-`powerOffVerdict` (`src/domain/machine-power/verdict.ts`) decides from the machine's snapshot whether the power may be cut: the question shows its answer, and the main process decides again right before it sends anything, with nothing awaited in between. `snapshot.availability` does not apply: it says what may be sent over the connection to the machine, and refuses everything without one.
+`powerOffVerdict` (`src/domain/machine-power/verdict.ts`) decides from the machine's snapshot whether the power may be cut: the question shows its answer, and the main process decides again right before it sends anything, with nothing awaited in between. Reading the token may block the process on the Keychain's question, so it first lets the messages that arrived meanwhile through (`electron/main/rpc/delivered-messages.ts`). `snapshot.availability` does not apply: it says what may be sent over the connection to the machine, and refuses everything without one.

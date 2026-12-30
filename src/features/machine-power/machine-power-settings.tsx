@@ -1,6 +1,17 @@
+import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useForm } from "@tanstack/react-form"
 import { OptionSelect } from "@/components/option-select"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import {
   Field,
@@ -38,11 +49,51 @@ function outletChoices(
   return [{ id: configuration.outletId, name: configuration.outletName }]
 }
 
+/** Asks before the warning of a restart that left the machine off goes with its outlet. */
+function GiveUpLeftOff({
+  kind,
+  onConfirm,
+  onClose,
+}: {
+  kind: "remove" | "replace"
+  onConfirm: () => void
+  onClose: () => void
+}) {
+  const { t } = useTranslation("settings")
+  return (
+    <AlertDialog open onOpenChange={(open) => !open && onClose()}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{t("power.giveUp.title")}</AlertDialogTitle>
+          <AlertDialogDescription>
+            {t("power.giveUp.body")}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>{t("power.giveUp.cancel")}</AlertDialogCancel>
+          <AlertDialogAction
+            variant="destructive"
+            onClick={() => {
+              onClose()
+              onConfirm()
+            }}
+          >
+            {t(`power.giveUp.${kind}`)}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  )
+}
+
 function MachinePowerForm({
   configuration,
+  leftOff,
   busy,
 }: {
   configuration: Configuration
+  /** Whether a restart may have left the machine off, which the app warns about. */
+  leftOff: boolean
   busy: boolean
 }) {
   const { t } = useTranslation("settings")
@@ -57,24 +108,45 @@ function MachinePowerForm({
       token: "",
       outletId: configuration?.outletId ?? "",
     },
-    onSubmit: async ({ value, formApi }) => {
-      try {
-        const saved = await configure.mutateAsync({
-          address: value.address,
-          token: value.token.trim() || null,
-          outletId: value.outletId,
-        })
-        list.reset()
-        formApi.reset({
-          address: saved.configuration?.address ?? value.address,
-          token: "",
-          outletId: value.outletId,
-        })
-      } catch {
-        // Shown below, as `configure.error`.
-      }
+    onSubmit: async ({ value }) => {
+      const sameOutlet =
+        configuration !== null &&
+        serverOrigin(value.address) === configuration.address &&
+        value.outletId === configuration.outletId
+      if (leftOff && !sameOutlet) setGivingUp("replace")
+      else await save(false)
     },
   })
+  const [givingUp, setGivingUp] = useState<"remove" | "replace" | null>(null)
+  const save = async (acceptLeftOff: boolean) => {
+    const { address, token, outletId } = form.state.values
+    try {
+      const saved = await configure.mutateAsync({
+        address,
+        token: token.trim() || null,
+        outletId,
+        acceptLeftOff,
+      })
+      list.reset()
+      form.reset({
+        address: saved.configuration?.address ?? address,
+        token: "",
+        outletId,
+      })
+    } catch {
+      // Shown below, as `configure.error`.
+    }
+  }
+  const remove = (acceptLeftOff: boolean) =>
+    forget.mutate(
+      { acceptLeftOff },
+      {
+        onSuccess: () => {
+          changed()
+          form.reset({ address: "", token: "", outletId: "" })
+        },
+      }
+    )
   /** What was read or saved no longer matches the fields. */
   const changed = () => {
     list.reset()
@@ -247,20 +319,23 @@ function MachinePowerForm({
               type="button"
               variant="ghost"
               disabled={pending}
-              onClick={() =>
-                forget.mutate(undefined, {
-                  onSuccess: () => {
-                    changed()
-                    form.reset({ address: "", token: "", outletId: "" })
-                  },
-                })
-              }
+              onClick={() => (leftOff ? setGivingUp("remove") : remove(false))}
             >
               {t("power.remove")}
             </Button>
           )}
         </Field>
       </FieldGroup>
+      {givingUp && (
+        <GiveUpLeftOff
+          kind={givingUp}
+          onClose={() => setGivingUp(null)}
+          onConfirm={() => {
+            if (givingUp === "remove") remove(true)
+            else void save(true)
+          }}
+        />
+      )}
     </form>
   )
 }
@@ -272,6 +347,7 @@ export function MachinePowerSettings() {
   return (
     <MachinePowerForm
       configuration={power.configuration}
+      leftOff={power.leftOff !== null}
       busy={power.step !== null}
     />
   )

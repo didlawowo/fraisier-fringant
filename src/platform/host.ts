@@ -50,6 +50,7 @@ import type {
   PowerRun,
   PowerServer,
   PowerSetup,
+  PowerForget,
 } from "./contract/machine-power"
 import type { MenuCommand } from "./contract/menu"
 import type {
@@ -141,7 +142,7 @@ export interface MachinePowerHost {
   /** Reads the server's outlets; changes nothing. */
   list: (server: PowerServer) => Promise<Outlet[]>
   configure: (setup: PowerSetup) => Promise<MachinePowerSnapshot>
-  forget: () => Promise<MachinePowerSnapshot>
+  forget: (request: PowerForget) => Promise<MachinePowerSnapshot>
   refresh: () => Promise<MachinePowerSnapshot>
   /** One command the user confirmed, sent once; what the outlet reports then tells how it went. */
   run: (request: PowerRun) => Promise<PowerOutcome>

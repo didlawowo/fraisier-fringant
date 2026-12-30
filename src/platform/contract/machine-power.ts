@@ -113,7 +113,16 @@ const ServerSchema = z.strictObject({
 })
 export type PowerServer = z.infer<typeof ServerSchema>
 
-const PowerSetupSchema = ServerSchema.extend({ outletId: OutletIdSchema })
+/** The user was told that the warning of a restart that left the machine off goes, if any. */
+const acceptLeftOff = z.boolean()
+
+const PowerForgetSchema = z.strictObject({ acceptLeftOff })
+export type PowerForget = z.infer<typeof PowerForgetSchema>
+
+const PowerSetupSchema = ServerSchema.extend({
+  outletId: OutletIdSchema,
+  acceptLeftOff,
+})
 export type PowerSetup = z.infer<typeof PowerSetupSchema>
 
 const PowerRunSchema = z.strictObject({
@@ -141,7 +150,7 @@ export const machinePowerMethods = {
     timeoutMs: 30_000,
   },
   "power.forget": {
-    params: z.undefined(),
+    params: PowerForgetSchema,
     result: MachinePowerSnapshotSchema,
   },
   /** Reads the outlet's state. */

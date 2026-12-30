@@ -33,7 +33,11 @@ export class AppUpdates {
   /** Kept so that its click handler lives as long as the notification. */
   private notification: Notification | null = null
 
-  constructor(private readonly window: () => BrowserWindow | null) {}
+  constructor(
+    private readonly window: () => BrowserWindow | null,
+    /** Whether the machine's outlet is being switched, which a restart would cut short. */
+    private readonly switchingPower: () => boolean
+  ) {}
 
   start() {
     if (!this.enabled) return
@@ -138,8 +142,20 @@ export class AppUpdates {
       defaultId: 0,
       cancelId: 1,
     })
-    if (response === 0) electronUpdater.autoUpdater.quitAndInstall()
+    if (response === 0) await this.restart()
     else if (response === 2 && page) void shell.openExternal(page)
+  }
+
+  private async restart() {
+    if (!this.switchingPower()) {
+      electronUpdater.autoUpdater.quitAndInstall()
+      return
+    }
+    await this.inform({
+      type: "warning",
+      message: nativeText("updates.switchingPower"),
+      detail: nativeText("updates.switchingPowerDetail"),
+    })
   }
 
   private notify(info: UpdateInfo) {

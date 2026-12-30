@@ -18,6 +18,7 @@ import { settingsFile } from "./power/settings-file"
 import { PcbService } from "./pcb/service"
 import { handleAppProtocol, registerAppScheme } from "./protocol"
 import { createHostHandlers } from "./rpc/host-handlers"
+import { deliveredMessages } from "./rpc/delivered-messages"
 import { sendPort, serveHostConnections } from "./rpc/host-server"
 import { encryptedSecret } from "./services/encrypted-secret"
 import { FileService } from "./services/file-service"
@@ -174,6 +175,7 @@ function start(diagnostics: Diagnostics, openedFiles: OpenedFileBus) {
     ),
     provider: homeAssistant,
     machine: () => machine.snapshot,
+    deliveredMessages,
     keepAwake: (awake) => {
       if (powerBlocker !== null) powerSaveBlocker.stop(powerBlocker)
       powerBlocker = awake
@@ -217,7 +219,7 @@ function start(diagnostics: Diagnostics, openedFiles: OpenedFileBus) {
     isTrusted: trustedSender(currentWindow, entry.origin),
     machine: () => machine.connectApp(),
   })
-  const updates = new AppUpdates(currentWindow)
+  const updates = new AppUpdates(currentWindow, () => power.busy)
   const refreshMenu = () => {
     Menu.setApplicationMenu(
       buildApplicationMenu(

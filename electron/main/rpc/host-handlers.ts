@@ -95,7 +95,7 @@ export function createHostHandlers(
       "power.snapshot": () => power.snapshot(),
       "power.list": (server) => power.list(server),
       "power.configure": (setup) => power.configure(setup),
-      "power.forget": () => power.forget(),
+      "power.forget": (request) => power.forget(request),
       "power.refresh": () => power.refresh(),
       "power.run": (request, { signal }) => power.run(request, signal),
       "simulator.status": () => services.simulator.status(),

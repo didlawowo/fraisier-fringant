@@ -67,6 +67,9 @@ export const enNative = {
     restart: "Restart Now",
     later: "Later",
     notes: "Release Notes",
+    switchingPower: "The machine's plug is being switched.",
+    switchingPowerDetail:
+      "The update was not installed. Once the command has ended, choose “Restart to Install Update…” again.",
     notifyTitle: "OpenSpindle {{version}} is ready",
     notifyBody:
       "It installs when you quit. Click to see what's new, or to restart now.",

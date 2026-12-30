@@ -57,6 +57,13 @@ export const frSettings: UiResources["settings"] = {
       "Un jeton d’accès longue durée, créé dans Home Assistant en bas de la page Sécurité de votre profil. Il est chiffré sur cet ordinateur et n’est envoyé qu’à ce serveur.",
     tokenKept: "Conservé sur cet ordinateur",
     tokenInvalid: "Collez le jeton en entier, sans espace.",
+    giveUp: {
+      title: "Abandonner l’avertissement ?",
+      body: "Le dernier redémarrage a peut-être laissé la machine éteinte. OpenSpindle ne le signalera plus et ne pourra plus rallumer cette prise. En cas de doute, annulez et rallumez d’abord la machine.",
+      cancel: "Annuler",
+      remove: "Retirer la prise",
+      replace: "Remplacer la prise",
+    },
     tokenMissing:
       "Le jeton n’est plus sur cet ordinateur, ou est illisible : collez-le à nouveau.",
     tokenSession:

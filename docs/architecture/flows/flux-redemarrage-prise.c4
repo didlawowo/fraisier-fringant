@@ -16,7 +16,7 @@ views {
         app.principal.alimentation <- domotique 'éteinte, relue sur la prise'
         app.principal.alimentation -[appel]-> domotique 'après 10 s, relit la prise jusqu’à une réponse (45 s au plus)'
         app.principal.alimentation -[appel]-> domotique 'rallume, une seule fois'
-        app.principal.alimentation -[donnees]-> app.donnees.reglages 'efface la note, une fois la prise relue allumée'
+        app.principal.alimentation -[donnees]-> app.donnees.reglages 'efface la note, une fois la prise relue allumée, éteinte à la demande ou abandonnée'
         app.page <- app.principal.alimentation 'allumée, ou « éteinte, pas rallumée »'
       }
     }

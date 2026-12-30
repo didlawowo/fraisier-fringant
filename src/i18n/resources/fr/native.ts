@@ -69,6 +69,9 @@ export const frNative: UiResources["native"] = {
     restart: "Redémarrer maintenant",
     later: "Plus tard",
     notes: "Notes de version",
+    switchingPower: "La prise de la machine est en cours de commande.",
+    switchingPowerDetail:
+      "La mise à jour n’a pas été installée. Une fois la commande terminée, choisissez à nouveau « Redémarrer pour installer la mise à jour… ».",
     notifyTitle: "OpenSpindle {{version}} est prêt",
     notifyBody:
       "L’installation se fait quand vous quittez. Cliquez pour voir les nouveautés ou redémarrer maintenant.",

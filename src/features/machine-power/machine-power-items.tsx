@@ -48,7 +48,7 @@ export function MachinePowerItems({
         {t("power.on")}
       </DropdownMenuItem>
       <DropdownMenuItem
-        disabled={busy || power.state === "off"}
+        disabled={busy || (power.state === "off" && !power.leftOff)}
         onClick={() => onChoose("off")}
       >
         <PowerOff />

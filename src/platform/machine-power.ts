@@ -1,6 +1,7 @@
 import { useEffect } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import type {
+  PowerForget,
   PowerRun,
   PowerServer,
   PowerSetup,
@@ -68,5 +69,8 @@ export function useConfigureMachinePower() {
 
 export function useForgetMachinePower() {
   const power = useHost().power
-  return useMutation({ mutationFn: () => power.forget(), retry: false })
+  return useMutation({
+    mutationFn: (request: PowerForget) => power.forget(request),
+    retry: false,
+  })
 }

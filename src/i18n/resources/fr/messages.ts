@@ -1524,6 +1524,8 @@ export const frMessages: UiResources["messages"] = {
     "Saisissez l’adresse du serveur, comme http://homeassistant.local:8123.",
   powerTokenMissing:
     "Saisissez le jeton d’accès de ce serveur dans Réglages › Alimentation.",
+  powerLeftOffActive:
+    "Le dernier redémarrage a peut-être laissé la machine éteinte. Rallumez-la d’abord, ou confirmez que cet avertissement peut disparaître.",
   powerRestartNotRecorded:
     "OpenSpindle n’a pas pu écrire sur le disque de cet ordinateur, ce qu’exige un redémarrage au cas où il serait interrompu. Libérez de l’espace, ou éteignez la machine, puis rallumez-la.",
   powerBusy: "La prise est en cours de changement. Attendez la fin.",

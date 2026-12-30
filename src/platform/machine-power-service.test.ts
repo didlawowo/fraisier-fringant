@@ -67,14 +67,21 @@ function fakeDisk() {
     write: async (text: string) => void (files[name] = text),
     clear: async () => void (files[name] = null),
   })
-  return { files, file, encrypts: true, onLoad: () => {} }
+  return {
+    files,
+    file,
+    encrypts: true,
+    onLoad: () => {},
+    onDelivered: () => {},
+  }
 }
 
 function service(
   machine: () => MachineSnapshot = disconnectedSnapshot,
-  disk = fakeDisk()
+  disk = fakeDisk(),
+  startsAt = 0
 ) {
-  let now = 0
+  let now = startsAt
   const { files } = disk
   const slept: number[] = []
   const power = new MachinePowerService({
@@ -94,6 +101,7 @@ function service(
     provider: homeAssistant,
     machine,
     keepAwake: () => {},
+    deliveredMessages: async () => disk.onDelivered(),
     now: () => now,
     sleep: async (ms) => {
       slept.push(ms)
@@ -123,6 +131,7 @@ async function configured(machine?: () => MachineSnapshot) {
     address: ADDRESS,
     token: TOKEN,
     outletId: OUTLET,
+    acceptLeftOff: false,
   })
   server.requests.length = 0
   return made
@@ -308,12 +317,118 @@ describe("the machine's outlet", () => {
 
     // Turned on by hand meanwhile.
     server.state = "on"
-    const later = service(undefined, disk).power
+    const later = service(undefined, disk, SETTLE_MS).power
     later.start()
     await vi.waitFor(() => expect(later.snapshot().leftOff).toBeNull())
     await later.idle()
     expect(disk.files.mark).toBeNull()
     expect(server.commands()).toEqual([])
+  })
+
+  /** A restart whose turn on is lost, so that it leaves the outlet off. */
+  async function cutShort() {
+    const made = await configured()
+    server.fail = (request) => (request.endsWith("turn_on") ? "lost" : null)
+    await made.power.run({ action: "restart", acceptUnknown: true })
+    server.fail = () => null
+    server.requests.length = 0
+    return made
+  }
+
+  test("a slow outlet read on at once by the next launch is not believed", async () => {
+    const { disk } = await configured()
+    const marks = {
+      recent: JSON.stringify({
+        origin: ADDRESS,
+        outletId: OUTLET,
+        offAt: "1970-01-01T00:00:00Z",
+      }),
+      future: JSON.stringify({
+        origin: ADDRESS,
+        outletId: OUTLET,
+        offAt: "2100-01-01T00:00:00Z",
+      }),
+      "without a time": "A restart of the machine is under way.\n",
+    }
+    for (const mark of Object.values(marks)) {
+      disk.files.mark = mark
+      server.state = "on"
+      const { power, slept } = service(undefined, disk, 1_000)
+      let reads = 0
+      server.fail = () => {
+        if (++reads === 5) server.state = "off"
+        return null
+      }
+      power.start()
+      await vi.waitFor(() => expect(power.snapshot().leftOff).toBe("off"))
+      expect(slept.length).toBeGreaterThan(0)
+      expect(disk.files.mark).toBe(mark)
+    }
+    expect(server.commands()).toEqual([])
+  })
+
+  test("what arrived while the Keychain blocked the app is heard before the power is cut", async () => {
+    for (const action of ["off", "restart"] as const) {
+      let machine = disconnectedSnapshot
+      const { power, disk } = await configured(() => machine())
+      disk.onDelivered = () => {
+        machine = jobRunning
+      }
+      await expect(
+        power.run({ action, acceptUnknown: true })
+      ).rejects.toMatchObject({ code: "BUSY" })
+
+      machine = disconnectedSnapshot
+      const page = new AbortController()
+      disk.onDelivered = () => page.abort()
+      await expect(
+        power.run({ action, acceptUnknown: true }, page.signal)
+      ).rejects.toMatchObject({ code: "CANCELLED" })
+      await power.idle()
+      expect(server.requests).toEqual([])
+      expect(disk.files.mark).toBeNull()
+    }
+  })
+
+  test("the warning goes with its outlet, once the user agreed", async () => {
+    const other = {
+      address: "http://other.local:8123",
+      token: TOKEN,
+      outletId: OUTLET,
+    }
+    const { power, disk } = await cutShort()
+    server.state = "on"
+    await expect(
+      power.configure({ ...other, acceptLeftOff: false })
+    ).rejects.toMatchObject({ code: "CONFLICT" })
+    await expect(power.forget({ acceptLeftOff: false })).rejects.toMatchObject({
+      code: "CONFLICT",
+    })
+    expect(disk.files.mark).not.toBeNull()
+
+    const { mark } = disk.files
+    await power.configure({ ...other, acceptLeftOff: true })
+    await power.idle()
+    expect(power.snapshot().leftOff).toBeNull()
+    expect(disk.files.mark).toBeNull()
+
+    // One of the outlet before, left on the disk, is not this one's.
+    disk.files.mark = mark
+    const next = service(undefined, disk, SETTLE_MS).power
+    expect(next.snapshot().leftOff).toBeNull()
+    await next.refresh()
+    expect(disk.files.mark).toBe(mark)
+  })
+
+  test("turning it off as asked ends the warning of the restart", async () => {
+    const { power, disk } = await cutShort()
+    expect(power.snapshot().leftOff).toBe("off")
+    await expect(
+      power.run({ action: "off", acceptUnknown: true })
+    ).resolves.toMatchObject({ result: "done", state: "off" })
+    await power.idle()
+    expect(power.snapshot().leftOff).toBeNull()
+    expect(disk.files.mark).toBeNull()
   })
 
   test("a restart that cannot be recorded sends nothing", async () => {
@@ -368,6 +483,7 @@ describe("the access token", () => {
       address: ADDRESS,
       token: "another-token",
       outletId: OUTLET,
+      acceptLeftOff: false,
     })
     expect(power.snapshot().configuration?.token).toBe("session")
     expect(disk.files.secret).toBeNull()

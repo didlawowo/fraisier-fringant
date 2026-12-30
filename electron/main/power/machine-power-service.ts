@@ -12,6 +12,7 @@ import type {
   MachinePowerSnapshot,
   Outlet,
   PowerAction,
+  PowerForget,
   PowerOutcome,
   PowerRun,
   PowerServer,
@@ -33,6 +34,18 @@ const StoredSchema = z.object({
 })
 type Stored = z.infer<typeof StoredSchema>
 
+/**
+ * The record of a restart, which names its outlet: it says nothing of another. The server's
+ * address stays in it, out of the log.
+ */
+const MarkSchema = z.object({
+  origin: StoredSchema.shape.origin,
+  outletId: OutletIdSchema,
+  /** When the outlet was told to turn off. */
+  offAt: z.iso.datetime({ offset: true }),
+})
+type Mark = z.infer<typeof MarkSchema>
+
 /** The token is kept with the server it was given for, and goes to no other. */
 const SecretSchema = z.object({ origin: z.string(), token: AccessTokenSchema })
 
@@ -47,13 +60,21 @@ export type MachinePowerOptions = {
   /** The outlet chosen, without the token. */
   readonly settings: SettingsFile
   readonly secret: SecretStore
-  /** There from before a restart cuts the power until the outlet is read on again. */
+  /**
+   * There from before a restart cuts the power until the outlet is read on again, or the user
+   * turns it off or gives it up.
+   */
   readonly leftOffMark: SettingsFile
   readonly provider: OutletProvider
   /** The machine as it reported itself last. */
   readonly machine: () => MachineSnapshot
   /** The computer must not sleep between turning the outlet off and on again. */
   readonly keepAwake: (awake: boolean) => void
+  /**
+   * Settles once the messages that arrived while the token was read were handled: the Keychain
+   * blocks the process, which the page may have given up on or a job may have started meanwhile.
+   */
+  readonly deliveredMessages: () => Promise<void>
   readonly now?: () => number
   readonly sleep?: (ms: number) => Promise<void>
 }
@@ -74,7 +95,9 @@ export class MachinePowerService {
   > = { state: null, readError: null, step: null, outcome: null }
   private running: Promise<PowerOutcome> | null = null
   private configuring = false
-  private leftOff: LeftOff | null
+  /** What the disk holds of it, as text. */
+  private mark: string | null = null
+  private leftOff: LeftOff | null = null
   /** The last change to the mark on the disk, each after the one before. */
   private marking: Promise<void> = Promise.resolve()
   /** Until then, an outlet that reports being on may not have turned off yet. */
@@ -90,7 +113,7 @@ export class MachinePowerService {
   constructor(private readonly options: MachinePowerOptions) {
     this.stored = this.readStored()
     this.token = this.stored?.tokenKept ? "kept" : "missing"
-    this.leftOff = this.readMark()
+    this.adoptMark()
   }
 
   /** After a restart cut short by the end of the app: reads the outlet, and sends nothing. */
@@ -131,9 +154,17 @@ export class MachinePowerService {
     return this.options.provider.list(await this.serverFor(request))
   }
 
-  async configure(setup: PowerSetup): Promise<MachinePowerSnapshot> {
+  async configure({
+    acceptLeftOff,
+    ...setup
+  }: PowerSetup): Promise<MachinePowerSnapshot> {
     return this.changeConfiguration(async () => {
       const server = await this.serverFor(setup)
+      const before = this.stored
+      const replaces =
+        before !== null &&
+        (before.origin !== server.origin || before.outletId !== setup.outletId)
+      if (replaces) this.assertMayGiveUp(acceptLeftOff)
       const outlet = await this.options.provider
         .outlet(server, setup.outletId)
         .read()
@@ -150,6 +181,8 @@ export class MachinePowerService {
       )
       this.stored = stored
       this.server = server
+      if (replaces) this.giveUpLeftOff()
+      if (!before) this.adoptMark()
       this.observe(outlet.state)
       this.update({
         state: outlet.state,
@@ -160,13 +193,15 @@ export class MachinePowerService {
     })
   }
 
-  async forget(): Promise<MachinePowerSnapshot> {
+  async forget({ acceptLeftOff }: PowerForget): Promise<MachinePowerSnapshot> {
     return this.changeConfiguration(async () => {
+      this.assertMayGiveUp(acceptLeftOff)
       await this.options.secret.clear()
       await this.options.settings.clear()
       this.stored = null
       this.server = null
       this.token = "missing"
+      this.giveUpLeftOff()
       this.update({ state: null, readError: null, outcome: null })
       log.info("Machine power: outlet removed")
     })
@@ -187,12 +222,11 @@ export class MachinePowerService {
     }
     if (epoch === this.epoch) {
       const believed = this.observe(read.state)
-      const { outcome } = this.status
-      this.update({
-        ...read,
-        outcome:
-          outcome && believed ? settledOutcome(outcome, read.state) : outcome,
-      })
+      const before = this.status.outcome
+      const outcome =
+        before && believed ? settledOutcome(before, read.state) : before
+      if (outcome !== before) this.endLeftOffAsAsked(outcome)
+      this.update({ ...read, outcome })
     }
     return this.snapshot()
   }
@@ -247,12 +281,14 @@ export class MachinePowerService {
     log.info(`Machine power: ${action} requested`)
     this.update({ outcome: null })
     this.options.keepAwake(true)
-    const marks = action === "restart" && this.leftOff === null
+    const markBefore = this.mark
+    const leftOffBefore = this.leftOff
     const progress = { sent: false }
     try {
       // Everything that takes time comes before `authorize`.
       const outlet = await this.outlet()
-      if (marks) await this.markLeftOff()
+      if (action === "restart") await this.markLeftOff()
+      await this.options.deliveredMessages()
       const outcome = await runPowerAction(outlet, action, {
         onStep: (step) => this.update({ step }),
         authorize: () => {
@@ -271,6 +307,7 @@ export class MachinePowerService {
         now: () => this.now(),
         sleep: this.options.sleep ?? delay,
       })
+      this.endLeftOffAsAsked(outcome)
       this.update({ outcome })
       if (outcome.result === "done")
         log.info(`Machine power: ${action} confirmed by the outlet`)
@@ -280,7 +317,10 @@ export class MachinePowerService {
         )
       return outcome
     } finally {
-      if (marks && !progress.sent) this.clearLeftOff()
+      if (action === "restart" && !progress.sent) {
+        this.leftOff = leftOffBefore
+        this.writeMark(markBefore)
+      }
       this.options.keepAwake(false)
     }
   }
@@ -322,37 +362,87 @@ export class MachinePowerService {
 
   /** On the disk first: what follows cuts the power, and the app may not live to say so. */
   private async markLeftOff() {
-    this.leftOff = "maybe"
-    const written = this.marking.then(() =>
-      this.options.leftOffMark.write("A restart of the machine is under way.\n")
-    )
-    this.marking = written.catch(() => undefined)
-    try {
-      await written
-    } catch (error) {
-      log.error("Machine power: the restart could not be recorded", error)
-      throw new RpcError(
-        "CONFLICT",
-        "OpenSpindle could not write to this computer's disk, which a restart needs in case it is cut short. Free some space, or turn the machine off, then on."
-      )
+    if (!this.stored) throw notConfigured()
+    const { origin, outletId } = this.stored
+    const mark: Mark = {
+      origin,
+      outletId,
+      offAt: new Date(this.now()).toISOString(),
     }
+    this.leftOff = "maybe"
+    if (await this.writeMark(`${JSON.stringify(mark)}\n`)) return
+    throw new RpcError(
+      "CONFLICT",
+      "OpenSpindle could not write to this computer's disk, which a restart needs in case it is cut short. Free some space, or turn the machine off, then on."
+    )
+  }
+
+  /** Changes the record on the disk, after the change before; false when it could not. */
+  private writeMark(mark: string | null): Promise<boolean> {
+    this.mark = mark
+    const { leftOffMark } = this.options
+    const written = this.marking
+      .then(() =>
+        mark === null ? leftOffMark.clear() : leftOffMark.write(mark)
+      )
+      .then(
+        () => true,
+        (error: unknown) => {
+          log.warn("Machine power: a restart's record was not changed", error)
+          return false
+        }
+      )
+    this.marking = written.then(() => undefined)
+    return written
   }
 
   private clearLeftOff() {
     if (!this.leftOff) return
     this.leftOff = null
-    this.marking = this.marking
-      .then(() => this.options.leftOffMark.clear())
-      .catch((error: unknown) => {
-        // The next launch reads the outlet and tries again.
-        log.warn("Machine power: the restart's record was not removed", error)
-      })
+    void this.writeMark(null)
   }
 
-  private readMark(): LeftOff | null {
+  /** The user wanted it off, and it is: no restart is left to end. */
+  private endLeftOffAsAsked(outcome: PowerOutcome | null) {
+    if (outcome?.action === "off" && outcome.result === "done")
+      this.clearLeftOff()
+  }
+
+  /** With another outlet, or none, nothing can tell any more that this one is on again. */
+  private assertMayGiveUp(accepted: boolean) {
+    if (this.leftOff && !accepted)
+      throw new RpcError(
+        "CONFLICT",
+        "The last restart may have left the machine off. Turn it on again first, or confirm that this warning can go."
+      )
+  }
+
+  private giveUpLeftOff() {
+    this.onBelievedFrom = 0
+    this.clearLeftOff()
+  }
+
+  /**
+   * Takes up the record of a restart that a previous session left. One that cannot be read may
+   * be of this outlet, and tells no time: as with one from the future, the outlet then has the
+   * whole of `SETTLE_MS` to report that it turned off.
+   */
+  private adoptMark() {
+    const text = this.readMark()
+    if (text === null || !this.stored) return
+    const mark = parsedMark(text)
+    const { origin, outletId } = this.stored
+    if (mark && (mark.origin !== origin || mark.outletId !== outletId)) return
+    this.mark = text
+    this.leftOff = "maybe"
+    const now = this.now()
+    const offAt = mark ? Math.min(Date.parse(mark.offAt), now) : now
+    this.onBelievedFrom = offAt + SETTLE_MS
+  }
+
+  private readMark(): string | null {
     try {
-      this.options.leftOffMark.read()
-      return "maybe"
+      return this.options.leftOffMark.read()
     } catch {
       return null
     }
@@ -405,7 +495,8 @@ export class MachinePowerService {
   private async keptServer(origin: string): Promise<OutletServer> {
     if (this.stored && !this.server) {
       this.server = await this.loadServer()
-      this.token = this.server?.origin === origin ? "kept" : "missing"
+      this.token =
+        this.server?.origin === this.stored.origin ? "kept" : "missing"
     }
     if (this.server?.origin === origin) return this.server
     throw new RpcError(
@@ -453,6 +544,16 @@ const delay = (ms: number) =>
   new Promise<void>((resolve) => {
     setTimeout(resolve, ms)
   })
+
+function parsedMark(text: string): Mark | null {
+  try {
+    return MarkSchema.parse(JSON.parse(text))
+  } catch {
+    // Neither the error nor what was read goes to the log: it may name the server.
+    log.warn("Machine power: a restart's record is unreadable")
+    return null
+  }
+}
 
 /** A command the outlet had not confirmed, once it reports `state` after all. */
 function settledOutcome(

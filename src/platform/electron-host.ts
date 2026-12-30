@@ -150,7 +150,7 @@ export async function connectElectronHost(
         peer.subscribe("power.changed", undefined, listener),
       list: (server) => peer.call("power.list", server),
       configure: (setup) => peer.call("power.configure", setup),
-      forget: () => peer.call("power.forget", undefined),
+      forget: (request) => peer.call("power.forget", request),
       refresh: () => peer.call("power.refresh", undefined),
       run: (request) => peer.call("power.run", request),
     },
