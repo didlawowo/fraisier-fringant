@@ -4,6 +4,12 @@ Every notable change to OpenSpindle, newest first. The project follows
 [semantic versioning](https://semver.org/) and
 [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [0.33.0] — 2026-12-30
+
+### Features
+
+- *(prepare)* La photo du plateau propose les vis et signale les découpes douteuses (#195)
+
 ## [0.32.1] — 2026-12-29
 
 ### Fixes
