@@ -4,6 +4,12 @@ Every notable change to OpenSpindle, newest first. The project follows
 [semantic versioning](https://semver.org/) and
 [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [0.34.0] — 2026-12-30
+
+### Features
+
+- *(device)* La machine s'allume, s'éteint et redémarre par sa prise connectée (#197)
+
 ## [0.33.1] — 2026-12-30
 
 ### Fixes
