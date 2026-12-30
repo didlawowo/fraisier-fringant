@@ -140,6 +140,12 @@ function liesOver({ corner, width, depth, cutouts }: SeenPiece, hole: Vec2) {
 }
 
 /**
+ * Whether a hole is taken to hold a screw until the user says it is empty: one the photos do not
+ * show counts, as the probe would take a screw left out for the side of the piece it holds.
+ */
+export const mayHoldScrew = ({ head, hidden }: BedHole) => head || hidden
+
+/**
  * Which of the bed's holes may hold a screw that is neither under one of the pieces nor the one
  * that holds one of the clamps: those with a head over them, and those the photos do not show.
  */
@@ -150,10 +156,10 @@ export function screwsToCheck(
 ): BedHole[] {
   const isHeld = heldBy(clamps)
   return holes.filter(
-    ({ at, head, hidden }) =>
-      (head || hidden) &&
-      !pieces.some((piece) => liesOver(piece, at)) &&
-      !isHeld(at)
+    (hole) =>
+      mayHoldScrew(hole) &&
+      !pieces.some((piece) => liesOver(piece, hole.at)) &&
+      !isHeld(hole.at)
   )
 }
 

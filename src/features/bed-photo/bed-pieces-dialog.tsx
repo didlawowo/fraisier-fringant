@@ -39,6 +39,7 @@ import type { PlanePoint } from "@/domain/fixtures/bed-photo"
 import {
   headArea,
   photoScrew,
+  mayHoldScrew,
   screwsToCheck,
 } from "@/domain/fixtures/bed-screws"
 import { kitForPlate } from "@/domain/fixtures/catalog"
@@ -193,8 +194,7 @@ function PieceChoices({
           filled: doubtfulPieceCutouts(seen),
         })),
         clamps: clamps.map((): ClampChoice => ({ taken: true, turned: false })),
-        // One the photo does not show may well be empty: the user has to look.
-        screws: holes.map(({ head }) => head),
+        screws: holes.map(mayHoldScrew),
       }),
       // Deliberately not every dependency: what the dialog opens with
       []

@@ -150,7 +150,8 @@ export const enPrepare = {
     screwName: "Screw",
     screwPlace: "X {{x}} Y {{y}}",
     screwSeen: "Something light shows in this hole of the bed: check it.",
-    screwHidden: "The photo does not show this hole: check it on the machine.",
+    screwHidden:
+      "The photo does not show this hole: uncheck it if it is empty on the machine.",
     askew: "Turned on the bed: set it square to use it.",
     cropped: "The photo ends on it: it may be larger. Complete its size.",
     already: "A plate's stock is already here.",
