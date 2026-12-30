@@ -156,7 +156,8 @@ export const frPrepare: UiResources["prepare"] = {
     screwPlace: "X {{x}} Y {{y}}",
     screwSeen:
       "Quelque chose de clair se voit dans ce trou du plateau : à vérifier.",
-    screwHidden: "La photo ne montre pas ce trou : à vérifier sur la machine.",
+    screwHidden:
+      "La photo ne montre pas ce trou : décochez-le s’il est vide sur la machine.",
     askew: "De travers sur le plateau : redressez-la pour l’utiliser.",
     cropped:
       "La photo s’arrête dessus : elle peut être plus grande. Complétez sa taille.",

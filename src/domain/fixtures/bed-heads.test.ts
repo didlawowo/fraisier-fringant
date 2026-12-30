@@ -6,6 +6,7 @@ import {
   hasScrewAt,
   holesToSearch,
   photoScrew,
+  mayHoldScrew,
   screwsToCheck,
   screwFixture,
   screwObstacles,
@@ -216,6 +217,15 @@ describe("photographedHoles", () => {
 
     expect(covered.map(({ hidden }) => hidden)).toEqual([true, true])
     expect(uncovered[0].hidden).toBe(false)
+  })
+})
+
+describe("mayHoldScrew", () => {
+  test("holds for a hole the photos do not show, not for one seen empty", () => {
+    const hole = { at: [0, 0] as const, head: false, hidden: false }
+    expect(mayHoldScrew({ ...hole, hidden: true })).toBe(true)
+    expect(mayHoldScrew({ ...hole, head: true })).toBe(true)
+    expect(mayHoldScrew(hole)).toBe(false)
   })
 })
 
