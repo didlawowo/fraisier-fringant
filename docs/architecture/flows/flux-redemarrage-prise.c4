@@ -1,0 +1,24 @@
+views {
+  dynamic view flux-redemarrage-prise {
+    title 'Séquence : redémarrer la machine par sa prise'
+    variant sequence
+    utilisateur -[appel]-> app.page 'Redémarrer, puis confirme'
+    app.page -[appel]-> app.principal.alimentation 'demande le redémarrage'
+    app.principal.alimentation -[appel]-> app.principal.hote 'la machine travaille-t-elle ?'
+    alt {
+      when 'un travail est en cours' {
+        app.page <- app.principal.alimentation 'refus : utiliser Arrêter'
+      }
+      else 'au repos, ou état inconnu accepté' {
+        app.principal.alimentation -[donnees]-> app.donnees.reglages 'note le redémarrage, avant de couper'
+        app.principal.alimentation -[appel]-> app.principal.hote 'toujours libre ? juste avant l’ordre'
+        app.principal.alimentation -[appel]-> domotique 'éteint, une seule fois'
+        app.principal.alimentation <- domotique 'éteinte, relue sur la prise'
+        app.principal.alimentation -[appel]-> domotique 'après 10 s, relit la prise jusqu’à une réponse (45 s au plus)'
+        app.principal.alimentation -[appel]-> domotique 'rallume, une seule fois'
+        app.principal.alimentation -[donnees]-> app.donnees.reglages 'efface la note, une fois la prise relue allumée, éteinte à la demande ou abandonnée'
+        app.page <- app.principal.alimentation 'allumée, ou « éteinte, pas rallumée »'
+      }
+    }
+  }
+}

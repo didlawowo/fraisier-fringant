@@ -4,6 +4,7 @@ export const frSettings: UiResources["settings"] = {
   title: "Réglages",
   sections: {
     general: "Général",
+    power: "Alimentation",
     pcb: "PCB",
     privacy: "Confidentialité",
   },
@@ -43,6 +44,44 @@ export const frSettings: UiResources["settings"] = {
     autoReports: "Envoyer les rapports d’erreur automatiquement",
     autoReportsHint:
       "Les erreurs partent vers les développeurs d’OpenSpindle au moment où elles surviennent, avec la version de l’application, votre système et ce qui les a déclenchées, jamais vos projets. Sinon vous choisissez dans la boîte de dialogue d’erreur.",
+  },
+  power: {
+    intro:
+      "La prise connectée sur laquelle la machine est branchée, par Home Assistant. Le menu de la machine permet alors de l’allumer, de l’éteindre et de la redémarrer quand elle ne répond plus.",
+    address: "Adresse de Home Assistant",
+    addressPlaceholder: "http://homeassistant.local:8123",
+    addressInvalid:
+      "Saisissez une adresse comme http://homeassistant.local:8123.",
+    token: "Jeton d’accès",
+    tokenHint:
+      "Un jeton d’accès longue durée, créé dans Home Assistant en bas de la page Sécurité de votre profil. Il est chiffré sur cet ordinateur et n’est envoyé qu’à ce serveur.",
+    tokenKept: "Conservé sur cet ordinateur",
+    tokenInvalid: "Collez le jeton en entier, sans espace.",
+    giveUp: {
+      title: "Abandonner l’avertissement ?",
+      body: "Le dernier redémarrage a peut-être laissé la machine éteinte. OpenSpindle ne le signalera plus et ne pourra plus rallumer cette prise. En cas de doute, annulez et rallumez d’abord la machine.",
+      cancel: "Annuler",
+      remove: "Retirer la prise",
+      replace: "Remplacer la prise",
+    },
+    tokenMissing:
+      "Le jeton n’est plus sur cet ordinateur, ou est illisible : collez-le à nouveau.",
+    tokenSession:
+      "Cet ordinateur ne peut pas chiffrer le jeton : il est oublié quand OpenSpindle se ferme.",
+    test: "Tester et lire les prises",
+    testing: "Lecture…",
+    found_one: "{{count}} interrupteur trouvé. Rien n’a été allumé ni éteint.",
+    found_other:
+      "{{count}} interrupteurs trouvés. Rien n’a été allumé ni éteint.",
+    outlet: "Prise de la machine",
+    chooseOutlet: "Choisissez la prise",
+    outletHint:
+      "Choisissez la prise qui alimente la machine, et rien d’autre : OpenSpindle l’allume et l’éteint.",
+    save: "Enregistrer",
+    saving: "Enregistrement…",
+    saved:
+      "Enregistré. La prise est dans le menu de la machine, en haut à droite.",
+    remove: "Retirer",
   },
   pcb: {
     executable: "Exécutable pcb2gcode",

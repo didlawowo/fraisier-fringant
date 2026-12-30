@@ -9,11 +9,17 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { useMachineHeadline } from "@/features/device/use-machine-headline"
 import { isSimulator } from "@/machine/contract"
 import { useMachineSnapshot } from "@/platform/machine"
+import {
+  useMachinePower,
+  useRefreshMachinePower,
+} from "@/platform/machine-power"
+import { MachinePowerItems } from "@/features/machine-power/machine-power-items"
 import { openDialog } from "./dialogs"
 
 /** The machine's state in words, opening the choice of the machine and its two pages. */
@@ -23,18 +29,33 @@ export function MachineMenu() {
   const snapshot = useMachineSnapshot()
   const headline = useMachineHeadline()
   const { device } = snapshot.connection
+  const power = useMachinePower()
+  const refreshPower = useRefreshMachinePower()
+  // There until the outlet is read on again, whatever dialog opens or closes meanwhile.
+  const leftOff = power?.configuration ? power.leftOff : null
   return (
-    <DropdownMenu>
+    <DropdownMenu
+      onOpenChange={(open) => {
+        if (open && power?.configuration) refreshPower.mutate()
+      }}
+    >
       <DropdownMenuTrigger
         render={
           <Button
-            variant={headline === "alarm" ? "destructive" : "outline"}
+            variant={
+              headline === "alarm" || leftOff ? "destructive" : "outline"
+            }
             size="sm"
           >
             <Cpu data-icon="inline-start" />
             {t(`machine.states.${headline}`)}
             {device && isSimulator(device) && (
               <Badge variant="secondary">{t("machine.simulation")}</Badge>
+            )}
+            {leftOff && (
+              <Badge variant="destructive">
+                {t(`power.leftOffBadge.${leftOff}`)}
+              </Badge>
             )}
             <ChevronDown data-icon="inline-end" />
           </Button>
@@ -60,6 +81,17 @@ export function MachineMenu() {
             {t("tabs.panel")}
           </DropdownMenuItem>
         </DropdownMenuGroup>
+        {power?.configuration && (
+          <>
+            <DropdownMenuSeparator />
+            <MachinePowerItems
+              power={power}
+              onChoose={(action) =>
+                openDialog({ kind: "machine-power", action })
+              }
+            />
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   )

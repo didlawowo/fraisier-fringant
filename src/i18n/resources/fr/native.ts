@@ -9,6 +9,13 @@ export const frNative: UiResources["native"] = {
     detail:
       "OpenSpindle démarre sur un nouveau projet la prochaine fois : les modifications non enregistrées seront perdues.",
   },
+  quitPower: {
+    quit: "Quitter",
+    cancel: "Rester",
+    message: "La prise de la machine est en cours de commande.",
+    detail:
+      "OpenSpindle se fermera une fois la commande terminée, ce qui peut prendre deux minutes pendant un redémarrage, et vous ne verrez pas si la machine a été rallumée. Si elle ne l’a pas été, le prochain lancement le signalera.",
+  },
   quit: {
     quit: "Quitter",
     cancel: "Annuler",
@@ -62,6 +69,9 @@ export const frNative: UiResources["native"] = {
     restart: "Redémarrer maintenant",
     later: "Plus tard",
     notes: "Notes de version",
+    switchingPower: "La prise de la machine est en cours de commande.",
+    switchingPowerDetail:
+      "La mise à jour n’a pas été installée. Une fois la commande terminée, choisissez à nouveau « Redémarrer pour installer la mise à jour… ».",
     notifyTitle: "OpenSpindle {{version}} est prêt",
     notifyBody:
       "L’installation se fait quand vous quittez. Cliquez pour voir les nouveautés ou redémarrer maintenant.",

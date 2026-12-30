@@ -84,6 +84,11 @@ export class MachineHost {
     return this.child ? this.connect(this.child, "app") : null
   }
 
+  /** The machine as it reported itself last. */
+  get snapshot(): MachineSnapshot {
+    return this.latest
+  }
+
   /** Quitting disconnects but never stops the machine, so a running job needs consent. */
   get jobRunning(): boolean {
     return isJobActive(this.latest.job)

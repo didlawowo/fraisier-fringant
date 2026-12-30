@@ -61,6 +61,15 @@ export function fakeHost(): Host {
       read: vi.fn(async () => ({}) as never),
       disconnect: vi.fn(async () => {}),
     },
+    power: {
+      snapshot: vi.fn(async () => ({}) as never),
+      subscribe: vi.fn(() => () => {}),
+      list: vi.fn(async () => []),
+      configure: vi.fn(async () => ({}) as never),
+      forget: vi.fn(async () => ({}) as never),
+      refresh: vi.fn(async () => ({}) as never),
+      run: vi.fn(async () => ({}) as never),
+    },
     storage: {
       read: vi.fn(async () => null),
       write: vi.fn(async () => {}),

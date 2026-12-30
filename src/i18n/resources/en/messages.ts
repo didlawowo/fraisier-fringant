@@ -1418,6 +1418,49 @@ export const enMessages = {
   pocketCenter: "Pocket center",
   pointAngle: "point Angle",
   points: "{{n0}} points",
+  powerJobLost:
+    "The connection was lost during a job: the machine may still be moving with its spindle on. Look at it through a camera before cutting its power.",
+  powerNotConnected:
+    "OpenSpindle is not connected to the machine and cannot tell whether it is moving. Look at it through a camera before cutting its power.",
+  powerSimulator:
+    "OpenSpindle is connected to the simulator and cannot tell whether the real machine is moving. Look at it through a camera before cutting its power.",
+  powerStopUnconfirmed:
+    "The machine did not confirm the last Stop and may still be moving. Look at it through a camera before cutting its power.",
+  powerNoStatus:
+    "The machine no longer reports its status and may still be moving. Look at it through a camera before cutting its power.",
+  powerJob:
+    "A job is in progress. Use Stop first: cutting the power now could damage the tool, the probe or the piece.",
+  powerOperation:
+    "An operation is in progress on the machine. Wait for it to end or use Stop before cutting its power.",
+  powerSpindle:
+    "The spindle is turning. Stop it before cutting the machine's power.",
+  powerMoving: "The machine is moving. Use Stop before cutting its power.",
+  powerWaiting:
+    "The machine is paused in the middle of its work. Use Stop before cutting its power.",
+  powerServerAnswer:
+    "The server's answer is not one of Home Assistant's. Check its address.",
+  powerRedirect:
+    "The server redirects to another address, which OpenSpindle does not follow to protect the access token. Enter the address it redirects to.",
+  powerTokenRefused:
+    "Home Assistant refused the access token. Enter another one in Settings › Power.",
+  powerOutletUnknown:
+    "Home Assistant does not know this outlet. Choose it again in Settings › Power.",
+  powerServerFailed:
+    "Home Assistant could not answer the request. Check that it is running.",
+  powerServerLate: "Home Assistant did not answer in time.",
+  powerServerUnreachable:
+    "Home Assistant could not be reached. Check its address and the network.",
+  powerChangeLate: "The outlet did not report the change in time.",
+  powerAddressInvalid:
+    "Enter the server's address, such as http://homeassistant.local:8123.",
+  powerTokenMissing:
+    "Enter the access token of this server in Settings › Power.",
+  powerLeftOffActive:
+    "The last restart may have left the machine off. Turn it on again first, or confirm that this warning can go.",
+  powerRestartNotRecorded:
+    "OpenSpindle could not write to this computer's disk, which a restart needs in case it is cut short. Free some space, or turn the machine off, then on.",
+  powerBusy: "The outlet is being changed. Wait until it is done.",
+  powerNotConfigured: "Choose the machine's outlet in Settings › Power.",
   postProcessor: "Post processor",
   prepare: "Prepare {{p0}}",
   preparingProgramsHasEnded: "Preparing programs has ended.",

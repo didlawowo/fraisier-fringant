@@ -43,6 +43,15 @@ import type { CameraEvent } from "./contract/machine-rpc"
 import type { LanguagePreference } from "@/i18n/languages"
 import type { SimulatorSettings, SimulatorStatus } from "./contract/simulator"
 import type { BackupResult, StorageKey } from "./contract/storage"
+import type {
+  MachinePowerSnapshot,
+  Outlet,
+  PowerOutcome,
+  PowerRun,
+  PowerServer,
+  PowerSetup,
+  PowerForget,
+} from "./contract/machine-power"
 import type { MenuCommand } from "./contract/menu"
 import type {
   FusionConnectionSnapshot,
@@ -124,6 +133,19 @@ export interface FileHost {
   linkedStatus: (request: LinkedFileRequest) => Promise<LinkedFileStatus>
   /** A file loaded from disk, read again. */
   readLinked: (request: LinkedFileRequest) => Promise<LinkedFileRead>
+}
+
+/** The outlet that powers the machine, through the smart home server the user chose. */
+export interface MachinePowerHost {
+  snapshot: () => Promise<MachinePowerSnapshot>
+  subscribe: (listener: (snapshot: MachinePowerSnapshot) => void) => () => void
+  /** Reads the server's outlets; changes nothing. */
+  list: (server: PowerServer) => Promise<Outlet[]>
+  configure: (setup: PowerSetup) => Promise<MachinePowerSnapshot>
+  forget: (request: PowerForget) => Promise<MachinePowerSnapshot>
+  refresh: () => Promise<MachinePowerSnapshot>
+  /** One command the user confirmed, sent once; what the outlet reports then tells how it went. */
+  run: (request: PowerRun) => Promise<PowerOutcome>
 }
 
 /** Discover live NC programs in Fusion; reading posts the selected program for import. */
@@ -222,6 +244,7 @@ export interface Host {
   readonly machine: MachineLink
   readonly files: FileHost
   readonly fusion: FusionHost
+  readonly power: MachinePowerHost
   readonly storage: StoragePort
   readonly models: ModelStore
   readonly menu: MenuHost

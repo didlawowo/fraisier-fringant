@@ -1486,6 +1486,51 @@ export const frMessages: UiResources["messages"] = {
   pocketCenter: "Centre de poche",
   pointAngle: "angle de pointe",
   points: "{{n0}} points",
+  powerJobLost:
+    "La connexion a été perdue pendant un travail : la machine bouge peut-être encore, broche allumée. Regardez-la par une caméra avant de couper son courant.",
+  powerNotConnected:
+    "OpenSpindle n’est pas connecté à la machine et ne peut pas savoir si elle bouge. Regardez-la par une caméra avant de couper son courant.",
+  powerSimulator:
+    "OpenSpindle est connecté au simulateur et ne peut pas savoir si la vraie machine bouge. Regardez-la par une caméra avant de couper son courant.",
+  powerStopUnconfirmed:
+    "La machine n’a pas confirmé le dernier Arrêter et bouge peut-être encore. Regardez-la par une caméra avant de couper son courant.",
+  powerNoStatus:
+    "La machine ne donne plus son état et bouge peut-être encore. Regardez-la par une caméra avant de couper son courant.",
+  powerJob:
+    "Un travail est en cours. Utilisez d’abord Arrêter : couper le courant maintenant pourrait abîmer l’outil, la sonde ou la pièce.",
+  powerOperation:
+    "Une opération est en cours sur la machine. Attendez sa fin ou utilisez Arrêter avant de couper son courant.",
+  powerSpindle:
+    "La broche tourne. Arrêtez-la avant de couper le courant de la machine.",
+  powerMoving:
+    "La machine bouge. Utilisez Arrêter avant de couper son courant.",
+  powerWaiting:
+    "La machine est en pause au milieu de son travail. Utilisez Arrêter avant de couper son courant.",
+  powerServerAnswer:
+    "La réponse du serveur n’est pas celle de Home Assistant. Vérifiez son adresse.",
+  powerRedirect:
+    "Le serveur renvoie vers une autre adresse, qu’OpenSpindle ne suit pas pour protéger le jeton d’accès. Saisissez l’adresse vers laquelle il renvoie.",
+  powerTokenRefused:
+    "Home Assistant a refusé le jeton d’accès. Saisissez-en un autre dans Réglages › Alimentation.",
+  powerOutletUnknown:
+    "Home Assistant ne connaît pas cette prise. Choisissez-la à nouveau dans Réglages › Alimentation.",
+  powerServerFailed:
+    "Home Assistant n’a pas pu répondre à la demande. Vérifiez qu’il fonctionne.",
+  powerServerLate: "Home Assistant n’a pas répondu à temps.",
+  powerServerUnreachable:
+    "Home Assistant est injoignable. Vérifiez son adresse et le réseau.",
+  powerChangeLate: "La prise n’a pas signalé le changement à temps.",
+  powerAddressInvalid:
+    "Saisissez l’adresse du serveur, comme http://homeassistant.local:8123.",
+  powerTokenMissing:
+    "Saisissez le jeton d’accès de ce serveur dans Réglages › Alimentation.",
+  powerLeftOffActive:
+    "Le dernier redémarrage a peut-être laissé la machine éteinte. Rallumez-la d’abord, ou confirmez que cet avertissement peut disparaître.",
+  powerRestartNotRecorded:
+    "OpenSpindle n’a pas pu écrire sur le disque de cet ordinateur, ce qu’exige un redémarrage au cas où il serait interrompu. Libérez de l’espace, ou éteignez la machine, puis rallumez-la.",
+  powerBusy: "La prise est en cours de changement. Attendez la fin.",
+  powerNotConfigured:
+    "Choisissez la prise de la machine dans Réglages › Alimentation.",
   postProcessor: "Post-processeur",
   prepare: "Préparation de {{p0}}",
   preparingProgramsHasEnded: "La préparation des programmes a pris fin.",

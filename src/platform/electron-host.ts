@@ -144,6 +144,16 @@ export async function connectElectronHost(
       watchMainErrors: (listener) =>
         peer.subscribe("diagnostics.mainError", undefined, listener),
     },
+    power: {
+      snapshot: () => peer.call("power.snapshot", undefined),
+      subscribe: (listener) =>
+        peer.subscribe("power.changed", undefined, listener),
+      list: (server) => peer.call("power.list", server),
+      configure: (setup) => peer.call("power.configure", setup),
+      forget: (request) => peer.call("power.forget", request),
+      refresh: () => peer.call("power.refresh", undefined),
+      run: (request) => peer.call("power.run", request),
+    },
     simulator: {
       status: () => peer.call("simulator.status", undefined),
       update: (patch) => peer.call("simulator.update", patch),

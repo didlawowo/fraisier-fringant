@@ -4,7 +4,7 @@ One module owns the machine: `MachineController` in `src/machine/core`, hosted i
 
 ## The machine button
 
-The button at the top right of every tab says in words what the machine does: not connected, connecting, ready, moving, paused or in alarm. A machine that is connected but whose status is missing, more than 5 s old, asleep or not one the app knows reads **Unknown state**, never ready. A **Simulation** badge marks a simulator. Its menu names the connected machine and its address, opens the window that chooses one (**Choose the machine…**), and leads to the Machine and Panel pages. The state is `machineHeadline` in `src/features/device/machine-controls.ts`.
+The button at the top right of every tab says in words what the machine does: not connected, connecting, ready, moving, paused or in alarm. A machine that is connected but whose status is missing, more than 5 s old, asleep or not one the app knows reads **Unknown state**, never ready. A **Simulation** badge marks a simulator. Its menu names the connected machine and its address, opens the window that chooses one (**Choose the machine…**), and leads to the Machine and Panel pages. Once a smart plug is set up, it also [turns the machine on and off](machine-power.md). The state is `machineHeadline` in `src/features/device/machine-controls.ts`.
 
 ## Admission and availability
 

@@ -8,6 +8,13 @@ export const enNative = {
     detail:
       "OpenSpindle starts with a new project next time, so changes you don't save are lost.",
   },
+  quitPower: {
+    quit: "Quit",
+    cancel: "Stay",
+    message: "The machine's plug is being switched.",
+    detail:
+      "OpenSpindle quits once this ends, which can take two minutes during a restart, and you will not see whether the machine was turned on again. If it was not, the next launch says so.",
+  },
   quit: {
     quit: "Quit",
     cancel: "Cancel",
@@ -60,6 +67,9 @@ export const enNative = {
     restart: "Restart Now",
     later: "Later",
     notes: "Release Notes",
+    switchingPower: "The machine's plug is being switched.",
+    switchingPowerDetail:
+      "The update was not installed. Once the command has ended, choose “Restart to Install Update…” again.",
     notifyTitle: "OpenSpindle {{version}} is ready",
     notifyBody:
       "It installs when you quit. Click to see what's new, or to restart now.",

@@ -23,6 +23,83 @@ export const frShell: UiResources["shell"] = {
     choose: "Choisir la machine…",
     simulation: "Simulation",
   },
+  power: {
+    states: {
+      on: "Alimentation : allumée",
+      off: "Alimentation : éteinte",
+      unavailable: "Alimentation : prise hors ligne",
+      unknown: "Alimentation : état inconnu",
+    },
+    steps: {
+      "turning-off": "Extinction de la prise…",
+      waiting: "Éteinte. Attente de 10 s avant de la rallumer…",
+      reaching:
+        "Éteinte. Attente d’une réponse de la prise avant de la rallumer…",
+      "turning-on": "Allumage de la prise…",
+    },
+    leftOff: {
+      off: "Redémarrage échoué : éteinte, pas rallumée",
+      maybe: "Redémarrage échoué : peut-être éteinte",
+    },
+    leftOffBadge: {
+      off: "Éteinte, pas rallumée",
+      maybe: "Peut-être éteinte",
+    },
+    on: "Allumer…",
+    off: "Éteindre…",
+    restart: "Redémarrer la machine…",
+    cancel: "Annuler",
+    close: "Fermer",
+    working: "En cours…",
+    refusedTitle: "La machine travaille",
+    confirm: {
+      on: {
+        title: "Allumer la machine ?",
+        body: "La prise « {{outlet}} » s’allume et la machine démarre. Elle peut faire sa prise d’origine toute seule : ses axes bougent alors. Vérifiez que rien ne les gêne.",
+        action: "Allumer",
+      },
+      off: {
+        title: "Éteindre la machine ?",
+        body: "La prise « {{outlet}} » coupe aussitôt le courant de la machine. Elle reste éteinte jusqu’à ce que vous la rallumiez.",
+        action: "Éteindre",
+      },
+      restart: {
+        title: "Redémarrer la machine ?",
+        body: "La prise « {{outlet}} » coupe aussitôt le courant de la machine, puis le rétablit après 10 s. La machine peut faire sa prise d’origine toute seule en démarrant : ses axes bougent alors. Vérifiez que rien ne les gêne.",
+        action: "Redémarrer",
+      },
+    },
+    done: {
+      on: "La machine est allumée",
+      off: "La machine est éteinte",
+      restart: "La machine a été redémarrée",
+      onBody:
+        "La prise se déclare allumée. La machine met un moment à revenir sur le réseau ; choisissez-la ensuite dans le menu de la machine si elle n’est pas connectée.",
+      offBody: "La prise se déclare éteinte.",
+    },
+    failed: {
+      leftOffTitle: "Éteinte, PAS rallumée",
+      leftOffBody:
+        "Le courant de la machine a été coupé et la prise ne se déclare pas rallumée. OpenSpindle ne réessaie pas tout seul : utilisez Allumer dès que le réseau est revenu.",
+      onTitle: "La prise n’a pas confirmé l’allumage",
+      offTitle: "La prise n’a pas confirmé l’extinction",
+      restartTitle: "Redémarrage interrompu : extinction non confirmée",
+      maybeOffBody:
+        "La machine est peut-être éteinte, même si la prise se dit encore allumée : l’ordre a été envoyé. OpenSpindle continue de lire la prise pendant deux minutes et n’envoie rien de plus. Pour rallumer la machine, utilisez Allumer.",
+      unconfirmedBody:
+        "OpenSpindle n’a rien envoyé de plus et ne réessaie pas tout seul. Vérifiez la machine.",
+      refusedTitle: "Rien n’a été envoyé à la prise",
+      unknownTitle: "L’issue de la commande est inconnue",
+      unknownBody:
+        "L’ordre a peut-être été envoyé à la prise. OpenSpindle ne réessaie pas tout seul. Vérifiez la machine.",
+      state: {
+        on: "La prise indique maintenant : allumée.",
+        off: "La prise indique maintenant : éteinte.",
+        unavailable: "La prise est hors ligne : son état est inconnu.",
+        unknown: "La prise est illisible : son état est inconnu.",
+      },
+    },
+  },
   program: "G-code et console",
   panel: {
     region: "Panneau machine, 480 × 320",

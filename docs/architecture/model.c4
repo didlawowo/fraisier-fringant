@@ -108,6 +108,10 @@ model {
         description 'Appairage et récupération des programmes'
         metadata { source 'electron/main/services/fusion-service.ts' }
       }
+      alimentation = component 'Alimentation de la machine' {
+        description 'Lit, allume et éteint la prise de la machine ; refuse de couper pendant un travail, ne réessaie jamais seul'
+        metadata { source 'electron/main/power' }
+      }
       pcb = component 'Circuits imprimés' {
         description 'Lance la conversion Gerber en programme'
         metadata { source 'electron/main/pcb' }
@@ -192,7 +196,7 @@ model {
         metadata { source 'electron/main/services/storage-service.ts' }
       }
       reglages = dataset 'Réglages' {
-        description 'Langue, simulateur, circuits, envoi des erreurs et liaison Fusion chiffrée'
+        description 'Langue, simulateur, circuits, envoi des erreurs, prise de la machine, jetons Fusion et domotique chiffrés'
         metadata { source 'electron/main/index.ts' }
       }
       derniere = dataset 'Dernière machine' {
@@ -243,6 +247,10 @@ model {
   fusion360 = external 'Fusion 360' {
     description 'Ses programmes sont lus par le module OpenSpindle Bridge'
     metadata { source 'electron/main/services/fusion-service.ts' }
+  }
+  domotique = external 'Home Assistant' {
+    description 'Serveur domotique de l’utilisateur ; commande la prise qui alimente la machine'
+    metadata { source 'electron/main/power/home-assistant.ts' }
   }
   pcb2gcode = external 'pcb2gcode' {
     description 'Installé par l’utilisateur, sur son ordinateur'
@@ -301,6 +309,11 @@ model {
   app.principal.pont -[donnees]-> app.principal.stockage 'bibliothèques'
   app.principal.pont -[appel]-> app.principal.fusion 'programmes'
   app.principal.pont -[appel]-> app.principal.pcb 'conversion'
+  app.principal.pont -[appel]-> app.principal.alimentation 'état, allumer, éteindre'
+  app.principal.alimentation -[appel]-> app.principal.hote 'la machine travaille-t-elle ?'
+  app.principal.alimentation -[donnees]-> app.donnees.reglages 'prise et jeton chiffré'
+  app.principal.alimentation -[appel]-> domotique 'lit et commande la prise, en HTTP'
+  domotique -[appel]-> z1 'coupe et rétablit le courant'
   app.principal.pont -[appel]-> app.principal.simulateur 'réglages'
   app.principal.pont -[appel]-> app.principal.revue 'demandes'
   app.principal.pont -[incident]-> app.principal.diagnostic 'erreurs de la page'

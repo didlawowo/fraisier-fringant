@@ -7,10 +7,12 @@ import { FusionSource } from "@/features/fusion360/fusion-source"
 import { FusionPairingDialog } from "@/features/fusion360/fusion-pairing-dialog"
 import { useFusionPairing } from "@/features/fusion360/use-fusion-pairing"
 import { useFusionSync } from "@/platform/fusion"
+import { useMachinePowerSync } from "@/platform/machine-power"
 import { FixtureDefinitionDialog } from "@/features/device/fixture-definition-dialog"
 import { HeightMapDialog } from "@/features/device/height-map-dialog"
 import { SetOriginDialog } from "@/features/device/set-origin-dialog"
 import { GCodeGlossaryDialog } from "@/features/glossary/gcode-glossary-dialog"
+import { MachinePowerDialog } from "@/features/machine-power/machine-power-dialog"
 import { HistoryDialog } from "@/features/history/history-dialog"
 import { ModelsDialog } from "@/features/models/models-dialog"
 import { AddOperationDialog } from "@/features/prepare/add-operation/add-operation-dialog"
@@ -67,6 +69,8 @@ function OpenDialog({ dialog }: { dialog: WorkspaceDialog }) {
       return <FixtureDefinitionDialog dialog={dialog} onClose={closeDialog} />
     case "device-configuration":
       return <DeviceConfigurationDialog onClose={closeDialog} />
+    case "machine-power":
+      return <MachinePowerDialog action={dialog.action} onClose={closeDialog} />
     case "height-map":
       return <HeightMapDialog onClose={closeDialog} />
     case "set-origin":
@@ -131,6 +135,7 @@ function OpenDialog({ dialog }: { dialog: WorkspaceDialog }) {
 /** Renders the open workspace dialog. */
 export function DialogHost() {
   useFusionSync()
+  useMachinePowerSync()
   useFusionPairing()
   const dialog = useOpenDialog()
   return dialog && <OpenDialog dialog={dialog} />
