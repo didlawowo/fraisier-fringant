@@ -97,7 +97,7 @@ export function createHostHandlers(
       "power.configure": (setup) => power.configure(setup),
       "power.forget": () => power.forget(),
       "power.refresh": () => power.refresh(),
-      "power.run": (request) => power.run(request),
+      "power.run": (request, { signal }) => power.run(request, signal),
       "simulator.status": () => services.simulator.status(),
       "simulator.update": (patch) => services.simulator.update(patch),
       "app.setLanguage": ({ preference }) => {

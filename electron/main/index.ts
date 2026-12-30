@@ -11,6 +11,7 @@ import { DiagnosticsSettingsStore } from "./diagnostics/settings"
 import { MachineHost } from "./machine/machine-host"
 import { SimulatorService } from "./simulator/simulator-service"
 import { MACHINE_STOP_ITEM, buildApplicationMenu } from "./menu"
+import { confirmQuitDuringPower } from "./power/confirm-quit"
 import { homeAssistant } from "./power/home-assistant"
 import { MachinePowerService } from "./power/machine-power-service"
 import { settingsFile } from "./power/settings-file"
@@ -168,6 +169,9 @@ function start(diagnostics: Diagnostics, openedFiles: OpenedFileBus) {
     secret: encryptedSecret(
       path.join(app.getPath("userData"), "machine-power-token")
     ),
+    leftOffMark: settingsFile(
+      path.join(app.getPath("userData"), "machine-power-left-off")
+    ),
     provider: homeAssistant,
     machine: () => machine.snapshot,
     keepAwake: (awake) => {
@@ -177,6 +181,7 @@ function start(diagnostics: Diagnostics, openedFiles: OpenedFileBus) {
         : null
     },
   })
+  power.start()
   const simulator = new SimulatorService(app.getPath("userData"))
   const language = new LanguageService(
     path.join(app.getPath("userData"), "language"),
@@ -281,7 +286,7 @@ function start(diagnostics: Diagnostics, openedFiles: OpenedFileBus) {
   const window = mainWindow
   // Closing the window quits the app, and every quit closes the window first, so the window
   // asks before it closes: about unsaved changes, then about a running job, which quitting
-  // leaves running. It asks in sheets, which leave the main process running (the menu's Stop
+  // leaves running, then about a command of the machine's outlet, whose end it would hide. It asks in sheets, which leave the main process running (the menu's Stop
   // goes out from it): the close waits for the answers, and happens again once the user
   // agreed. Save… closes the window once the project is saved, and a running job is asked
   // about then. Nothing is kept from a cancelled close: the next one asks again.
@@ -295,6 +300,7 @@ function start(diagnostics: Diagnostics, openedFiles: OpenedFileBus) {
       window.show()
       if (!(await unsaved.confirmClose(window))) return
       if (!(await machine.confirmQuit(window))) return
+      if (!(await confirmQuitDuringPower(window, power))) return
       closeApproved = true
       window.close()
     } catch (error) {
@@ -304,7 +310,8 @@ function start(diagnostics: Diagnostics, openedFiles: OpenedFileBus) {
     }
   }
   window.on("close", (event) => {
-    if (closeApproved || (!unsaved.pending && !machine.jobRunning)) return
+    if (closeApproved) return
+    if (!unsaved.pending && !machine.jobRunning && !power.busy) return
     event.preventDefault()
     // Closing again while a question shows waits for its answer.
     if (!asking) void askToClose()

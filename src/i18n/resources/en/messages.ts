@@ -1455,6 +1455,8 @@ export const enMessages = {
     "Enter the server's address, such as http://homeassistant.local:8123.",
   powerTokenMissing:
     "Enter the access token of this server in Settings › Power.",
+  powerRestartNotRecorded:
+    "OpenSpindle could not write to this computer's disk, which a restart needs in case it is cut short. Free some space, or turn the machine off, then on.",
   powerBusy: "The outlet is being changed. Wait until it is done.",
   powerNotConfigured: "Choose the machine's outlet in Settings › Power.",
   postProcessor: "Post processor",

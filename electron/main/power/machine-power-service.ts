@@ -8,6 +8,7 @@ import {
   serverOrigin,
 } from "../../../src/platform/contract/machine-power"
 import type {
+  LeftOff,
   MachinePowerSnapshot,
   Outlet,
   PowerAction,
@@ -15,6 +16,7 @@ import type {
   PowerRun,
   PowerServer,
   PowerSetup,
+  TokenStatus,
 } from "../../../src/platform/contract/machine-power"
 import { log } from "../diagnostics/log"
 import type { SecretStore } from "../services/encrypted-secret"
@@ -26,16 +28,27 @@ const StoredSchema = z.object({
   origin: z.string().refine((origin) => serverOrigin(origin) === origin),
   outletId: OutletIdSchema,
   outletName: z.string().min(1).max(128),
+  /** False when the token was not written to the disk. */
+  tokenKept: z.boolean().default(true),
 })
 type Stored = z.infer<typeof StoredSchema>
 
 /** The token is kept with the server it was given for, and goes to no other. */
 const SecretSchema = z.object({ origin: z.string(), token: AccessTokenSchema })
 
+/**
+ * How long after it was told to turn off an outlet that reports being on may only be slow to
+ * say so, and how long and how often it is read, nothing more, after a command it did not confirm.
+ */
+export const SETTLE_MS = 120_000
+const WATCH_EVERY_MS = 2_000
+
 export type MachinePowerOptions = {
   /** The outlet chosen, without the token. */
   readonly settings: SettingsFile
   readonly secret: SecretStore
+  /** There from before a restart cuts the power until the outlet is read on again. */
+  readonly leftOffMark: SettingsFile
   readonly provider: OutletProvider
   /** The machine as it reported itself last. */
   readonly machine: () => MachineSnapshot
@@ -53,7 +66,7 @@ export type MachinePowerOptions = {
  */
 export class MachinePowerService {
   private stored: Stored | null
-  private tokenKept = true
+  private token: TokenStatus
   private server: OutletServer | null = null
   private status: Pick<
     MachinePowerSnapshot,
@@ -61,26 +74,48 @@ export class MachinePowerService {
   > = { state: null, readError: null, step: null, outcome: null }
   private running: Promise<PowerOutcome> | null = null
   private configuring = false
-  /** Counts what makes a read under way out of date: a command, another outlet. */
+  private leftOff: LeftOff | null
+  /** The last change to the mark on the disk, each after the one before. */
+  private marking: Promise<void> = Promise.resolve()
+  /** Until then, an outlet that reports being on may not have turned off yet. */
+  private onBelievedFrom = 0
+  /** Counts what makes a read under way out of date: another read, a command, another outlet. */
   private epoch = 0
+  /** Counts the commands and the changes of outlet, each of which ends the watch under way. */
+  private generation = 0
   private readonly listeners = new Set<
     (snapshot: MachinePowerSnapshot) => void
   >()
 
   constructor(private readonly options: MachinePowerOptions) {
     this.stored = this.readStored()
+    this.token = this.stored?.tokenKept ? "kept" : "missing"
+    this.leftOff = this.readMark()
+  }
+
+  /** After a restart cut short by the end of the app: reads the outlet, and sends nothing. */
+  start() {
+    if (!this.stored || !this.leftOff) return
+    log.warn("Machine power: a restart did not end with the outlet on")
+    void this.watch(["on", "off"])
+  }
+
+  /** Whether a command runs, which closing the app would hide the end of. */
+  get busy(): boolean {
+    return this.running !== null
   }
 
   snapshot(): MachinePowerSnapshot {
-    const { stored, tokenKept } = this
+    const { stored, token } = this
     return {
       configuration: stored && {
         address: stored.origin,
         outletId: stored.outletId,
         outletName: stored.outletName,
-        tokenKept,
+        token,
       },
       ...this.status,
+      leftOff: stored && !this.running ? this.leftOff : null,
     }
   }
 
@@ -102,19 +137,20 @@ export class MachinePowerService {
       const outlet = await this.options.provider
         .outlet(server, setup.outletId)
         .read()
+      // The token first: an outlet is never kept with another server's token.
+      if (setup.token !== null) await this.keepToken(server)
       const stored: Stored = {
         origin: server.origin,
         outletId: outlet.id,
         outletName: outlet.name,
+        tokenKept: this.token === "kept",
       }
-      // The token first: an outlet is never kept with another server's token.
-      if (setup.token !== null)
-        this.tokenKept = await this.options.secret.save(JSON.stringify(server))
       await this.options.settings.write(
         `${JSON.stringify({ version: 1, ...stored }, null, 2)}\n`
       )
       this.stored = stored
       this.server = server
+      this.observe(outlet.state)
       this.update({
         state: outlet.state,
         readError: null,
@@ -130,14 +166,14 @@ export class MachinePowerService {
       await this.options.settings.clear()
       this.stored = null
       this.server = null
-      this.tokenKept = true
+      this.token = "missing"
       this.update({ state: null, readError: null, outcome: null })
       log.info("Machine power: outlet removed")
     })
   }
 
   async refresh(): Promise<MachinePowerSnapshot> {
-    if (!this.stored || this.running) return this.snapshot()
+    if (!this.stored || this.running || this.configuring) return this.snapshot()
     const epoch = ++this.epoch
     let read: Pick<MachinePowerSnapshot, "state" | "readError">
     try {
@@ -149,19 +185,41 @@ export class MachinePowerService {
         readError: error instanceof Error ? error.message : String(error),
       }
     }
-    if (epoch === this.epoch) this.update(read)
+    if (epoch === this.epoch) {
+      const believed = this.observe(read.state)
+      const { outcome } = this.status
+      this.update({
+        ...read,
+        outcome:
+          outcome && believed ? settledOutcome(outcome, read.state) : outcome,
+      })
+    }
     return this.snapshot()
   }
 
-  /** Runs a command the user gave and confirmed; refused while the machine works. */
-  async run({ action, acceptUnknown }: PowerRun): Promise<PowerOutcome> {
+  /**
+   * Runs a command the user gave and confirmed; refused while the machine works. `signal` takes
+   * it back until it is sent, and not after.
+   */
+  async run(
+    { action, acceptUnknown }: PowerRun,
+    signal?: AbortSignal
+  ): Promise<PowerOutcome> {
     if (this.running || this.configuring) throw busy()
     if (!this.stored) throw notConfigured()
     if (action !== "on") this.assertMayCut(acceptUnknown)
     this.epoch++
-    this.running = this.perform(action)
+    this.generation++
+    this.running = this.perform(action, () => {
+      if (signal?.aborted) throw cancelled()
+      // Again, as late as can be: a job may have started while the token was read.
+      if (action !== "on") this.assertMayCut(acceptUnknown)
+    })
     try {
-      return await this.running
+      const outcome = await this.running
+      if (outcome.result !== "done")
+        void this.watch([action === "off" ? "off" : "on"])
+      return outcome
     } finally {
       this.running = null
       this.update({ step: null })
@@ -171,6 +229,7 @@ export class MachinePowerService {
   /** Settles once no command runs: quitting halfway would leave the machine without power. */
   async idle(): Promise<void> {
     await this.running?.catch(() => undefined)
+    await this.marking
   }
 
   /** Decided here as well as in the page, whose view of the machine may be older. */
@@ -181,14 +240,34 @@ export class MachinePowerService {
       throw new RpcError("CONFLICT", verdict.reason)
   }
 
-  private async perform(action: PowerAction): Promise<PowerOutcome> {
+  private async perform(
+    action: PowerAction,
+    mayStart: () => void
+  ): Promise<PowerOutcome> {
     log.info(`Machine power: ${action} requested`)
     this.update({ outcome: null })
     this.options.keepAwake(true)
+    const marks = action === "restart" && this.leftOff === null
+    const progress = { sent: false }
     try {
-      const outcome = await runPowerAction(await this.outlet(), action, {
+      // Everything that takes time comes before `authorize`.
+      const outlet = await this.outlet()
+      if (marks) await this.markLeftOff()
+      const outcome = await runPowerAction(outlet, action, {
         onStep: (step) => this.update({ step }),
-        onState: (state) => this.update({ state, readError: null }),
+        authorize: () => {
+          mayStart()
+          progress.sent = true
+          if (action !== "on") this.onBelievedFrom = this.now() + SETTLE_MS
+        },
+        onAccepted: (wanted) => {
+          if (wanted === "on") this.onBelievedFrom = 0
+        },
+        onState: (state) => {
+          const believed = this.observe(state)
+          this.update({ state, readError: null })
+          return believed
+        },
         now: () => this.now(),
         sleep: this.options.sleep ?? delay,
       })
@@ -201,18 +280,103 @@ export class MachinePowerService {
         )
       return outcome
     } finally {
+      if (marks && !progress.sent) this.clearLeftOff()
       this.options.keepAwake(false)
     }
+  }
+
+  /**
+   * Learns from what the outlet reports whether a restart left it off. False when it reports
+   * being on but may only be slow to report that it turned off.
+   */
+  private observe(state: MachinePowerSnapshot["state"]): boolean {
+    if (state === "off") {
+      this.onBelievedFrom = 0
+      if (this.leftOff) this.leftOff = "off"
+    }
+    if (state !== "on") return true
+    if (this.now() < this.onBelievedFrom) return false
+    this.clearLeftOff()
+    return true
+  }
+
+  /**
+   * Goes on reading an outlet that did not confirm a command, until it reports one of `wanted`
+   * or `SETTLE_MS` have passed. It only reads.
+   */
+  private async watch(wanted: ReadonlyArray<MachinePowerSnapshot["state"]>) {
+    const generation = ++this.generation
+    const until = Math.max(this.onBelievedFrom, this.now() + SETTLE_MS)
+    for (;;) {
+      const last = this.now() >= until
+      await this.refresh()
+      // Without the token, reading again could only open the Keychain's question again.
+      if (last || !this.server) return
+      const { state } = this.status
+      const believed = state !== "on" || this.now() >= this.onBelievedFrom
+      if (wanted.includes(state) && believed) return
+      await (this.options.sleep ?? delay)(WATCH_EVERY_MS)
+      if (generation !== this.generation) return
+    }
+  }
+
+  /** On the disk first: what follows cuts the power, and the app may not live to say so. */
+  private async markLeftOff() {
+    this.leftOff = "maybe"
+    const written = this.marking.then(() =>
+      this.options.leftOffMark.write("A restart of the machine is under way.\n")
+    )
+    this.marking = written.catch(() => undefined)
+    try {
+      await written
+    } catch (error) {
+      log.error("Machine power: the restart could not be recorded", error)
+      throw new RpcError(
+        "CONFLICT",
+        "OpenSpindle could not write to this computer's disk, which a restart needs in case it is cut short. Free some space, or turn the machine off, then on."
+      )
+    }
+  }
+
+  private clearLeftOff() {
+    if (!this.leftOff) return
+    this.leftOff = null
+    this.marking = this.marking
+      .then(() => this.options.leftOffMark.clear())
+      .catch((error: unknown) => {
+        // The next launch reads the outlet and tries again.
+        log.warn("Machine power: the restart's record was not removed", error)
+      })
+  }
+
+  private readMark(): LeftOff | null {
+    try {
+      this.options.leftOffMark.read()
+      return "maybe"
+    } catch {
+      return null
+    }
+  }
+
+  private async keepToken(server: OutletServer) {
+    const kept = await this.options.secret.save(JSON.stringify(server))
+    // One kept before would come back at the next launch in place of this one.
+    if (!kept) await this.options.secret.clear()
+    this.token = kept ? "kept" : "session"
   }
 
   private async changeConfiguration(change: () => Promise<void>) {
     if (this.running || this.configuring) throw busy()
     this.configuring = true
     this.epoch++
+    this.generation++
     try {
       await change()
     } finally {
       this.configuring = false
+      // A read that began before the change ended may be of the outlet before.
+      this.epoch++
+      if (this.stored && this.leftOff) void this.watch(["on", "off"])
     }
     return this.snapshot()
   }
@@ -239,7 +403,10 @@ export class MachinePowerService {
 
   /** The server at `origin` with the token kept for it. */
   private async keptServer(origin: string): Promise<OutletServer> {
-    if (this.stored) this.server ??= await this.loadServer()
+    if (this.stored && !this.server) {
+      this.server = await this.loadServer()
+      this.token = this.server?.origin === origin ? "kept" : "missing"
+    }
     if (this.server?.origin === origin) return this.server
     throw new RpcError(
       "PERMISSION_DENIED",
@@ -287,8 +454,24 @@ const delay = (ms: number) =>
     setTimeout(resolve, ms)
   })
 
+/** A command the outlet had not confirmed, once it reports `state` after all. */
+function settledOutcome(
+  outcome: PowerOutcome,
+  state: PowerOutcome["state"]
+): PowerOutcome {
+  const { action, result } = outcome
+  if (result === "done") return outcome
+  // It turned off too late for the restart, which had stopped there.
+  if (action === "restart" && result === "unconfirmed")
+    return state === "off" ? { ...outcome, result: "left-off", state } : outcome
+  if (state !== (action === "off" ? "off" : "on")) return outcome
+  return { action, result: "done", state, error: null }
+}
+
 const busy = () =>
   new RpcError("BUSY", "The outlet is being changed. Wait until it is done.")
+
+const cancelled = () => new RpcError("CANCELLED", "The request was cancelled.")
 
 const notConfigured = () =>
   new RpcError("NOT_FOUND", "Choose the machine's outlet in Settings › Power.")

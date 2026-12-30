@@ -33,9 +33,18 @@ export const frShell: UiResources["shell"] = {
     steps: {
       "turning-off": "Extinction de la prise…",
       waiting: "Éteinte. Attente de 10 s avant de la rallumer…",
+      reaching:
+        "Éteinte. Attente d’une réponse de la prise avant de la rallumer…",
       "turning-on": "Allumage de la prise…",
     },
-    leftOffShort: "Redémarrage échoué : éteinte, pas rallumée",
+    leftOff: {
+      off: "Redémarrage échoué : éteinte, pas rallumée",
+      maybe: "Redémarrage échoué : peut-être éteinte",
+    },
+    leftOffBadge: {
+      off: "Éteinte, pas rallumée",
+      maybe: "Peut-être éteinte",
+    },
     on: "Allumer…",
     off: "Éteindre…",
     restart: "Redémarrer la machine…",
@@ -76,10 +85,13 @@ export const frShell: UiResources["shell"] = {
       offTitle: "La prise n’a pas confirmé l’extinction",
       restartTitle: "Redémarrage interrompu : extinction non confirmée",
       maybeOffBody:
-        "La machine est peut-être éteinte : l’ordre a été envoyé et OpenSpindle n’a pas rallumé la prise. Il ne réessaie pas tout seul : utilisez Allumer dès que le réseau est revenu.",
+        "La machine est peut-être éteinte, même si la prise se dit encore allumée : l’ordre a été envoyé. OpenSpindle continue de lire la prise pendant deux minutes et n’envoie rien de plus. Pour rallumer la machine, utilisez Allumer.",
       unconfirmedBody:
         "OpenSpindle n’a rien envoyé de plus et ne réessaie pas tout seul. Vérifiez la machine.",
       refusedTitle: "Rien n’a été envoyé à la prise",
+      unknownTitle: "L’issue de la commande est inconnue",
+      unknownBody:
+        "L’ordre a peut-être été envoyé à la prise. OpenSpindle ne réessaie pas tout seul. Vérifiez la machine.",
       state: {
         on: "La prise indique maintenant : allumée.",
         off: "La prise indique maintenant : éteinte.",

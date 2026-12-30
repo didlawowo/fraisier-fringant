@@ -54,6 +54,8 @@ export const enSettings = {
       "A long-lived access token, created in Home Assistant at the bottom of your profile's Security page. It is encrypted on this computer and sent to this server only.",
     tokenKept: "Kept on this computer",
     tokenInvalid: "Paste the whole token, without spaces.",
+    tokenMissing:
+      "The token is not on this computer any more, or cannot be read: paste it again.",
     tokenSession:
       "This computer cannot encrypt the token: it is forgotten when OpenSpindle quits.",
     test: "Test and read the plugs",

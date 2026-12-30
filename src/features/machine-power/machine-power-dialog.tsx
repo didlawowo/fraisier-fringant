@@ -1,4 +1,6 @@
 import type { ReactNode } from "react"
+import { RpcError } from "@openspindle/rpc"
+import type { RpcErrorCode } from "@openspindle/rpc"
 import { useTranslation } from "react-i18next"
 import {
   AlertDialog,
@@ -40,16 +42,19 @@ function Frame({
   )
 }
 
-/** How a command ended, by what the outlet reported after it. */
+/** How a command ended, by what the outlet, read for a while after it, reported. */
 function Outcome({
   outcome,
+  state,
   onTurnOn,
 }: {
   outcome: PowerOutcome
+  /** What it reports now. */
+  state: PowerOutcome["state"]
   onTurnOn: () => void
 }) {
   const { t } = useTranslation("shell")
-  const { action, result, state, error } = outcome
+  const { action, result, error } = outcome
   const close = <AlertDialogCancel>{t("power.close")}</AlertDialogCancel>
   if (result === "done")
     return (
@@ -61,7 +66,7 @@ function Outcome({
     )
   const leftOff = result === "left-off"
   // The command to turn it off may have gone through without the outlet saying so.
-  const maybeOff = action === "restart" && state !== "on"
+  const maybeOff = action !== "on"
   const bodyKey = () => {
     if (leftOff) return "power.failed.leftOffBody"
     if (maybeOff) return "power.failed.maybeOffBody"
@@ -75,7 +80,7 @@ function Outcome({
       footer={
         <>
           {close}
-          {maybeOff && (
+          {(maybeOff || leftOff) && (
             <AlertDialogAction onClick={onTurnOn}>
               {t("power.confirm.on.action")}
             </AlertDialogAction>
@@ -90,6 +95,18 @@ function Outcome({
     </Frame>
   )
 }
+
+/** The errors a command is refused with; any other, such as TIMEOUT, may follow its sending. */
+const REFUSALS: readonly RpcErrorCode[] = [
+  "BUSY",
+  "CONFLICT",
+  "INVALID_PARAMS",
+  "NOT_FOUND",
+  "PERMISSION_DENIED",
+]
+
+const nothingSent = (error: Error) =>
+  error instanceof RpcError && REFUSALS.includes(error.code)
 
 /** The question before a command, with what the app knows of the machine now. */
 function Question({
@@ -156,7 +173,8 @@ export function MachinePowerDialog({
 }) {
   const { t } = useTranslation("shell")
   const run = useRunMachinePower()
-  const step = useMachinePower()?.step
+  const power = useMachinePower()
+  const step = power?.step
   const content = () => {
     if (run.isPending)
       return (
@@ -169,9 +187,19 @@ export function MachinePowerDialog({
     if (run.error)
       return (
         <Frame
-          title={t("power.failed.refusedTitle")}
+          title={t(
+            nothingSent(run.error)
+              ? "power.failed.refusedTitle"
+              : "power.failed.unknownTitle"
+          )}
           footer={<AlertDialogCancel>{t("power.close")}</AlertDialogCancel>}
         >
+          {!nothingSent(run.error) && (
+            <AlertDialogDescription>
+              {t("power.failed.unknownBody")}{" "}
+              {t(`power.failed.state.${power?.state ?? "unknown"}`)}
+            </AlertDialogDescription>
+          )}
           <AlertDialogDescription>
             {shownText(run.error.message)}
           </AlertDialogDescription>
@@ -180,7 +208,8 @@ export function MachinePowerDialog({
     if (run.data)
       return (
         <Outcome
-          outcome={run.data}
+          outcome={power?.outcome ?? run.data}
+          state={power ? power.state : run.data.state}
           onTurnOn={() => run.mutate({ action: "on", acceptUnknown: false })}
         />
       )

@@ -11,12 +11,10 @@ import type {
 } from "@/platform/contract/machine-power"
 
 /** What the menu says of the outlet: what a command does now, or what the outlet reports. */
-function useStateLabel({ step, state, outcome }: MachinePowerSnapshot) {
+function useStateLabel({ step, state, leftOff }: MachinePowerSnapshot) {
   const { t } = useTranslation("shell")
   if (step) return t(`power.steps.${step}`)
-  // Until the outlet reports being on again, by whatever hand.
-  if (outcome?.result === "left-off" && state !== "on")
-    return t("power.leftOffShort")
+  if (leftOff) return t(`power.leftOff.${leftOff}`)
   return t(`power.states.${state ?? "unknown"}`)
 }
 
@@ -34,11 +32,16 @@ export function MachinePowerItems({
   const { t } = useTranslation("shell")
   const label = useStateLabel(power)
   const busy = power.step !== null
+  // An outlet told to turn off may still report being on: turning it on stays possible.
+  const surelyOn =
+    power.state === "on" &&
+    !power.leftOff &&
+    power.outcome?.result !== "unconfirmed"
   return (
     <DropdownMenuGroup>
       <DropdownMenuLabel>{label}</DropdownMenuLabel>
       <DropdownMenuItem
-        disabled={busy || power.state === "on"}
+        disabled={busy || surelyOn}
         onClick={() => onChoose("on")}
       >
         <Power />

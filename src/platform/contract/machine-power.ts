@@ -46,8 +46,16 @@ export function serverOrigin(address: string): string | null {
 export const PowerActionSchema = z.enum(["on", "off", "restart"])
 export type PowerAction = z.infer<typeof PowerActionSchema>
 
-/** What a command is doing now; a restart goes through turning off, waiting and turning on. */
-export const PowerStepSchema = z.enum(["turning-off", "waiting", "turning-on"])
+/**
+ * What a command is doing now. A restart goes through turning off, waiting and turning on, and
+ * through `reaching` while the outlet does not answer before it is turned on.
+ */
+export const PowerStepSchema = z.enum([
+  "turning-off",
+  "waiting",
+  "reaching",
+  "turning-on",
+])
 export type PowerStep = z.infer<typeof PowerStepSchema>
 
 export const PowerOutcomeSchema = z.strictObject({
@@ -63,6 +71,20 @@ export const PowerOutcomeSchema = z.strictObject({
 })
 export type PowerOutcome = z.infer<typeof PowerOutcomeSchema>
 
+/**
+ * A restart that cut the power, or may have, and after which the outlet was not read on again:
+ * `off` once it was read off, `maybe` before. It outlives the commands that follow, and the app.
+ */
+export const LeftOffSchema = z.enum(["off", "maybe"])
+export type LeftOff = z.infer<typeof LeftOffSchema>
+
+/**
+ * The access token: `kept` encrypted on this computer, there for this `session` only when the
+ * system cannot encrypt it, or `missing`, so that it must be entered again.
+ */
+export const TokenStatusSchema = z.enum(["kept", "session", "missing"])
+export type TokenStatus = z.infer<typeof TokenStatusSchema>
+
 /** The outlet that powers the machine. The access token never leaves the main process. */
 export const MachinePowerSnapshotSchema = z.strictObject({
   configuration: z
@@ -70,8 +92,7 @@ export const MachinePowerSnapshotSchema = z.strictObject({
       address: z.string(),
       outletId: OutletIdSchema,
       outletName: z.string(),
-      /** False when the system could not encrypt the token, so it lasts this session only. */
-      tokenKept: z.boolean(),
+      token: TokenStatusSchema,
     })
     .nullable(),
   /** What the outlet reported last; null before it was read, or when reading it failed. */
@@ -80,6 +101,8 @@ export const MachinePowerSnapshotSchema = z.strictObject({
   step: PowerStepSchema.nullable(),
   /** The last command's; null before one, and as another starts. */
   outcome: PowerOutcomeSchema.nullable(),
+  /** Null too while a command runs: `step` says what becomes of the outlet then. */
+  leftOff: LeftOffSchema.nullable(),
 })
 export type MachinePowerSnapshot = z.infer<typeof MachinePowerSnapshotSchema>
 
@@ -127,11 +150,11 @@ export const machinePowerMethods = {
     result: MachinePowerSnapshotSchema,
     timeoutMs: 30_000,
   },
-  /** Longer than a restart whose every request times out. */
+  /** Longer than a restart whose every request times out, about two minutes. */
   "power.run": {
     params: PowerRunSchema,
     result: PowerOutcomeSchema,
-    timeoutMs: 120_000,
+    timeoutMs: 240_000,
   },
 } as const
 

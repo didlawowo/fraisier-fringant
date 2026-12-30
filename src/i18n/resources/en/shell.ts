@@ -31,9 +31,18 @@ export const enShell = {
     steps: {
       "turning-off": "Turning the plug off…",
       waiting: "Off. Waiting 10 s before turning it on again…",
+      reaching:
+        "Off. Waiting for the plug to answer before turning it on again…",
       "turning-on": "Turning the plug on…",
     },
-    leftOffShort: "Restart failed: off, not turned on again",
+    leftOff: {
+      off: "Restart failed: off, not turned on again",
+      maybe: "Restart failed: maybe off",
+    },
+    leftOffBadge: {
+      off: "Off, not turned on again",
+      maybe: "Maybe off",
+    },
     on: "Turn on…",
     off: "Turn off…",
     restart: "Restart the machine…",
@@ -74,10 +83,13 @@ export const enShell = {
       offTitle: "The plug did not confirm turning off",
       restartTitle: "The restart stopped: turning off was not confirmed",
       maybeOffBody:
-        "The machine may be off: the command was sent, and OpenSpindle did not turn the plug on again. It does not try again by itself: use Turn on once the network is back.",
+        "The machine may be off, even if the plug still reports being on: the command was sent. OpenSpindle goes on reading the plug for two minutes and sends nothing more. To turn the machine on again, use Turn on.",
       unconfirmedBody:
         "OpenSpindle sent nothing more and does not try again by itself. Check the machine.",
       refusedTitle: "Nothing was sent to the plug",
+      unknownTitle: "The end of the command is not known",
+      unknownBody:
+        "The command may have been sent to the plug. OpenSpindle does not try again by itself. Check the machine.",
       state: {
         on: "The plug now reports: on.",
         off: "The plug now reports: off.",

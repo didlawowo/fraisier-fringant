@@ -152,7 +152,11 @@ function MachinePowerForm({
                 id="power-token"
                 type="password"
                 autoComplete="off"
-                placeholder={configuration ? t("power.tokenKept") : undefined}
+                placeholder={
+                  configuration?.token === "kept"
+                    ? t("power.tokenKept")
+                    : undefined
+                }
                 value={field.state.value}
                 disabled={pending}
                 onBlur={field.handleBlur}
@@ -170,7 +174,7 @@ function MachinePowerForm({
             serverOrigin(values.address) !== null &&
             (values.token.trim()
               ? AccessTokenSchema.safeParse(values.token.trim()).success
-              : configuration !== null)
+              : configuration !== null && configuration.token !== "missing")
           }
         >
           {(ready) => (
@@ -224,8 +228,11 @@ function MachinePowerForm({
         {configure.isSuccess && (
           <FieldDescription role="status">{t("power.saved")}</FieldDescription>
         )}
-        {configuration && !configuration.tokenKept && (
+        {configuration?.token === "session" && (
           <FieldError>{t("power.tokenSession")}</FieldError>
+        )}
+        {configuration?.token === "missing" && (
+          <FieldError>{t("power.tokenMissing")}</FieldError>
         )}
         <Field orientation="horizontal">
           <form.Subscribe selector={({ values }) => values.outletId !== ""}>

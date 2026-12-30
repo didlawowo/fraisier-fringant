@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 import { log } from "../../electron/main/diagnostics/log"
 import { homeAssistant } from "../../electron/main/power/home-assistant"
-import { MachinePowerService } from "../../electron/main/power/machine-power-service"
+import {
+  MachinePowerService,
+  SETTLE_MS,
+} from "../../electron/main/power/machine-power-service"
 import { disconnectedSnapshot } from "@/machine/contract"
 import type { MachineSnapshot } from "@/machine/contract"
 
@@ -41,27 +44,52 @@ function fakeServer() {
   return server
 }
 
-function service(machine: () => MachineSnapshot = disconnectedSnapshot) {
+const jobRunning = () =>
+  ({
+    ...disconnectedSnapshot(),
+    connection: { status: "connected", device: { host: "z1.local" } },
+    job: { phase: "running" },
+  }) as unknown as MachineSnapshot
+
+/** What the app keeps on the disk, which outlives it. */
+function fakeDisk() {
+  const files = {
+    settings: null as string | null,
+    secret: null as string | null,
+    mark: null as string | null,
+  }
+  const file = (name: "settings" | "mark") => ({
+    read: () => {
+      const text = files[name]
+      if (text === null) throw new Error("No file")
+      return text
+    },
+    write: async (text: string) => void (files[name] = text),
+    clear: async () => void (files[name] = null),
+  })
+  return { files, file, encrypts: true, onLoad: () => {} }
+}
+
+function service(
+  machine: () => MachineSnapshot = disconnectedSnapshot,
+  disk = fakeDisk()
+) {
   let now = 0
-  let settings: string | null = null
-  let secret: string | null = null
+  const { files } = disk
   const slept: number[] = []
   const power = new MachinePowerService({
-    settings: {
-      read: () => {
-        if (settings === null) throw new Error("No file")
-        return settings
-      },
-      write: async (text) => void (settings = text),
-      clear: async () => void (settings = null),
-    },
+    settings: disk.file("settings"),
+    leftOffMark: disk.file("mark"),
     secret: {
-      load: async () => secret,
-      save: async (text) => {
-        secret = text
-        return true
+      load: async () => {
+        disk.onLoad()
+        return files.secret
       },
-      clear: async () => void (secret = null),
+      save: async (text) => {
+        if (disk.encrypts) files.secret = text
+        return disk.encrypts
+      },
+      clear: async () => void (files.secret = null),
     },
     provider: homeAssistant,
     machine,
@@ -72,7 +100,7 @@ function service(machine: () => MachineSnapshot = disconnectedSnapshot) {
       now += ms
     },
   })
-  return { power, slept, settings: () => settings }
+  return { power, slept, disk, settings: () => files.settings }
 }
 
 const logged = vi.fn()
@@ -141,14 +169,7 @@ describe("the machine's outlet", () => {
   })
 
   test("a running job refuses off and restart, whatever the page accepted", async () => {
-    const { power } = await configured(
-      () =>
-        ({
-          ...disconnectedSnapshot(),
-          connection: { status: "connected", device: { host: "z1.local" } },
-          job: { phase: "running" },
-        }) as unknown as MachineSnapshot
-    )
+    const { power } = await configured(jobRunning)
     for (const action of ["off", "restart"] as const)
       await expect(
         power.run({ action, acceptUnknown: true })
@@ -162,6 +183,154 @@ describe("the machine's outlet", () => {
       power.run({ action: "off", acceptUnknown: false })
     ).rejects.toMatchObject({ code: "CONFLICT" })
     expect(server.requests).toEqual([])
+  })
+
+  test("a job started while the token was read is not cut", async () => {
+    const { disk } = await configured()
+    let machine = disconnectedSnapshot
+    const { power } = service(() => machine(), disk)
+    disk.onLoad = () => {
+      machine = jobRunning
+    }
+    await expect(
+      power.run({ action: "restart", acceptUnknown: true })
+    ).rejects.toMatchObject({ code: "BUSY" })
+    await power.idle()
+    expect(server.requests).toEqual([])
+    expect(disk.files.mark).toBeNull()
+  })
+
+  test("a request given up before anything was sent sends nothing", async () => {
+    const { power, disk } = await configured()
+    const page = new AbortController()
+    const run = power.run(
+      { action: "restart", acceptUnknown: true },
+      page.signal
+    )
+    page.abort()
+    await expect(run).rejects.toMatchObject({ code: "CANCELLED" })
+    await power.idle()
+    expect(server.requests).toEqual([])
+    expect(disk.files.mark).toBeNull()
+  })
+
+  test("a restart waits for the network before its only turn on", async () => {
+    const { power } = await configured()
+    let lost = 0
+    server.fail = () => {
+      if (server.state === "on" || lost > 20) return null
+      // The first reading, which confirms it is off, gets through.
+      return lost++ === 0 ? null : "lost"
+    }
+    await expect(
+      power.run({ action: "restart", acceptUnknown: true })
+    ).resolves.toMatchObject({ result: "done", state: "on" })
+    expect(server.commands()).toEqual(["turn_off", "turn_on"])
+  })
+
+  test("an outlet slow to report it is off may be off, until it says so", async () => {
+    const { power } = await configured()
+    // It takes the command, and goes on reporting on for a while.
+    let reads = 0
+    server.fail = (request) => {
+      if (request.startsWith("POST")) return Response.json([])
+      if (++reads === 30) server.state = "off"
+      return null
+    }
+    const seen: unknown[] = []
+    power.subscribe(({ step, state, leftOff }) => {
+      if (!step) seen.push([state, leftOff])
+    })
+    await expect(
+      power.run({ action: "restart", acceptUnknown: true })
+    ).resolves.toMatchObject({ result: "unconfirmed", state: "on" })
+    expect(power.snapshot().leftOff).toBe("maybe")
+    await vi.waitFor(() =>
+      expect(power.snapshot()).toMatchObject({
+        state: "off",
+        leftOff: "off",
+        outcome: { result: "left-off" },
+      })
+    )
+    expect(seen).toContainEqual(["on", "maybe"])
+    expect(server.commands()).toEqual(["turn_off"])
+  })
+
+  test("an outlet that still reports on after two minutes was not turned off", async () => {
+    const { power, slept, disk } = await configured()
+    server.fail = (request) =>
+      request.startsWith("POST") ? Response.json([]) : null
+    await power.run({ action: "restart", acceptUnknown: true })
+    await vi.waitFor(() => expect(power.snapshot().leftOff).toBeNull())
+    await power.idle()
+    expect(disk.files.mark).toBeNull()
+    expect(slept.reduce((a, b) => a + b)).toBeGreaterThanOrEqual(SETTLE_MS)
+    expect(server.commands()).toEqual(["turn_off"])
+  })
+
+  test("left off outlives a failed turn on, and ends once it is read on", async () => {
+    const { power, disk } = await configured()
+    server.fail = (request) =>
+      request.endsWith("turn_on") ? new Response("", { status: 500 }) : null
+    await expect(
+      power.run({ action: "restart", acceptUnknown: true })
+    ).resolves.toMatchObject({ result: "left-off" })
+    await expect(
+      power.run({ action: "on", acceptUnknown: false })
+    ).resolves.toMatchObject({ result: "unconfirmed", state: "off" })
+    expect(power.snapshot().leftOff).toBe("off")
+    expect(disk.files.mark).not.toBeNull()
+
+    server.fail = () => null
+    await power.run({ action: "on", acceptUnknown: false })
+    await power.idle()
+    expect(power.snapshot().leftOff).toBeNull()
+    expect(disk.files.mark).toBeNull()
+  })
+
+  test("a restart cut short is known at the next launch, which only reads", async () => {
+    const { power, disk } = await configured()
+    let atTurnOff: string | null = null
+    server.fail = (request) => {
+      if (request.endsWith("turn_off")) atTurnOff = disk.files.mark
+      return request.endsWith("turn_on") ? "lost" : null
+    }
+    await power.run({ action: "restart", acceptUnknown: true })
+    expect(atTurnOff).not.toBeNull()
+
+    server.requests.length = 0
+    server.fail = () => null
+    const next = service(undefined, disk).power
+    expect(next.snapshot().leftOff).toBe("maybe")
+    next.start()
+    await vi.waitFor(() => expect(next.snapshot().leftOff).toBe("off"))
+    expect(server.commands()).toEqual([])
+
+    // Turned on by hand meanwhile.
+    server.state = "on"
+    const later = service(undefined, disk).power
+    later.start()
+    await vi.waitFor(() => expect(later.snapshot().leftOff).toBeNull())
+    await later.idle()
+    expect(disk.files.mark).toBeNull()
+    expect(server.commands()).toEqual([])
+  })
+
+  test("a restart that cannot be recorded sends nothing", async () => {
+    const { disk } = await configured()
+    const mark = disk.file("mark")
+    const { power } = service(undefined, {
+      ...disk,
+      file: (name) =>
+        name === "mark"
+          ? { ...mark, write: () => Promise.reject(new Error("Disk full")) }
+          : disk.file(name),
+    })
+    await expect(
+      power.run({ action: "restart", acceptUnknown: true })
+    ).rejects.toMatchObject({ code: "CONFLICT" })
+    expect(server.requests).toEqual([])
+    expect(power.snapshot().leftOff).toBeNull()
   })
 
   test("one command runs at a time", async () => {
@@ -190,6 +359,20 @@ describe("the access token", () => {
     ])
     expect(seen).not.toContain(TOKEN)
     expect(JSON.stringify(logged.mock.calls)).not.toContain("homeassistant")
+  })
+
+  test("that cannot be encrypted replaces the one kept, and is missing after", async () => {
+    const { power, disk } = await configured()
+    disk.encrypts = false
+    await power.configure({
+      address: ADDRESS,
+      token: "another-token",
+      outletId: OUTLET,
+    })
+    expect(power.snapshot().configuration?.token).toBe("session")
+    expect(disk.files.secret).toBeNull()
+    const next = service(undefined, disk).power
+    expect(next.snapshot().configuration?.token).toBe("missing")
   })
 
   test("goes to no other server than its own", async () => {

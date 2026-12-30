@@ -9,6 +9,13 @@ export const frNative: UiResources["native"] = {
     detail:
       "OpenSpindle démarre sur un nouveau projet la prochaine fois : les modifications non enregistrées seront perdues.",
   },
+  quitPower: {
+    quit: "Quitter",
+    cancel: "Rester",
+    message: "La prise de la machine est en cours de commande.",
+    detail:
+      "OpenSpindle se fermera une fois la commande terminée, ce qui peut prendre deux minutes pendant un redémarrage, et vous ne verrez pas si la machine a été rallumée. Si elle ne l’a pas été, le prochain lancement le signalera.",
+  },
   quit: {
     quit: "Quitter",
     cancel: "Annuler",

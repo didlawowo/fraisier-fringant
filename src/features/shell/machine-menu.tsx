@@ -31,6 +31,8 @@ export function MachineMenu() {
   const { device } = snapshot.connection
   const power = useMachinePower()
   const refreshPower = useRefreshMachinePower()
+  // There until the outlet is read on again, whatever dialog opens or closes meanwhile.
+  const leftOff = power?.configuration ? power.leftOff : null
   return (
     <DropdownMenu
       onOpenChange={(open) => {
@@ -40,13 +42,20 @@ export function MachineMenu() {
       <DropdownMenuTrigger
         render={
           <Button
-            variant={headline === "alarm" ? "destructive" : "outline"}
+            variant={
+              headline === "alarm" || leftOff ? "destructive" : "outline"
+            }
             size="sm"
           >
             <Cpu data-icon="inline-start" />
             {t(`machine.states.${headline}`)}
             {device && isSimulator(device) && (
               <Badge variant="secondary">{t("machine.simulation")}</Badge>
+            )}
+            {leftOff && (
+              <Badge variant="destructive">
+                {t(`power.leftOffBadge.${leftOff}`)}
+              </Badge>
             )}
             <ChevronDown data-icon="inline-end" />
           </Button>
