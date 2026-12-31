@@ -20,6 +20,7 @@ const emptyProgram: GCodeProgram = {
   source: "",
   lines: [],
   lineCount: 0,
+  settles: [],
   segments: [],
   bounds: { min: [0, 0, 0], max: [0, 0, 0], size: [0, 0, 0] },
   tools: [],

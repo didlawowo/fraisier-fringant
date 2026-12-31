@@ -16,11 +16,10 @@ self.addEventListener(
         contract: materialCheckContract,
         handlers: {
           methods: {
-            check: ({ source, request }) =>
-              checkMaterial({
-                ...request,
-                segments: parseGCode(source).segments,
-              }),
+            check: ({ source, request }) => {
+              const { segments, settles } = parseGCode(source)
+              return checkMaterial({ ...request, segments, settles })
+            },
           },
           events: {},
         },

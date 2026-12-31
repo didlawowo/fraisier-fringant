@@ -74,7 +74,8 @@ const STEPOVERS = [1.5, 1.2, 0.9] as const
 
 /**
  * Tours that clear `area` with the tool's centre kept in `centres`, from the middle outwards, so
- * that no loose core is ever left standing: what a tour goes round is already gone.
+ * that no loose core is ever left standing: what a tour goes round is already gone. None when no
+ * spacing of them clears it all.
  */
 function clearing(area: Region, centres: Region, radius: number): Tours {
   const reachable = common(area, grow(centres, radius))
@@ -92,6 +93,7 @@ function clearing(area: Region, centres: Region, radius: number): Tours {
     }
     if (covers(tours)) break
   }
+  if (!covers(tours)) return []
   // Leave out the tours whose work the others do anyway, the outermost first.
   for (let index = tours.length - 1; index >= 0; index--) {
     const others = tours.filter((_, other) => other !== index)
@@ -169,8 +171,12 @@ function toursOf(
     return fail("tool-too-large")
   roundedCorners ||= wide(without(grow(path, -radius), outside), 0.02)
   // Behind a narrow opening, the outline would cut a core loose: clear it before.
-  for (const core of holesOf(grow(outside, diameter - INSIDE)))
-    holes.push(clearing(core, grow(core, radius - INSIDE), radius))
+  for (const core of holesOf(grow(outside, diameter - INSIDE))) {
+    if (!wide(core)) continue
+    const tours = clearing(core, grow(core, radius - INSIDE), radius)
+    if (!tours.length) return fail("tool-too-large")
+    holes.push(tours)
+  }
   return ok({
     holes,
     levels: cleared,

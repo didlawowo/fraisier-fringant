@@ -389,6 +389,10 @@ export const frMessages: UiResources["messages"] = {
     "{{p0}} : Le passage du porte-outil n’a pas pu être vérifié.",
   partFixtureFromPhotoForOperation:
     "{{p0}} : Des fixations ne sont placées que d’après la photo. Vérifiez leur place, puis verrouillez-les.",
+  partFlutesTooShortForOperation:
+    "{{p0}} : Les dents de la fraise sont plus courtes que la profondeur de coupe et sa queue est plus large : elle heurterait la matière.",
+  partFlutesShortForOperation:
+    "{{p0}} : Les dents de la fraise sont plus courtes que la profondeur de coupe : sa queue peut frotter dans la découpe.",
   partFromModel: "Pièce depuis un modèle",
   partOutsideStockForOperation: "{{p0}} : La pièce sort de la matière.",
   partOverCutoutForOperation:
@@ -1241,6 +1245,10 @@ export const frMessages: UiResources["messages"] = {
     "{{p0}} : une autre pièce, {{p1}}, se détache à la ligne {{n0}} du programme.",
   materialLooseWaste:
     "{{p0}} : une chute se détache à la ligne {{n0}} du programme et peut bloquer la fraise.",
+  materialNotCleared:
+    "{{p0}} : il reste de la matière sur la pièce là où la fraise avait la place de passer, près du dernier passage à la ligne {{n0}} du programme.",
+  materialUnknownTool:
+    "{{p0}} : la forme de l’outil T{{n0}}, utilisé à la ligne {{n1}} du programme, est inconnue : indiquez son diamètre dans la bibliothèque d’outils.",
   materialRapid:
     "{{p0}} : un déplacement rapide traverse {{n0}} mm de matière à la ligne {{n1}} du programme.",
   materialTooDeep:

@@ -15,7 +15,10 @@ import type { Plate } from "../plate/plate"
 import { liftLines } from "./check"
 
 /** What a check needs besides the program's text, which gives its moves. */
-export type MaterialCheckRequest = Omit<MaterialCheckInput, "segments">
+export type MaterialCheckRequest = Omit<
+  MaterialCheckInput,
+  "segments" | "settles"
+>
 
 const isPart = (source: { readonly kind: string }): source is PartSource =>
   source.kind === "part"
@@ -99,6 +102,10 @@ function problemText(
         : `Another part, ${other}, comes loose at ${line}.`
     case "too-deep":
       return `The cutter goes ${millimetres(amount)} mm under the stock at ${line}, deeper than set.`
+    case "unknown-tool":
+      return `The shape of tool T${amount}, used at ${line}, is not known: set its diameter in the tool library.`
+    case "not-cleared":
+      return `Material stands on the part where the cutter had room to go, last cut near ${line}.`
     case "left-over":
       return `Material is left on the part, last cut near ${line}.`
   }

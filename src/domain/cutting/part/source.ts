@@ -29,7 +29,18 @@ export const PartShapeSchema = z.strictObject({
   width: length,
   depth: length,
   height: length,
-  levels: z.array(PartLevelSchema).min(1).max(50),
+  levels: z
+    .array(PartLevelSchema)
+    .min(1)
+    .max(50)
+    .refine(
+      (levels) =>
+        levels[0]?.depth === 0 &&
+        levels.every(
+          ({ depth }, index) => !index || depth > levels[index - 1].depth
+        ),
+      "The levels go down from the part's highest face, at depth 0."
+    ),
 })
 
 /** The side of the model turned to the cutter, and the model's box it was read from. */

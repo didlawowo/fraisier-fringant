@@ -11,6 +11,7 @@ import { holderGeometry } from "../contour-tool"
 import { partOnPlate, reviewPart } from "./placement"
 import type { PartProblem } from "./placement"
 import { wholeCut } from "./plan"
+import { followsFlutes } from "./setup"
 import type { PartPlanError } from "./plan"
 
 export const PART_PLAN_MESSAGES: Record<PartPlanError, string> = {
@@ -88,6 +89,25 @@ export const partKind: OperationKind<"part"> = {
     // Tabs that do not fit are already one of the problems of the part's place.
     if (!planned.ok && !problems.some(({ code }) => code === "tabs-not-held"))
       diagnostics.push(report("part-plan", PART_PLAN_MESSAGES[planned.error]))
+    const behind = followsFlutes(
+      tool,
+      plate.setup.stock.height + source.overcut
+    )
+    if (behind === "wider")
+      diagnostics.push(
+        report(
+          "part-flutes-too-short",
+          "The tool's flutes are shorter than the cut is deep, and its shank is wider: it would hit the stock."
+        )
+      )
+    if (behind === "rubs")
+      diagnostics.push(
+        warning(
+          "part-flutes-short",
+          `${operation.name}: The tool's flutes are shorter than the cut is deep: its shank may rub in the cut.`,
+          details(operation)
+        )
+      )
     if (planned.ok && planned.value.roundedCorners)
       diagnostics.push(
         warning(

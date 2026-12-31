@@ -51,6 +51,7 @@ export const enPrepare = {
     copy: "Add a copy",
     copyName: "{{name}} {{number}}",
     roomSearching: "Looking for the room left…",
+    roomFailed: "The room left could not be worked out.",
     room_zero: "The stock has no room left for a copy.",
     room_one: "There is room for {{count}} more copy.",
     room_other: "There is room for {{count}} more copies.",

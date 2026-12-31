@@ -21,7 +21,14 @@ import type { Part } from "./use-part"
 function Copies({ part }: { part: Part }) {
   const { t } = useTranslation("prepare")
   const add = useAddOperation()
-  const spots = useCopySpots(part)
+  const found = useCopySpots(part)
+  const spots = found === "failed" ? null : found
+  const room = () => {
+    if (found === "failed") return t("part.roomFailed")
+    return found
+      ? t("part.room", { count: found.length })
+      : t("part.roomSearching")
+  }
   const { plate, operation, source } = part
   const copy = () => {
     const spot = spots?.at(0)
@@ -47,11 +54,7 @@ function Copies({ part }: { part: Part }) {
         <CopyPlus data-icon="inline-start" />
         {t("part.copy")}
       </Button>
-      <p aria-live="polite">
-        {spots
-          ? t("part.room", { count: spots.length })
-          : t("part.roomSearching")}
-      </p>
+      <p aria-live="polite">{room()}</p>
     </div>
   )
 }

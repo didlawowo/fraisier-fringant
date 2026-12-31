@@ -55,6 +55,7 @@ export const frPrepare: UiResources["prepare"] = {
     copy: "Ajouter une copie",
     copyName: "{{name}} {{number}}",
     roomSearching: "Recherche de la place restante…",
+    roomFailed: "La place restante n’a pas pu être calculée.",
     room_zero: "La plaque n’a plus de place pour une copie.",
     room_one: "Il reste de la place pour {{count}} copie.",
     room_other: "Il reste de la place pour {{count}} copies.",

@@ -200,6 +200,19 @@ export interface GCodeProgram {
    * less its offset are where they are in the machine's work coordinates.
    */
   offsets: readonly ProgramOffset[]
+  /**
+   * The program's own moves that give Z the height it already has, in line order: after a lift in
+   * machine coordinates, which the preview leaves out, they bring the tool back down there.
+   */
+  settles: readonly ProgramSettle[]
+}
+
+/** A move to the height the tool is already at: where it ends, whether or not it has a segment. */
+export type ProgramSettle = {
+  readonly line: number
+  readonly end: Point3
+  readonly rapid: boolean
+  readonly tool: number
 }
 
 /** A move's feed without an F word before it, in mm/min: a rapid's, and a feed move's. */
@@ -381,6 +394,7 @@ export function parseGCode(
   /** What the firmware reports, where the preview follows it. */
   let status = firmware?.initialStatus ?? null
   const offsets: ProgramOffset[] = [{ segment: 0, offset: [0, 0, 0] }]
+  const settles: ProgramSettle[] = []
   /** Whether a move found the preview's segments full, which ends it. */
   const segmentLimit = { reached: false }
 
@@ -646,6 +660,8 @@ export function parseGCode(
           : position[axisIndex] + words.get(axis)! * scale
     })
     if (!target.every(Number.isFinite)) continue
+    if (words.has("Z") && Math.abs(target[2] - position[2]) < EPSILON)
+      settles.push({ line, end: [...target], rapid: motion === 0, tool })
     if (hasArc) {
       // Only arcs with relative centres are drawn; the tool still ends at the target.
       const points = incrementalArcCenters
@@ -695,5 +711,6 @@ export function parseGCode(
       count: unreadableCount,
     },
     offsets,
+    settles,
   }
 }

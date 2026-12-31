@@ -373,6 +373,10 @@ export const enMessages = {
     "{{p0}}: The holder clearance could not be verified.",
   partFixtureFromPhotoForOperation:
     "{{p0}}: Some fixtures are only where the photo shows them. Check their places, then lock them.",
+  partFlutesTooShortForOperation:
+    "{{p0}}: The tool's flutes are shorter than the cut is deep, and its shank is wider: it would hit the stock.",
+  partFlutesShortForOperation:
+    "{{p0}}: The tool's flutes are shorter than the cut is deep: its shank may rub in the cut.",
   partFromModel: "Part from a model",
   partOutsideStockForOperation: "{{p0}}: The part leaves the stock.",
   partOverCutoutForOperation: "{{p0}}: The part crosses a through-cutout.",
@@ -1180,6 +1184,10 @@ export const enMessages = {
     "{{p0}}: Another part, {{p1}}, comes loose at line {{n0}} of the program.",
   materialLooseWaste:
     "{{p0}}: A piece of waste comes loose at line {{n0}} of the program and can jam the cutter.",
+  materialNotCleared:
+    "{{p0}}: Material stands on the part where the cutter had room to go, last cut near line {{n0}} of the program.",
+  materialUnknownTool:
+    "{{p0}}: The shape of tool T{{n0}}, used at line {{n1}} of the program, is not known: set its diameter in the tool library.",
   materialRapid:
     "{{p0}}: A rapid move goes through {{n0}} mm of material at line {{n1}} of the program.",
   materialTooDeep:

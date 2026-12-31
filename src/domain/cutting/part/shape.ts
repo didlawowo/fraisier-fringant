@@ -207,8 +207,8 @@ export function readPartShape(
     width: rounded(size[0]),
     depth: rounded(size[1]),
     height: rounded(size[2]),
-    levels: levels.map(({ depth, region }) => ({
-      depth,
+    levels: levels.map(({ depth, region }, index) => ({
+      depth: index ? depth : 0,
       rings: region
         .map((path) => storedRing(path, centre))
         .filter((ring) => ring.length > 2),

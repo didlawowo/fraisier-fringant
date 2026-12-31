@@ -9,7 +9,7 @@ import {
 } from "clipper2-ts"
 import type { Vec2 } from "../geometry/frame"
 import { boundsOf, rectCorners } from "../geometry/rect"
-import type { GCodeSegment, Point3 } from "../nc/gcode"
+import type { GCodeSegment, Point3, ProgramSettle } from "../nc/gcode"
 import type { PlateSetup } from "../plate/plate"
 import type { Stock } from "../stock/stock"
 import { heightAt, profileOf } from "../tools/cut-engagement"
@@ -51,6 +51,8 @@ export type ProgramOperation = Pick<
 export type MaterialCheckInput = {
   /** The compiled program's moves. */
   readonly segments: readonly GCodeSegment[]
+  /** Its moves that give Z the height it already has, which may have no segment. */
+  readonly settles: readonly ProgramSettle[]
   /**
    * Lines after which the tool stands at the machine's clearance, above everything, until a move
    * sets Z. It starts the program there too.
@@ -76,7 +78,13 @@ export type MaterialCheckInput = {
 }
 
 export type MaterialProblemCode =
-  "cuts-part" | "rapid-in-stock" | "loose-part" | "too-deep" | "left-over"
+  | "cuts-part"
+  | "rapid-in-stock"
+  | "loose-part"
+  | "too-deep"
+  | "unknown-tool"
+  | "not-cleared"
+  | "left-over"
 
 export type MaterialProblem = {
   readonly code: MaterialProblemCode
@@ -92,7 +100,8 @@ export type MaterialProblem = {
   readonly at: Point3
   /**
    * How much: mm² of the part bitten, of the piece freed or of the surface left too high; mm of
-   * metal a rapid goes through, or of depth under the stock's bottom.
+   * metal a rapid goes through, or of depth under the stock's bottom; the number of a tool whose
+   * shape is not known.
    */
   readonly amount: number
 }
@@ -107,6 +116,8 @@ const MAX_CELLS = 10_000_000
 const HOLDING_THICKNESS = 0.1
 /** Less material than this left on a part is what a round cutter leaves in a corner. */
 const LEFT_OVER_AREA = 0.5
+/** More than this left where the cutter had room to go was forgotten, mm². */
+const NOT_CLEARED_AREA = 0.02
 /** Tabs and the ramps down from them leave at most this share of a part's outline uncut. */
 const TABBED_SHARE = 0.75
 /** Closes the hairline between two levels traced on their own. */
@@ -283,7 +294,9 @@ type Surface = {
 function drawParts(
   grid: Grid,
   parts: readonly WantedPart[],
-  frame: ReturnType<typeof contourFrame>
+  frame: ReturnType<typeof contourFrame>,
+  /** The radius of the cutter that makes each part, or null when it is not known. */
+  radii: readonly (number | null)[]
 ) {
   const cells = grid.columns * grid.rows
   /** The surface under each cell that must stay, `WALL_TOLERANCE` inside the part; 0 for none. */
@@ -294,6 +307,8 @@ function drawParts(
   const add = (surface: Surface) => surfaces.push(surface) - 1
   /** Each part seen from above, `WALL_TOLERANCE` inside its walls. */
   const solids: Paths[] = []
+  /** 1 where the part's cutter cannot stand, as something higher is within its radius. */
+  const crowded = new Uint8Array(cells).fill(1)
   for (const [part, { shape, position, rotation }] of parts.entries()) {
     const angle = (rotation * Math.PI) / 180
     const [cos, sin] = [Math.cos(angle), Math.sin(angle)]
@@ -325,7 +340,12 @@ function drawParts(
     }))
     const silhouette = sections[sections.length - 1].paths
     const outline = silhouette.filter((path) => areaD(path) > 0)
+    const radius = radii[part]
+    const room = radius === null ? null : Math.max(0, radius - WALL_TOLERANCE)
     solids.push(grown(silhouette, -WALL_TOLERANCE - SEAM))
+    const crowd = (higher: Paths) => {
+      if (room !== null) paint(grid, crowded, grown(higher, room), 1)
+    }
     // From the outside in and the lowest up, each over what it is higher than.
     paint(
       grid,
@@ -339,16 +359,20 @@ function drawParts(
       grown(outline, WALL_TOLERANCE - SEAM),
       add({ part, z: frame.bottomZ, kind: "hole" })
     )
-    for (const { z, paths } of [...sections].reverse()) {
+    if (room !== null) paint(grid, crowded, outline, 0)
+    crowd(silhouette)
+    for (const [index, { z, paths }] of [...sections.entries()].reverse()) {
       const surface = add({ part, z, kind: "level" })
       paint(grid, wanted, grown(paths, WALL_TOLERANCE - SEAM), surface)
       paint(grid, kept, grown(paths, -WALL_TOLERANCE - SEAM), surface)
+      if (room !== null) paint(grid, crowded, paths, 0)
+      if (index) crowd(sections[index - 1].paths)
     }
   }
-  return { kept, wanted, surfaces, solids }
+  return { kept, wanted, crowded, surfaces, solids }
 }
 
-/** A cut through the stock: the move that made it, and how many cells were through by then. */
+/** A cut through the stock: the step that made it, and how many cells were through by then. */
 type Breach = { readonly move: number; readonly cells: number }
 
 type Release = {
@@ -534,7 +558,27 @@ export function checkMaterial(input: MaterialCheckInput): MaterialProblem[] {
       ]),
       -Infinity
     )
-  const { kept, wanted, surfaces, solids } = drawParts(grid, parts, frame)
+  const cutters = input.cutters.map((span) => ({
+    span,
+    cutter: cutterOf(span),
+  }))
+  const cutterAt = (move: number) =>
+    cutters.find(
+      ({ span }) => move >= span.segmentStart && move < span.segmentEnd
+    )?.cutter ?? null
+  const radii = parts.map(({ startLine, endLine }) => {
+    const move = segments.findIndex(
+      ({ line, tool }) =>
+        line >= startLine && line <= endLine && !isProbeSlot(tool)
+    )
+    return cutterAt(move)?.radius ?? null
+  })
+  const { kept, wanted, crowded, surfaces, solids } = drawParts(
+    grid,
+    parts,
+    frame,
+    radii
+  )
 
   const problems = new Map<string, MaterialProblem>()
   const report = (
@@ -573,14 +617,6 @@ export function checkMaterial(input: MaterialCheckInput): MaterialProblem[] {
       earlier
     )
 
-  const cutters = input.cutters.map((span) => ({
-    span,
-    cutter: cutterOf(span),
-  }))
-  const cutterAt = (move: number) =>
-    cutters.find(
-      ({ span }) => move >= span.segmentStart && move < span.segmentEnd
-    )?.cutter ?? null
   /** The operation a line is in, or the one before it for what stands between two. */
   const operationAt = (line: number) =>
     input.operations.reduce((found, operation) =>
@@ -589,31 +625,30 @@ export function checkMaterial(input: MaterialCheckInput): MaterialProblem[] {
   const solid = bottomZ + HOLDING_THICKNESS
   const through: number[] = []
   const breaches: Breach[] = []
-  const lifts = [...input.lifts].sort((a, b) => a - b)
-  let nextLift = 0
-  let lifted = true
+  /** What cut, in order. */
+  const steps: { line: number; end: Point3; radius: number }[] = []
 
-  for (const [move, segment] of segments.entries()) {
-    const { line, end } = segment
-    while (nextLift < lifts.length && lifts[nextLift] < line) {
-      lifted = true
-      nextLift++
-    }
-    let start = segment.start
-    if (lifted) {
-      if (Math.abs(end[2] - start[2]) < 1e-6) continue
-      lifted = false
-      start = [start[0], start[1], topZ + CLEARANCE]
-    }
-    if (isProbeSlot(segment.tool)) continue
+  /** Takes away what a move cuts, reporting what it does wrong. */
+  const cut = (
+    {
+      line,
+      start,
+      end,
+      rapid,
+      tool,
+    }: Pick<GCodeSegment, "line" | "start" | "end" | "rapid" | "tool">,
+    cutter: Cutter | null
+  ) => {
+    if (isProbeSlot(tool)) return
     const lowest = Math.min(start[2], end[2])
-    if (lowest >= topZ) continue
+    if (lowest >= topZ) return
     const operationId = operationAt(line)
     const owner = parts.find((part) => part.operationId === operationId)
-    const cutter = cutterAt(move)
     // Whatever it is, it could be cutting a part.
-    if (!cutter)
-      throw new Error(`The shape of the tool at line ${line} is not known.`)
+    if (!cutter) {
+      report("unknown-tool", operationId, line, end, tool)
+      return
+    }
     const { radius } = cutter
     const over = cutterOver(grid, start, end, cutter)
 
@@ -632,7 +667,7 @@ export function checkMaterial(input: MaterialCheckInput): MaterialProblem[] {
           )
       }
     }
-    if (segment.rapid) {
+    if (rapid) {
       // In a groove, the cutter brushes its walls: only what stands well inside is hit.
       let hit = 0
       let where: Point3 = end
@@ -690,9 +725,67 @@ export function checkMaterial(input: MaterialCheckInput): MaterialProblem[] {
         bite.cells * cell * cell,
         part
       )
-    if (through.length > (breaches.at(-1)?.cells ?? 0))
-      breaches.push({ move, cells: through.length })
+    if (through.length > (breaches.at(-1)?.cells ?? 0)) {
+      breaches.push({ move: steps.length, cells: through.length })
+      steps.push({ line, end, radius })
+    }
   }
+
+  const lifts = [...input.lifts].sort((a, b) => a - b)
+  let nextLift = 0
+  let lifted = true
+  /** Lifts the tool as the lines before one do. */
+  const reach = (line: number) => {
+    while (nextLift < lifts.length && lifts[nextLift] < line) {
+      lifted = true
+      nextLift++
+    }
+  }
+  const above = ([x, y]: Point3): Point3 => [x, y, topZ + CLEARANCE]
+  const { settles } = input
+  let nextSettle = 0
+  /**
+   * Brings a lifted tool down where the program does so before a line without a segment, at the
+   * height the preview thought it still was; `next` is the first move from that line on.
+   */
+  const settle = (line: number, next: number) => {
+    for (; settles[nextSettle]?.line < line; nextSettle++) {
+      const down = settles[nextSettle]
+      reach(down.line)
+      if (!lifted) continue
+      lifted = false
+      const move = segments[next]?.tool === down.tool ? next : next - 1
+      cut(
+        { ...down, start: above(down.end) },
+        segments[move]?.tool === down.tool ? cutterAt(move) : null
+      )
+    }
+  }
+  for (const [move, segment] of segments.entries()) {
+    const { line, end } = segment
+    settle(line, move)
+    reach(line)
+    let start = segment.start
+    if (lifted) {
+      const setsZ =
+        Math.abs(end[2] - start[2]) >= 1e-6 ||
+        settles[nextSettle]?.line === line
+      if (!setsZ) continue
+      lifted = false
+      start = above(start)
+    }
+    cut({ ...segment, start }, cutterAt(move))
+  }
+  settle(Infinity, segments.length)
+  const listed = () =>
+    [...problems.values()].sort(
+      (a, b) =>
+        Number(a.severity === "warning") - Number(b.severity === "warning") ||
+        a.line - b.line
+    )
+  // What such a tool leaves cannot be told.
+  const found = listed()
+  if (found.some(({ code }) => code === "unknown-tool")) return found
 
   const presses = input.holds.length ? new Uint8Array(field.length) : null
   if (presses)
@@ -707,9 +800,9 @@ export function checkMaterial(input: MaterialCheckInput): MaterialProblem[] {
     breaches,
     presses,
     bottomZ,
-    (at) => 2 * (cutterAt(at)?.radius ?? 0)
+    (at) => 2 * steps[at].radius
   )) {
-    const { line, end } = segments[move]
+    const { line, end } = steps[move]
     report("loose-part", operationAt(line), line, end, area, part)
   }
 
@@ -726,10 +819,16 @@ export function checkMaterial(input: MaterialCheckInput): MaterialProblem[] {
     }
     return null
   }
-  for (const left of leftOver(grid, field, wanted, surfaces, parts, bottomZ)) {
+  for (const left of leftOver(
+    grid,
+    field,
+    { wanted, crowded, surfaces },
+    parts,
+    bottomZ
+  )) {
     const part = parts[left.part]
     report(
-      "left-over",
+      left.code,
       part.operationId,
       lastLineOver(part, left.at) ?? part.endLine,
       left.at,
@@ -737,19 +836,21 @@ export function checkMaterial(input: MaterialCheckInput): MaterialProblem[] {
       left.part
     )
   }
-  return [...problems.values()].sort(
-    (a, b) =>
-      Number(a.severity === "warning") - Number(b.severity === "warning") ||
-      a.line - b.line
-  )
+  return listed()
 }
 
-/** Where each part keeps material it is not to have, and how much; tabs are to be there. */
+/**
+ * Where each part keeps material it is not to have, and how much; tabs are to be there. A round
+ * cutter leaves some in corners, but none where it had room to go.
+ */
 function leftOver(
   grid: Grid,
   field: Float32Array,
-  wanted: Uint16Array,
-  surfaces: readonly Surface[],
+  {
+    wanted,
+    crowded,
+    surfaces,
+  }: Pick<ReturnType<typeof drawParts>, "wanted" | "crowded" | "surfaces">,
   parts: readonly WantedPart[],
   bottomZ: number
 ) {
@@ -757,7 +858,9 @@ function leftOver(
     left: 0,
     around: 0,
     uncut: 0,
+    forgotten: 0,
     at: null as number | null,
+    forgottenAt: null as number | null,
     uncutAt: null as number | null,
   }))
   for (const [index, surface] of wanted.entries()) {
@@ -774,19 +877,25 @@ function leftOver(
     if (field[index] <= z + (tabs ? height : 0) + DEPTH_TOLERANCE) continue
     tally.left++
     tally.at ??= index
+    if (crowded[index]) continue
+    tally.forgotten++
+    tally.forgottenAt ??= index
   }
   const cellArea = grid.cell * grid.cell
   return tallies.flatMap((tally, part) => {
     const attached = tally.uncut > tally.around * TABBED_SHARE
     const cells = tally.left + (attached ? tally.uncut : 0)
-    const index = tally.at ?? tally.uncutAt
-    if (cells * cellArea < LEFT_OVER_AREA || index === null) return []
+    const forgotten = tally.forgotten * cellArea >= NOT_CLEARED_AREA
+    const index = forgotten ? tally.forgottenAt : (tally.at ?? tally.uncutAt)
+    if (index === null || (!forgotten && cells * cellArea < LEFT_OVER_AREA))
+      return []
     const column = index % grid.columns
     const at: Point3 = [
       grid.x + (column + 0.5) * grid.cell,
       grid.y + ((index - column) / grid.columns + 0.5) * grid.cell,
       Math.max(field[index], bottomZ),
     ]
-    return [{ part, area: cells * cellArea, at }]
+    const code = forgotten ? "not-cleared" : "left-over"
+    return [{ code, part, area: cells * cellArea, at } as const]
   })
 }

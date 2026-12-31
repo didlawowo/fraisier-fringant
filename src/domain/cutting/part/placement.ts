@@ -15,6 +15,7 @@ import type {
 import { contourFrame } from "../contour-frame"
 import { contourArea, contourObstacles } from "../contour-obstacles"
 import { boundTool, holderGeometry } from "../contour-tool"
+import type { ContourSource } from "../source"
 import {
   holdingStock,
   lowestLaps,
@@ -121,6 +122,29 @@ function touching(
     if (!wide(shared)) return []
     const { x, y } = shared[0][0]
     const at: XYZ<"work"> = [x, y, topZ]
+    return [{ code: "touches-other-cut", severity: "error", name, at }]
+  })
+}
+
+/** The plate's parts a contour comes too close to, as each part's own check sees it. */
+export function meetsParts(
+  { shape, keep }: Pick<ContourSource, "shape" | "keep">,
+  diameter: number,
+  plate: Plate,
+  tools: readonly Tool[],
+  at: XYZ<"work">
+): ClearanceProblem[] {
+  const contour: OtherCut = {
+    name: "",
+    metal: regionOf([contourArea(shape, 0)]),
+    width: keep === "inside" ? diameter : 0,
+  }
+  return plate.operations.flatMap((operation): ClearanceProblem[] => {
+    const { name, source, suppressed } = operation
+    if (suppressed || source.kind !== "part") return []
+    const width =
+      boundTool(operation, source.tool, plate, tools)?.diameter ?? diameter
+    if (!touching(source, [contour], width, at[2]).length) return []
     return [{ code: "touches-other-cut", severity: "error", name, at }]
   })
 }

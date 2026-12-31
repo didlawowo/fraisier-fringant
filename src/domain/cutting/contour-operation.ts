@@ -13,8 +13,7 @@ import type { ContourError, ContourPlan } from "./contour"
 import { contourFrame } from "./contour-frame"
 import { contourArea, contourObstacles } from "./contour-obstacles"
 import { boundTool, holderGeometry } from "./contour-tool"
-import { partFootprint } from "./part/plan"
-import { filled, ringsOf } from "./part/region"
+import { meetsParts } from "./part/placement"
 import type { ContourSource } from "./source"
 
 export { boundTool, holderGeometry }
@@ -156,14 +155,10 @@ export const contourKind: OperationKind<"contour"> = {
         if (
           other.id === operation.id ||
           other.suppressed ||
-          (other.source.kind !== "contour" && other.source.kind !== "part")
+          other.source.kind !== "contour"
         )
           return []
         const otherTool = boundTool(other, other.source.tool, plate, tools)
-        if (other.source.kind === "part")
-          return ringsOf(
-            filled(partFootprint(other.source, otherTool?.diameter ?? diameter))
-          ).map((outline) => ({ name: other.name, outline }))
         if (otherTool?.diameter) {
           const order = nesting(
             source,
@@ -196,6 +191,9 @@ export const contourKind: OperationKind<"contour"> = {
       }),
       margin: source.margin,
     })
+    problems.push(
+      ...meetsParts(source, diameter, plate, tools, planned.value.start)
+    )
     const diagnostics: Diagnostic[] = problems.map((problem) => ({
       ...report(
         `contour-${problem.code}`,

@@ -38,6 +38,26 @@ export const deeperThanStock = (shape: PartShape, stock: Stock) =>
 const cutsThrough = ({ geometry }: Tool, stock: Stock) =>
   geometry.fluteLength == null || geometry.fluteLength > stock.height
 
+/**
+ * What follows a tool's flutes down a cut too deep for them: a shank wider than the cut, which
+ * hits its edges, or one that may rub in it. Null when the flutes or a slimmer neck reach, or
+ * when their length is not known.
+ */
+export function followsFlutes(
+  { diameter, geometry }: Pick<Tool, "diameter" | "geometry">,
+  depth: number
+): "wider" | "rubs" | null {
+  const { fluteLength, shankDiameter, shoulderLength, shoulderDiameter } =
+    geometry
+  if (diameter == null || fluteLength == null || fluteLength >= depth)
+    return null
+  const neck = shoulderDiameter ?? diameter
+  if (neck > diameter) return "wider"
+  if (shoulderLength != null && shoulderLength >= depth)
+    return neck < diameter ? null : "rubs"
+  return shankDiameter != null && shankDiameter > diameter ? "wider" : "rubs"
+}
+
 /** The holes of every level leave a cutter of this diameter as much room again to move. */
 function fitsHoles(shape: PartShape, diameter: number) {
   return shape.levels.every(({ rings }) =>

@@ -12,12 +12,14 @@ A straight cutter makes flat areas and upright walls, from above. A face is refu
 
 The settings are those of a [cutout](contour-setup.md). The cutter proposed is the widest that turns easily in the part's holes, preferring one the plate already uses, then one with complete settings, then one meant for the stock's material.
 
+Its flutes should be as long as the cut is deep. Where the tool library says they are shorter, the part cannot run when what follows them, the shank or a shoulder, is wider than the cut; otherwise a warning says that it may rub. Flutes of unknown length are not checked.
+
 ## The place in the stock
 
 The part is laid at the first free place against an edge of the stock, so that the next ones keep room. Drag it to move it, and pull its round handle to turn it; it stops at quarter turns when it is near one. Each release is one undoable edit. The inspector also gives the centre's position, in millimetres from the stock's minimum corner, and the rotation.
 
 Blue shows the cutter's path, and darker areas are deeper. The part turns red, with the reason beside it, when it is too close to a clamp, a screw, the stock's edge, another cut or another part, or when no clamp holds the stock around it. It can be left there, and design rules report it.
 
-Add a copy lays another of the part at the next free place, with the same cutter and settings. Beside it is how many more the stock holds.
+Add a copy lays another of the part at the next free place, with the same cutter and settings. Beside it is how many more the stock holds, worked out in the background: a large sheet takes a few seconds.
 
 The tabs that hold the part, their number, and the overcut follow the rules of a cutout. The toolpath shows in the preview like any other operation's.
