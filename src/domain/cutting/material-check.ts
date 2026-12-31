@@ -16,6 +16,7 @@ import { heightAt, profileOf } from "../tools/cut-engagement"
 import type { CutToolSpan, Profile } from "../tools/cut-engagement"
 import { isProbeSlot } from "../tools/tool-table"
 import { contourFrame } from "./contour-frame"
+import { withoutDust } from "./part/region"
 import type { PartSource } from "./part/source"
 
 /*
@@ -136,7 +137,15 @@ const pathsOf = (rings: readonly (readonly Vec2[])[]): Paths =>
   rings.map((ring) => ring.map(([x, y]) => ({ x, y })))
 
 const grown = (paths: Paths, by: number): Paths =>
-  inflatePathsD(paths, by, JoinType.Round, EndType.Polygon, 2, 5, 0.002)
+  inflatePathsD(
+    withoutDust(paths),
+    by,
+    JoinType.Round,
+    EndType.Polygon,
+    2,
+    5,
+    0.002
+  )
 
 /** Sets every cell whose centre is inside the paths (even-odd) to `value`. */
 function paint(

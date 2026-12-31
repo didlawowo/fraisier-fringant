@@ -41,11 +41,24 @@ export const without = (region: Region, taken: Region): Region =>
 export const common = (a: Region, b: Region): Region =>
   intersectD(a, b, FillRule.NonZero, PRECISION)
 
+/** Paths this thin are left by clipping's rounding, mm: which way they run means nothing. */
+const DUST = 1e-4
+
+/** Clipper takes a region's direction from one path: dust running the other way empties it all. */
+export const withoutDust = (region: Region): Region =>
+  region.filter((path) => {
+    const length = path.reduce((sum, { x, y }, index) => {
+      const next = path[(index + 1) % path.length]
+      return sum + Math.hypot(next.x - x, next.y - y)
+    }, 0)
+    return Math.abs(areaD(path)) > DUST * length
+  })
+
 /** Everything within `by` of the region; what is deeper than `-by` inside it when negative. */
 export const grow = (region: Region, by: number): Region =>
   simplifyPathsD(
     inflatePathsD(
-      region,
+      withoutDust(region),
       by,
       JoinType.Round,
       EndType.Polygon,
