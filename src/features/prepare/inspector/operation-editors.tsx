@@ -405,6 +405,9 @@ export function OperationEditor({
       return (
         <ContourEditor key={operation.id} plate={plate} id={operation.id} />
       )
+    // The part's own editor comes with its screen.
+    case "part":
+      return null
     case "file":
       return <FileEditor plate={plate} operation={{ ...operation, source }} />
     case "pcb":

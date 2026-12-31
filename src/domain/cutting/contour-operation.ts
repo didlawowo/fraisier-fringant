@@ -3,19 +3,21 @@ import { error, operationSubject, warning } from "../diagnostics"
 import type { Diagnostic } from "../diagnostics"
 import { PLAIN_NC } from "../compile/nc-unit"
 import type { OperationKind, OperationResolution } from "../operations/kinds"
-import type { Operation } from "../operations/operation"
-import type { Plate } from "../plate/plate"
 import { COORDINATE_LIMIT, fail, ok } from "../primitives"
 import { rectCorners } from "../geometry/rect"
 import { isProbe } from "../tools/tool"
-import type { Tool } from "../tools/tool"
 import { checkContour } from "./clearance"
 import type { ClearanceCode } from "./clearance"
 import { planContour } from "./contour"
 import type { ContourError, ContourPlan } from "./contour"
 import { contourFrame } from "./contour-frame"
 import { contourArea, contourObstacles } from "./contour-obstacles"
+import { boundTool, holderGeometry } from "./contour-tool"
+import { partFootprint } from "./part/plan"
+import { filled, ringsOf } from "./part/region"
 import type { ContourSource } from "./source"
+
+export { boundTool, holderGeometry }
 
 const PLAN_MESSAGES: Record<ContourError, string> = {
   "invalid-dimension": "Invalid contour dimensions.",
@@ -40,53 +42,14 @@ export const CLEARANCE_MESSAGES: Record<ClearanceCode, string> = {
   "invalid-input": "The contour clearance data is invalid.",
 }
 
-export function boundTool(
-  operation: Operation,
-  local: number,
-  plate: Plate,
-  tools: readonly Tool[]
-): Tool | undefined {
-  const number = operation.tools.find(
-    (binding) => binding.local === local
-  )?.plate
-  const entry = plate.tools.find((item) => item.number === number)
-  return tools.find((tool) => tool.id === entry?.toolId)
-}
-
-/** The assembly gauge length is measured from the tip, the holder gauge length from its nose. */
-export function holderGeometry(tool: Tool, diameter: number) {
-  const assembly = tool.geometry.assemblyGaugeLength
-  const gauge = tool.holder?.gaugeLength
-  const stickout =
-    assembly != null && gauge != null && assembly > gauge
-      ? assembly - gauge
-      : null
-  const segments = tool.holder?.segments ?? []
-  const diameters = segments.flatMap((segment) => [
-    segment.lowerDiameter,
-    segment.upperDiameter,
-  ])
-  const holderDiameter =
-    diameters.length && diameters.every((value) => value != null && value > 0)
-      ? Math.max(...diameters.map((value) => value ?? 0))
-      : null
-  return {
-    // When uncertain, still check the cutter along its whole possible length. Do not claim
-    // a holder clearance from a nominal or invented stickout or diameter.
-    stickout: stickout ?? COORDINATE_LIMIT,
-    holderDiameter: holderDiameter ?? diameter,
-    known: stickout !== null && holderDiameter !== null,
-  }
-}
-
 /** To 0.0001 mm: an arc carries six words, and a machine refuses a line that is too long. */
 const word = (letter: string, value: number) =>
   `${letter}${Number(value.toFixed(4))}`
 
 /** Keep the planner's endpoints, direction, ramping and feeds, with relative I/J offsets. */
-function contourNc(
+export function contourNc(
   plan: ContourPlan,
-  source: ContourSource,
+  source: Pick<ContourSource, "tool" | "spindleSpeed">,
   frame: ReturnType<typeof contourFrame>
 ): string {
   const xy = (point: readonly [number, number]) => {
@@ -193,10 +156,14 @@ export const contourKind: OperationKind<"contour"> = {
         if (
           other.id === operation.id ||
           other.suppressed ||
-          other.source.kind !== "contour"
+          (other.source.kind !== "contour" && other.source.kind !== "part")
         )
           return []
         const otherTool = boundTool(other, other.source.tool, plate, tools)
+        if (other.source.kind === "part")
+          return ringsOf(
+            filled(partFootprint(other.source, otherTool?.diameter ?? diameter))
+          ).map((outline) => ({ name: other.name, outline }))
         if (otherTool?.diameter) {
           const order = nesting(
             source,

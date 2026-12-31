@@ -7,7 +7,7 @@ import type { Plate } from "@/domain/plate/plate"
 import type { Tool } from "@/domain/tools/tool"
 
 /**
- * A rejected contour has no NC. Compile again with the real shared clamps in bed
+ * A rejected contour or part has no NC. Compile again with the real shared clamps in bed
  * coordinates, never by dropping diagnostics from an incomplete program.
  * Keep the original setup for the neighbour check and leave the project untouched.
  */
@@ -17,7 +17,9 @@ export function runPlate(
   tools: readonly Tool[]
 ) {
   const plate = activePlate(selected)
-  const cuts = plate.operations.filter((op) => op.source.kind === "contour")
+  const cuts = plate.operations.filter(
+    ({ source }) => source.kind === "contour" || source.kind === "part"
+  )
   if (!cuts.length) return { plate, neighbours: [] }
   const { diagnostics: neighbours, holdingOverrides } = checkNeighbours(
     plate,
@@ -29,7 +31,8 @@ export function runPlate(
   // A clamp can hold the outside of one cut and the inside of another.
   // Never let recompilation credit the second cut with the first one's contact.
   const unheld = compilePlate(plate, tools).diagnostics.filter((d) => {
-    if (d.code !== "contour-stock-not-held") return false
+    if (d.code !== "contour-stock-not-held" && d.code !== "part-stock-not-held")
+      return false
     const id = diagnosticOperation(d)
     return id === null || holdingOverrides[id] !== true
   })

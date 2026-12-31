@@ -289,11 +289,13 @@ function* moveSubjects(
   }
 }
 
-/** How far under the stock each contour of a plate is set to cut, by operation. */
+/** How far under the stock each contour and part of a plate is set to cut, by operation. */
 const contourOvercuts = ({ operations }: Plate) =>
   new Map(
     operations.flatMap(({ id, source }) =>
-      source.kind === "contour" ? [[id, source.overcut] as const] : []
+      source.kind === "contour" || source.kind === "part"
+        ? [[id, source.overcut] as const]
+        : []
     )
   )
 

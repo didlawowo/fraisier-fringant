@@ -1,4 +1,5 @@
 import { contourKind } from "../cutting/contour-operation"
+import { partKind } from "../cutting/part/part-operation"
 import type { NcPolicy } from "../compile/nc-unit"
 import { plateMachining } from "../compile/toolpath-bounds"
 import { error, operationSubject } from "../diagnostics"
@@ -207,6 +208,7 @@ export const OPERATION_KINDS: {
   unsupported: unsupportedKind,
   probing: probingKind,
   contour: contourKind,
+  part: partKind,
 }
 
 /**
