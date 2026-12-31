@@ -324,8 +324,7 @@ export const frJob: UiResources["job"] = {
     waitsForCompiled: "En attente d’une plaque sans erreur.",
     checkingMaterial:
       "Vérification de ce que le programme enlève autour de la pièce…",
-    materialFailed:
-      "L’usinage de la pièce n’a pas pu être vérifié. Ouvrez un autre onglet puis revenez pour relancer la vérification.",
+    materialFailed: "L’usinage de la pièce n’a pas pu être vérifié.",
     checkingProgram:
       "Vérification du programme selon le dialecte de la machine…",
     noProgram: "Il n’y a pas de programme à vérifier.",
@@ -371,6 +370,7 @@ export const frJob: UiResources["job"] = {
     openOperation: "Ouvrir l’opération",
     connect: "Connecter",
     showInPrepare: "Voir dans Préparer",
+    checkAgain: "Relancer le contrôle",
     readingAnchors: "Lecture des repères…",
   },
   details: {

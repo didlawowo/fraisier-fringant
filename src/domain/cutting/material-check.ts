@@ -4,6 +4,7 @@ import {
   JoinType,
   areaD,
   inflatePathsD,
+  intersectD,
   unionD,
 } from "clipper2-ts"
 import type { Vec2 } from "../geometry/frame"
@@ -40,6 +41,12 @@ export type WantedPart = Pick<
   readonly endLine: number
 }
 
+/** An operation of the program, whatever its kind, and its lines. */
+export type ProgramOperation = Pick<
+  WantedPart,
+  "operationId" | "startLine" | "endLine"
+>
+
 export type MaterialCheckInput = {
   /** The compiled program's moves. */
   readonly segments: readonly GCodeSegment[]
@@ -58,6 +65,8 @@ export type MaterialCheckInput = {
     readonly stock: Pick<Stock, "width" | "depth" | "height" | "cutouts">
   }
   readonly parts: readonly WantedPart[]
+  /** Every operation of the program, in program order: any of them can spoil a part. */
+  readonly operations: readonly ProgramOperation[]
   /**
    * Where clamps press on the stock, from its unturned minimum corner. Material none of them
    * presses on is loose. Without any, the largest piece left counts as held.
@@ -71,7 +80,10 @@ export type MaterialProblemCode =
 export type MaterialProblem = {
   readonly code: MaterialProblemCode
   readonly severity: "error" | "warning"
+  /** The operation at fault. */
   readonly operationId: string
+  /** The operation of the part bitten, freed or left unfinished; absent when no part is. */
+  readonly partId?: string
   /** The compiled program's line: the first one at fault, or for material left, the last over it. */
   readonly line: number
   /** How many lines are at fault. */
@@ -82,8 +94,6 @@ export type MaterialProblem = {
    * metal a rapid goes through, or of depth under the stock's bottom.
    */
   readonly amount: number
-  /** For a loose piece, whether it holds the part or is waste. */
-  readonly piece?: "part" | "waste"
 }
 
 /** How far into a wall, or past it, the cutter may go before it is reported. */
@@ -273,6 +283,8 @@ function drawParts(
   const wanted = new Uint16Array(cells)
   const surfaces: Surface[] = [{ part: -1, z: -Infinity, kind: "level" }]
   const add = (surface: Surface) => surfaces.push(surface) - 1
+  /** Each part seen from above, `WALL_TOLERANCE` inside its walls. */
+  const solids: Paths[] = []
   for (const [part, { shape, position, rotation }] of parts.entries()) {
     const angle = (rotation * Math.PI) / 180
     const [cos, sin] = [Math.cos(angle), Math.sin(angle)]
@@ -304,6 +316,7 @@ function drawParts(
     }))
     const silhouette = sections[sections.length - 1].paths
     const outline = silhouette.filter((path) => areaD(path) > 0)
+    solids.push(grown(silhouette, -WALL_TOLERANCE - SEAM))
     // From the outside in and the lowest up, each over what it is higher than.
     paint(
       grid,
@@ -323,7 +336,7 @@ function drawParts(
       paint(grid, kept, grown(paths, -WALL_TOLERANCE - SEAM), surface)
     }
   }
-  return { kept, wanted, surfaces }
+  return { kept, wanted, surfaces, solids }
 }
 
 /** A cut through the stock: the move that made it, and how many cells were through by then. */
@@ -466,10 +479,21 @@ function releases(
   return found.reverse()
 }
 
+/** Two parts that share material: the piece they share, seen from above. */
+function overlaps(solids: readonly Paths[]) {
+  return solids.flatMap((paths, later) =>
+    solids.slice(0, later).flatMap((other, earlier) => {
+      const shared = intersectD(paths, other, FillRule.NonZero)
+      const area = shared.reduce((sum, path) => sum + areaD(path), 0)
+      return area > 0 ? [{ earlier, later, area, at: shared[0][0] }] : []
+    })
+  )
+}
+
 /**
- * What a compiled program does wrong to its parts and stock, moves of the parts' own operations
- * only, though every operation's cut is taken into account: each kind of problem once per
- * operation, at its first line. Pure.
+ * What a compiled program does wrong to its parts and stock, whichever of its operations does it:
+ * each kind of problem once per operation and part, at its first line. How deep a cut may go is
+ * known for the operations that cut a part only. Pure.
  */
 export function checkMaterial(input: MaterialCheckInput): MaterialProblem[] {
   const { segments, setup, parts } = input
@@ -501,7 +525,7 @@ export function checkMaterial(input: MaterialCheckInput): MaterialProblem[] {
       ]),
       -Infinity
     )
-  const { kept, wanted, surfaces } = drawParts(grid, parts, frame)
+  const { kept, wanted, surfaces, solids } = drawParts(grid, parts, frame)
 
   const problems = new Map<string, MaterialProblem>()
   const report = (
@@ -510,9 +534,9 @@ export function checkMaterial(input: MaterialCheckInput): MaterialProblem[] {
     line: number,
     at: Point3,
     amount: number,
-    piece?: MaterialProblem["piece"]
+    part = -1
   ) => {
-    const key = `${code}|${operationId}|${piece ?? ""}`
+    const key = `${code}|${operationId}|${part}`
     const known = problems.get(key)
     problems.set(key, {
       code,
@@ -525,9 +549,20 @@ export function checkMaterial(input: MaterialCheckInput): MaterialProblem[] {
         code === "cuts-part"
           ? (known?.amount ?? 0) + amount
           : Math.max(known?.amount ?? 0, amount),
-      ...(piece && { piece }),
+      ...(part >= 0 && { partId: parts[part].operationId }),
     })
   }
+
+  // One part drawn over another hides it from the moves: what they share is found on its own.
+  for (const { earlier, later, area, at } of overlaps(solids))
+    report(
+      "cuts-part",
+      parts[later].operationId,
+      parts[later].startLine,
+      [at.x, at.y, topZ],
+      area,
+      earlier
+    )
 
   const cutters = input.cutters.map((span) => ({
     span,
@@ -537,8 +572,11 @@ export function checkMaterial(input: MaterialCheckInput): MaterialProblem[] {
     cutters.find(
       ({ span }) => move >= span.segmentStart && move < span.segmentEnd
     )?.cutter ?? null
-  const ownerAt = (line: number) =>
-    parts.find((part) => line >= part.startLine && line <= part.endLine)
+  /** The operation a line is in, or the one before it for what stands between two. */
+  const operationAt = (line: number) =>
+    input.operations.reduce((found, operation) =>
+      operation.startLine <= line ? operation : found
+    ).operationId
   const solid = bottomZ + HOLDING_THICKNESS
   const through: number[] = []
   const breaches: Breach[] = []
@@ -561,13 +599,12 @@ export function checkMaterial(input: MaterialCheckInput): MaterialProblem[] {
     if (isProbeSlot(segment.tool)) continue
     const lowest = Math.min(start[2], end[2])
     if (lowest >= topZ) continue
-    const owner = ownerAt(line)
+    const operationId = operationAt(line)
+    const owner = parts.find((part) => part.operationId === operationId)
     const cutter = cutterAt(move)
-    if (!cutter) {
-      if (owner)
-        throw new Error(`The shape of the tool at line ${line} is not known.`)
-      continue
-    }
+    // Whatever it is, it could be cutting a part.
+    if (!cutter)
+      throw new Error(`The shape of the tool at line ${line} is not known.`)
     const { radius } = cutter
     const over = cutterOver(grid, start, end, cutter)
 
@@ -579,38 +616,37 @@ export function checkMaterial(input: MaterialCheckInput): MaterialProblem[] {
         if (rows)
           report(
             "too-deep",
-            owner.operationId,
+            operationId,
             line,
             start[2] < end[2] ? start : end,
             under
           )
       }
-      if (segment.rapid) {
-        // In a groove, the cutter brushes its walls: only what stands well inside is hit.
-        let hit = 0
-        let where: Point3 = end
-        const inside = radius - Math.min(WALL_TOLERANCE, radius / 4)
-        sweep(grid, start, end, inside, (row, from, to) => {
-          for (let column = from; column <= to; column++) {
-            const height = field[row * grid.columns + column]
-            if (height === -Infinity) continue
-            const z = over(row, column)
-            const metal = height - Math.max(z, bottomZ)
-            if (metal <= DEPTH_TOLERANCE || metal <= hit) continue
-            hit = metal
-            where = [
-              grid.x + (column + 0.5) * cell,
-              grid.y + (row + 0.5) * cell,
-              height,
-            ]
-          }
-        })
-        if (hit) report("rapid-in-stock", owner.operationId, line, where, hit)
-      }
+    }
+    if (segment.rapid) {
+      // In a groove, the cutter brushes its walls: only what stands well inside is hit.
+      let hit = 0
+      let where: Point3 = end
+      const inside = radius - Math.min(WALL_TOLERANCE, radius / 4)
+      sweep(grid, start, end, inside, (row, from, to) => {
+        for (let column = from; column <= to; column++) {
+          const height = field[row * grid.columns + column]
+          if (height === -Infinity) continue
+          const z = over(row, column)
+          const metal = height - Math.max(z, bottomZ)
+          if (metal <= DEPTH_TOLERANCE || metal <= hit) continue
+          hit = metal
+          where = [
+            grid.x + (column + 0.5) * cell,
+            grid.y + (row + 0.5) * cell,
+            height,
+          ]
+        }
+      })
+      if (hit) report("rapid-in-stock", operationId, line, where, hit)
     }
 
-    let bitten = 0
-    let bite: Point3 = end
+    const bites = new Map<number, { cells: number; at: Point3 }>()
     sweep(grid, start, end, radius, (row, from, to) => {
       for (let column = from; column <= to; column++) {
         const index = row * grid.columns + column
@@ -620,19 +656,31 @@ export function checkMaterial(input: MaterialCheckInput): MaterialProblem[] {
         field[index] = z
         if (height > solid && z <= solid) through.push(index)
         if (!kept[index]) continue
-        const floor = surfaces[kept[index]].z - DEPTH_TOLERANCE
+        const { part, z: level } = surfaces[kept[index]]
+        const floor = level - DEPTH_TOLERANCE
         if (z >= floor || height < floor) continue
-        if (!bitten)
-          bite = [
-            grid.x + (column + 0.5) * cell,
-            grid.y + (row + 0.5) * cell,
-            Math.max(z, bottomZ),
-          ]
-        bitten++
+        const bite = bites.get(part)
+        if (bite) bite.cells++
+        else
+          bites.set(part, {
+            cells: 1,
+            at: [
+              grid.x + (column + 0.5) * cell,
+              grid.y + (row + 0.5) * cell,
+              Math.max(z, bottomZ),
+            ],
+          })
       }
     })
-    if (bitten && owner)
-      report("cuts-part", owner.operationId, line, bite, bitten * cell * cell)
+    for (const [part, bite] of bites)
+      report(
+        "cuts-part",
+        operationId,
+        line,
+        bite.at,
+        bite.cells * cell * cell,
+        part
+      )
     if (through.length > (breaches.at(-1)?.cells ?? 0))
       breaches.push({ move, cells: through.length })
   }
@@ -653,24 +701,14 @@ export function checkMaterial(input: MaterialCheckInput): MaterialProblem[] {
     (at) => 2 * (cutterAt(at)?.radius ?? 0)
   )) {
     const { line, end } = segments[move]
-    const operationId =
-      ownerAt(line)?.operationId ?? (part < 0 ? null : parts[part].operationId)
-    if (operationId)
-      report(
-        "loose-part",
-        operationId,
-        line,
-        end,
-        area,
-        part < 0 ? "waste" : "part"
-      )
+    report("loose-part", operationAt(line), line, end, area, part)
   }
 
-  /** The last line that cuts over a place. */
-  const lastLineOver = ([x, y]: Point3) => {
+  /** A part's last line that cuts over a place. */
+  const lastLineOver = ({ startLine, endLine }: WantedPart, [x, y]: Point3) => {
     for (let move = segments.length - 1; move >= 0; move--) {
       const { line, start, end, rapid } = segments[move]
-      if (rapid || !ownerAt(line)) continue
+      if (rapid || line < startLine || line > endLine) continue
       const [dx, dy] = [end[0] - start[0], end[1] - start[1]]
       const along = (x - start[0]) * dx + (y - start[1]) * dy
       const t = Math.min(1, Math.max(0, along / (dx * dx + dy * dy || 1)))
@@ -684,9 +722,10 @@ export function checkMaterial(input: MaterialCheckInput): MaterialProblem[] {
     report(
       "left-over",
       part.operationId,
-      lastLineOver(left.at) ?? part.endLine,
+      lastLineOver(part, left.at) ?? part.endLine,
       left.at,
-      left.area
+      left.area,
+      left.part
     )
   }
   return [...problems.values()].sort(

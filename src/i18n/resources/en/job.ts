@@ -315,8 +315,7 @@ export const enJob = {
     waitsForDevice: "Waits for a connected device.",
     waitsForCompiled: "Waits for a plate that compiles.",
     checkingMaterial: "Checking what the program cuts against the part…",
-    materialFailed:
-      "The program could not be checked against the part. Open another tab and come back to check again.",
+    materialFailed: "The program could not be checked against the part.",
     checkingProgram: "Checking the program against the machine's dialect…",
     noProgram: "There is no program to check.",
     machineCannotStart: "The machine cannot start a program now.",
@@ -359,6 +358,7 @@ export const enJob = {
     openOperation: "Open operation",
     connect: "Connect",
     showInPrepare: "Show in Prepare",
+    checkAgain: "Check again",
     readingAnchors: "Reading anchors…",
   },
   details: {

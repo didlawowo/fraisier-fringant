@@ -16,10 +16,11 @@ import { checkProgramMaterial } from "./material-check"
 
 /** What checking a plate's program against the part it cuts gives. */
 export type MaterialCheck =
-  /** The plate does not compile. */
+  /** The plate does not compile, or not with all its parts. */
   | { readonly status: "waiting" }
   | { readonly status: "checking" }
-  | { readonly status: "failed" }
+  /** The check itself failed, such as by taking too long. */
+  | { readonly status: "failed"; readonly retry: () => void }
   | { readonly status: "ready"; readonly diagnostics: readonly Diagnostic[] }
 
 /**
@@ -51,7 +52,7 @@ export function useMaterialCheck(
           null,
       }))
     )
-    if (!request) return "failed"
+    if (!request) return "waiting"
     const { source } = compiled.program
     return {
       plate,
@@ -62,7 +63,7 @@ export function useMaterialCheck(
     }
   }, [plate, compiled, library])
   const checked = typeof subject === "object" ? subject : null
-  const { data, isError } = useQuery({
+  const { data, isError, refetch } = useQuery({
     queryKey: ["material-check", checked?.key ?? "none"],
     queryFn: async ({ signal }) => {
       if (!checked) return []
@@ -82,6 +83,6 @@ export function useMaterialCheck(
   if (subject === null) return null
   if (subject === "waiting") return { status: "waiting" }
   if (diagnostics) return { status: "ready", diagnostics }
-  if (subject === "failed" || isError) return { status: "failed" }
+  if (isError) return { status: "failed", retry: () => void refetch() }
   return { status: "checking" }
 }

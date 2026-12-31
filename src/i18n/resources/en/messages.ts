@@ -1122,10 +1122,14 @@ export const enMessages = {
   malformedStepNcProject: "Malformed STEP-NC project.",
   materialCutsPart:
     "{{p0}}: The cutter bites into the part at line {{n0}} of the program.",
+  materialCutsOtherPart:
+    "{{p0}}: The cutter bites into another part, {{p1}}, at line {{n0}} of the program.",
   materialLeftOver:
     "{{p0}}: Material is left on the part, last cut near line {{n0}} of the program.",
   materialLoosePart:
     "{{p0}}: The part comes loose at line {{n0}} of the program, before its cut ends.",
+  materialLooseOtherPart:
+    "{{p0}}: Another part, {{p1}}, comes loose at line {{n0}} of the program.",
   materialLooseWaste:
     "{{p0}}: A piece of waste comes loose at line {{n0}} of the program and can jam the cutter.",
   materialRapid:

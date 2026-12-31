@@ -1174,10 +1174,14 @@ export const frMessages: UiResources["messages"] = {
   malformedStepNcProject: "Projet STEP-NC mal formé.",
   materialCutsPart:
     "{{p0}} : la fraise mord dans la pièce à la ligne {{n0}} du programme.",
+  materialCutsOtherPart:
+    "{{p0}} : la fraise mord dans une autre pièce, {{p1}}, à la ligne {{n0}} du programme.",
   materialLeftOver:
     "{{p0}} : il reste de la matière sur la pièce, près du dernier passage à la ligne {{n0}} du programme.",
   materialLoosePart:
     "{{p0}} : la pièce se détache à la ligne {{n0}} du programme, avant la fin de sa découpe.",
+  materialLooseOtherPart:
+    "{{p0}} : une autre pièce, {{p1}}, se détache à la ligne {{n0}} du programme.",
   materialLooseWaste:
     "{{p0}} : une chute se détache à la ligne {{n0}} du programme et peut bloquer la fraise.",
   materialRapid:

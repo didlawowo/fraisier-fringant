@@ -42,6 +42,12 @@ export type RunFix =
   | { readonly kind: "read-anchors"; readonly label: string }
   /** Opens the height map the machine applies, with its work Z. */
   | { readonly kind: "height-map"; readonly label: string }
+  /** Checks again what the program leaves of the stock. */
+  | {
+      readonly kind: "check-material"
+      readonly label: string
+      readonly run: () => void
+    }
   /** Checks the plate's design rules in Prepare, which shows what the check finds. */
   | {
       readonly kind: "design-rules"
@@ -529,7 +535,11 @@ export const partMatchesModel: RunCheckRow = {
       case "checking":
         return pending(t("check.checkingMaterial"))
       case "failed":
-        return fail(t("check.materialFailed"))
+        return fail(t("check.materialFailed"), {
+          kind: "check-material",
+          label: t("fix.checkAgain"),
+          run: materialCheck.retry,
+        })
       default:
         return pending(t("check.waitsForCompiled"))
     }

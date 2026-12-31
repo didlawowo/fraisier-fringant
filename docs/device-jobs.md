@@ -42,12 +42,12 @@ The Cut and Measure tabs preview and run their programs interactively: the job p
 
 ### Part check
 
-A plate with an operation that cuts a part out of a 3D model has its compiled program run again on a virtual plate before Run (`src/domain/cutting/material-check.ts`), in a worker. It reads the program's moves, the tools, the stock with its cut-outs, the clamps' contacts and the part wanted where it lies, and nothing of how the cut was planned. Run waits until the check is done, and stays blocked when it could not be. The result is kept while the program, tools, stock, clamps and part stay the same.
+A plate with an operation that cuts a part out of a 3D model has its compiled program run again on a virtual plate before Run (`src/domain/cutting/material-check.ts`), in a worker. It reads the program's moves, the tools, the stock with its cut-outs, the clamps' contacts and the part wanted where it lies, and nothing of how the cut was planned. Run waits until the check is done, and stays blocked when it could not be: **Check again** starts it again. The result is kept while the program, tools, stock, clamps and part stay the same.
 
 - **Blocks Run**: the cutter goes more than 0.1 mm into a wall of the part or 0.05 mm under one of its levels; a rapid move goes through material still there (a groove already cut is free); the part, or a piece of waste large enough to jam the cutter, comes loose before the cut ends; the cut goes deeper under the stock than set.
 - **Warns**: material is left on the part, such as in a corner sharper than the cutter.
 
-The plate is a height map with cells of 0.05 mm, larger for a stock over 250 cm², so a neck narrower than a cell can be missed. A piece counts as held while material joins it to what a clamp presses on, or without a known contact to the largest piece left, however thin the neck. The stock is taken flat, at its set thickness. Only the lines of the operations that cut a part are reported, though what the others remove counts.
+The plate is a height map with cells of 0.05 mm, larger for a stock over 250 cm², so a neck narrower than a cell can be missed. A piece counts as held while material joins it to what a clamp presses on, or without a known contact to the largest piece left, however thin the neck. The stock is taken flat, at its set thickness. Every operation of the program is checked against every part: another part's cut, a contour or an imported NC file that bites into a part, frees it or makes a rapid move through material blocks Run, naming the operation at fault and the part. Only the operations that cut a part have a set depth under the stock to be checked against.
 
 ## Transaction
 
