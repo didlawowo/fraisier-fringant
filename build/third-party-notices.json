@@ -28,7 +28,7 @@
       "graceful-fs@4.2.11",
       "has-flag@4.0.0",
       "i18next@26.7.2",
-      "js-yaml@4.3.2",
+      "js-yaml@4.3.3",
       "jsonfile@6.2.1",
       "lazy-val@1.0.5",
       "lodash.escaperegexp@4.1.2",
@@ -569,7 +569,7 @@
       ],
       "text": "51b2277af2c67caf"
     },
-    "js-yaml@4.3.2": {
+    "js-yaml@4.3.3": {
       "license": "MIT",
       "source": "https://github.com/nodeca/js-yaml",
       "attribution": [
