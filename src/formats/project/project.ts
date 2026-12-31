@@ -11,7 +11,7 @@ import { isJsonObject } from "../upgrade/json"
 import { upgradePlate, withNotices } from "../upgrade/plate"
 import type { PlateUpgrade } from "../upgrade/plate"
 import {
-  MEASURED_PROJECT_SCHEMA_VERSION,
+  PART_PROJECT_SCHEMA_VERSION,
   PROJECT_SCHEMA_VERSION,
   ProjectDocumentSchema,
 } from "./document"
@@ -183,7 +183,7 @@ function readPayload(
   if (!version.success)
     throw new Error("The project data has no valid format version.")
   const { schemaVersion } = version.data
-  if (schemaVersion > MEASURED_PROJECT_SCHEMA_VERSION)
+  if (schemaVersion > PART_PROJECT_SCHEMA_VERSION)
     throw new Error(
       `This project was saved by a newer version of OpenSpindle (project format ${schemaVersion}). Update OpenSpindle to open it.`
     )
