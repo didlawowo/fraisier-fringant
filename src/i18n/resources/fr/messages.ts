@@ -393,6 +393,8 @@ export const frMessages: UiResources["messages"] = {
     "{{p0}} : Les dents de la fraise sont plus courtes que la profondeur de coupe et sa queue est plus large : elle heurterait la matière.",
   partFlutesShortForOperation:
     "{{p0}} : Les dents de la fraise sont plus courtes que la profondeur de coupe : sa queue peut frotter dans la découpe.",
+  partRoundedFeetForOperation:
+    "{{p0}} : Les coins de la fraise sont arrondis : elle laisse du métal au pied des parois. Prenez une fraise à bout carré.",
   partFromModel: "Pièce depuis un modèle",
   partOutsideStockForOperation: "{{p0}} : La pièce sort de la matière.",
   partOverCutoutForOperation:

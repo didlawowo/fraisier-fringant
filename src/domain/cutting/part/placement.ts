@@ -61,6 +61,8 @@ type OtherCut = {
   readonly metal: Region
   /** How wide it cuts around that. */
   readonly width: number
+  /** What it is to stay clear of besides, where it asks for more than the part. */
+  readonly margin?: number
 }
 
 /** The part's outline and its through-holes where it lies, in the stock's own X and Y. */
@@ -101,10 +103,11 @@ function otherCuts(
     const { name } = operation
     const width =
       boundTool(operation, other.tool, plate, tools)?.diameter ?? diameter
+    const { margin } = other
     if (other.kind === "part")
-      return [{ name, metal: filled(partRegion(other)), width }]
+      return [{ name, metal: filled(partRegion(other)), width, margin }]
     const metal = regionOf([contourArea(other.shape, 0)])
-    return [{ name, metal, width: other.keep === "inside" ? width : 0 }]
+    return [{ name, metal, width: other.keep === "inside" ? width : 0, margin }]
   })
 }
 
@@ -116,8 +119,9 @@ function touching(
   topZ: number
 ): PartProblem[] {
   const part = filled(partRegion(source))
-  return others.flatMap(({ name, metal, width }): PartProblem[] => {
-    const around = grow(part, Math.max(diameter, width) + source.margin)
+  return others.flatMap(({ name, metal, width, margin = 0 }): PartProblem[] => {
+    const clear = Math.max(source.margin, margin)
+    const around = grow(part, Math.max(diameter, width) + clear)
     const shared = common(around, metal)
     if (!wide(shared)) return []
     const { x, y } = shared[0][0]
@@ -128,7 +132,7 @@ function touching(
 
 /** The plate's parts a contour comes too close to, as each part's own check sees it. */
 export function meetsParts(
-  { shape, keep }: Pick<ContourSource, "shape" | "keep">,
+  { shape, keep, margin }: Pick<ContourSource, "shape" | "keep" | "margin">,
   diameter: number,
   plate: Plate,
   tools: readonly Tool[],
@@ -138,6 +142,7 @@ export function meetsParts(
     name: "",
     metal: regionOf([contourArea(shape, 0)]),
     width: keep === "inside" ? diameter : 0,
+    margin,
   }
   return plate.operations.flatMap((operation): ClearanceProblem[] => {
     const { name, source, suppressed } = operation

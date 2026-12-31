@@ -58,6 +58,13 @@ export function followsFlutes(
   return shankDiameter != null && shankDiameter > diameter ? "wider" : "rubs"
 }
 
+/** Corners rounder than this leave metal at the foot of a wall that shows, mm. */
+const SHARP_CORNER = 0.05
+
+/** Whether a tool's rounded corners leave metal at the foot of the walls it cuts. */
+export const roundsFeet = ({ geometry }: Pick<Tool, "geometry">) =>
+  (geometry.cornerRadius ?? 0) > SHARP_CORNER
+
 /** The holes of every level leave a cutter of this diameter as much room again to move. */
 function fitsHoles(shape: PartShape, diameter: number) {
   return shape.levels.every(({ rings }) =>
@@ -89,7 +96,9 @@ export function suggestedTool(
   const { stock } = plate.setup
   const every = cutters(tools)
   const long = every.filter((tool) => stock && cutsThrough(tool, stock))
-  const all = long.length ? long : every
+  const reaching = long.length ? long : every
+  const flat = reaching.filter((tool) => !roundsFeet(tool))
+  const all = flat.length ? flat : reaching
   const widest = Math.min(shape.width, shape.depth) / 8
   const handy = all.filter(
     ({ diameter }) => diameter <= widest && fitsHoles(shape, diameter)

@@ -377,6 +377,8 @@ export const enMessages = {
     "{{p0}}: The tool's flutes are shorter than the cut is deep, and its shank is wider: it would hit the stock.",
   partFlutesShortForOperation:
     "{{p0}}: The tool's flutes are shorter than the cut is deep: its shank may rub in the cut.",
+  partRoundedFeetForOperation:
+    "{{p0}}: The tool's corners are rounded: it leaves metal at the foot of the walls. Use a square-ended cutter.",
   partFromModel: "Part from a model",
   partOutsideStockForOperation: "{{p0}}: The part leaves the stock.",
   partOverCutoutForOperation: "{{p0}}: The part crosses a through-cutout.",

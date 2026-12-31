@@ -11,7 +11,7 @@ import { holderGeometry } from "../contour-tool"
 import { partOnPlate, reviewPart } from "./placement"
 import type { PartProblem } from "./placement"
 import { wholeCut } from "./plan"
-import { followsFlutes } from "./setup"
+import { followsFlutes, roundsFeet } from "./setup"
 import type { PartPlanError } from "./plan"
 
 export const PART_PLAN_MESSAGES: Record<PartPlanError, string> = {
@@ -105,6 +105,14 @@ export const partKind: OperationKind<"part"> = {
         warning(
           "part-flutes-short",
           `${operation.name}: The tool's flutes are shorter than the cut is deep: its shank may rub in the cut.`,
+          details(operation)
+        )
+      )
+    if (roundsFeet(tool))
+      diagnostics.push(
+        warning(
+          "part-rounded-feet",
+          `${operation.name}: The tool's corners are rounded: it leaves metal at the foot of the walls. Use a square-ended cutter.`,
           details(operation)
         )
       )

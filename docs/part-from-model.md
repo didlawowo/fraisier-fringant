@@ -12,7 +12,7 @@ A straight cutter makes flat areas and upright walls, from above. A face is refu
 
 The settings are those of a [cutout](contour-setup.md). The cutter proposed is the widest that turns easily in the part's holes, preferring one the plate already uses, then one with complete settings, then one meant for the stock's material.
 
-Its flutes should be as long as the cut is deep. Where the tool library says they are shorter, the part cannot run when what follows them, the shank or a shoulder, is wider than the cut; otherwise a warning says that it may rub. Flutes of unknown length are not checked.
+Its flutes should be as long as the cut is deep. Where the tool library says they are shorter, the part cannot run when what follows them, the shank or a shoulder, is wider than the cut; otherwise a warning says that it may rub. Flutes of unknown length are not checked. A cutter with rounded corners is not proposed, and choosing one gives a warning: it leaves metal at the foot of the walls, which the [part check](device-jobs.md#part-check) may refuse.
 
 ## The place in the stock
 

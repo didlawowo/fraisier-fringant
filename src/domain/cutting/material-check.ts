@@ -116,7 +116,10 @@ const MAX_CELLS = 10_000_000
 const HOLDING_THICKNESS = 0.1
 /** Less material than this left on a part is what a round cutter leaves in a corner. */
 const LEFT_OVER_AREA = 0.5
-/** More than this left where the cutter had room to go was forgotten, mm². */
+/**
+ * More than this left where the cutter had room to go was forgotten, mm². Lone cells are how the
+ * map rounds a wall: only those in a block of two by two count.
+ */
 const NOT_CLEARED_AREA = 0.02
 /** Tabs and the ramps down from them leave at most this share of a part's outline uncut. */
 const TABBED_SHARE = 0.75
@@ -863,6 +866,7 @@ function leftOver(
     forgottenAt: null as number | null,
     uncutAt: null as number | null,
   }))
+  const roomy = new Uint8Array(wanted.length)
   for (const [index, surface] of wanted.entries()) {
     if (!surface || field[index] === -Infinity) continue
     const { part, z, kind } = surfaces[surface]
@@ -878,6 +882,9 @@ function leftOver(
     tally.left++
     tally.at ??= index
     if (crowded[index]) continue
+    roomy[index] = 1
+    const above = index - grid.columns
+    if (!roomy[index - 1] || !roomy[above] || !roomy[above - 1]) continue
     tally.forgotten++
     tally.forgottenAt ??= index
   }
