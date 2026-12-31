@@ -118,7 +118,8 @@ const HOLDING_THICKNESS = 0.1
 const LEFT_OVER_AREA = 0.5
 /**
  * More than this left where the cutter had room to go was forgotten, mm². Lone cells are how the
- * map rounds a wall: only those in a block of two by two count.
+ * map rounds a wall: only those in a block of two by two count,
+ * unless together they are as much as `LEFT_OVER_AREA`: a long, thin ridge.
  */
 const NOT_CLEARED_AREA = 0.02
 /** Tabs and the ramps down from them leave at most this share of a part's outline uncut. */
@@ -862,8 +863,10 @@ function leftOver(
     around: 0,
     uncut: 0,
     forgotten: 0,
+    roomy: 0,
     at: null as number | null,
     forgottenAt: null as number | null,
+    roomyAt: null as number | null,
     uncutAt: null as number | null,
   }))
   const roomy = new Uint8Array(wanted.length)
@@ -883,6 +886,8 @@ function leftOver(
     tally.at ??= index
     if (crowded[index]) continue
     roomy[index] = 1
+    tally.roomy++
+    tally.roomyAt ??= index
     const above = index - grid.columns
     if (!roomy[index - 1] || !roomy[above] || !roomy[above - 1]) continue
     tally.forgotten++
@@ -892,8 +897,12 @@ function leftOver(
   return tallies.flatMap((tally, part) => {
     const attached = tally.uncut > tally.around * TABBED_SHARE
     const cells = tally.left + (attached ? tally.uncut : 0)
-    const forgotten = tally.forgotten * cellArea >= NOT_CLEARED_AREA
-    const index = forgotten ? tally.forgottenAt : (tally.at ?? tally.uncutAt)
+    const forgotten =
+      tally.forgotten * cellArea >= NOT_CLEARED_AREA ||
+      tally.roomy * cellArea >= LEFT_OVER_AREA
+    const index = forgotten
+      ? (tally.forgottenAt ?? tally.roomyAt)
+      : (tally.at ?? tally.uncutAt)
     if (index === null || (!forgotten && cells * cellArea < LEFT_OVER_AREA))
       return []
     const column = index % grid.columns

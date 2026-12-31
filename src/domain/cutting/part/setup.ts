@@ -4,6 +4,7 @@ import type { Operation } from "../../operations/operation"
 import type { Plate } from "../../plate/plate"
 import type { Stock } from "../../stock/stock"
 import type { Tool } from "../../tools/tool"
+import { toolKindKey } from "../../tools/tool"
 import { isProbeSlot, lowestFree } from "../../tools/tool-table"
 import { cutters, missingRates, presetRates } from "../contour-setup"
 import type { Rates } from "../contour-setup"
@@ -61,8 +62,12 @@ export function followsFlutes(
 /** Corners rounder than this leave metal at the foot of a wall that shows, mm. */
 const SHARP_CORNER = 0.05
 
-/** Whether a tool's rounded corners leave metal at the foot of the walls it cuts. */
-export const roundsFeet = ({ geometry }: Pick<Tool, "geometry">) =>
+/** Whether a tool's ball or rounded corners leave metal at the foot of the walls it cuts. */
+export const roundsFeet = ({
+  kind,
+  geometry,
+}: Pick<Tool, "kind" | "geometry">) =>
+  /\bball\b/.test(toolKindKey(kind)) ||
   (geometry.cornerRadius ?? 0) > SHARP_CORNER
 
 /** The holes of every level leave a cutter of this diameter as much room again to move. */
