@@ -68,6 +68,7 @@ export const frPrepare: UiResources["prepare"] = {
       "holder-hits": "Le porte-outil toucherait",
       "touches-other-cut": "Trop près d’une autre découpe",
       "loose-stock": "Un bout de plaque se détacherait à côté",
+      "tabs-not-held": "Pas assez de métal autour pour ses attaches",
       "stock-not-held": "Aucune bride ne tient la plaque autour",
       "loose-part": "La pièce peut se détacher",
       "invalid-input": "La place ne peut pas être vérifiée",

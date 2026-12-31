@@ -356,6 +356,8 @@ export const enMessages = {
   partToolTooLargeForGapForOperation:
     "{{p0}}: The tool is too large for a hole, a pocket or a gap of the part.",
   partTabsDoNotFitForOperation: "{{p0}}: The part's tabs do not fit around it.",
+  partTabsNotHeldForOperation:
+    "{{p0}}: The part's tabs do not fit in the stock around it.",
   partLimitExceededForOperation:
     "{{p0}}: The part exceeds the planning limits.",
   partNotHeldForOperation: "{{p0}}: No clamp holds the outside of the stock.",

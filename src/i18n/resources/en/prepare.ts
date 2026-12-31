@@ -64,6 +64,7 @@ export const enPrepare = {
       "holder-hits": "The tool holder would hit",
       "touches-other-cut": "Too close to another cut",
       "loose-stock": "A piece of stock beside it would come loose",
+      "tabs-not-held": "Too little stock around it for its tabs",
       "stock-not-held": "No clamp holds the stock around it",
       "loose-part": "The part may come loose",
       "invalid-input": "The place cannot be checked",

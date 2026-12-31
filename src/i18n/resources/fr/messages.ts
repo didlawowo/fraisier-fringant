@@ -370,6 +370,8 @@ export const frMessages: UiResources["messages"] = {
     "{{p0}} : La fraise est trop grosse pour un trou, un creux ou un passage de la pièce.",
   partTabsDoNotFitForOperation:
     "{{p0}} : Les attaches de la pièce ne tiennent pas autour d’elle.",
+  partTabsNotHeldForOperation:
+    "{{p0}} : La plaque ne laisse pas assez de métal autour de la pièce pour ses attaches.",
   partLimitExceededForOperation:
     "{{p0}} : La pièce dépasse les limites de calcul.",
   partNotHeldForOperation:
