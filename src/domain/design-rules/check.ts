@@ -146,7 +146,7 @@ function toolRadii(plate: Plate, library: readonly Tool[]) {
  * Lines that move Z alone in machine coordinates (`G53 G0 Z…`): lifts to the machine's
  * clearance, which the program's work coordinates cannot follow.
  */
-function liftLines(lines: readonly string[]): number[] {
+export function liftLines(lines: readonly string[]): number[] {
   const lifts: number[] = []
   for (const [index, line] of lines.entries())
     if (line.includes("53") && machineRetract(readNcBlock(line)))

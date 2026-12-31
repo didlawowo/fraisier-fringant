@@ -1172,6 +1172,18 @@ export const frMessages: UiResources["messages"] = {
   makera3dWiredProbe: "Sonde filaire 3D Makera",
   makeraWiredProbe20: "Sonde filaire Makera 2.0",
   malformedStepNcProject: "Projet STEP-NC mal formé.",
+  materialCutsPart:
+    "{{p0}} : la fraise mord dans la pièce à la ligne {{n0}} du programme.",
+  materialLeftOver:
+    "{{p0}} : il reste de la matière sur la pièce, près du dernier passage à la ligne {{n0}} du programme.",
+  materialLoosePart:
+    "{{p0}} : la pièce se détache à la ligne {{n0}} du programme, avant la fin de sa découpe.",
+  materialLooseWaste:
+    "{{p0}} : une chute se détache à la ligne {{n0}} du programme et peut bloquer la fraise.",
+  materialRapid:
+    "{{p0}} : un déplacement rapide traverse {{n0}} mm de matière à la ligne {{n1}} du programme.",
+  materialTooDeep:
+    "{{p0}} : la fraise descend {{n0}} mm sous la matière à la ligne {{n1}} du programme, plus bas que réglé.",
   matte: "Mat",
   maxCutDepth: "Profondeur de coupe maximale",
   maxCuttingFeed: "Avance de coupe maximale",

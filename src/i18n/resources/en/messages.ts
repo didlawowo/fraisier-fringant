@@ -1120,6 +1120,18 @@ export const enMessages = {
   makera3dWiredProbe: "Makera 3D Wired Probe",
   makeraWiredProbe20: "Makera Wired Probe 2.0",
   malformedStepNcProject: "Malformed STEP-NC project.",
+  materialCutsPart:
+    "{{p0}}: The cutter bites into the part at line {{n0}} of the program.",
+  materialLeftOver:
+    "{{p0}}: Material is left on the part, last cut near line {{n0}} of the program.",
+  materialLoosePart:
+    "{{p0}}: The part comes loose at line {{n0}} of the program, before its cut ends.",
+  materialLooseWaste:
+    "{{p0}}: A piece of waste comes loose at line {{n0}} of the program and can jam the cutter.",
+  materialRapid:
+    "{{p0}}: A rapid move goes through {{n0}} mm of material at line {{n1}} of the program.",
+  materialTooDeep:
+    "{{p0}}: The cutter goes {{n0}} mm under the stock at line {{n1}} of the program, deeper than set.",
   matte: "Matte",
   maxCutDepth: "Max cut depth",
   maxCuttingFeed: "Max cutting feed",
