@@ -364,6 +364,61 @@ export const frMessages: UiResources["messages"] = {
   connectionLostTheJobMayStillBeRunningOn:
     "Connexion perdue. Le travail est peut-être encore en cours sur la machine ; vérifiez-la avant de vous reconnecter.",
   consoleCommand: "Commande de console",
+  partTooThinForOperation:
+    "{{p0}} : La pièce est plus fine que la matière. Prenez de la matière de son épaisseur.",
+  partToolTooLargeForGapForOperation:
+    "{{p0}} : La fraise est trop grosse pour un trou, un creux ou un passage de la pièce.",
+  partTabsDoNotFitForOperation:
+    "{{p0}} : Les attaches de la pièce ne tiennent pas autour d’elle.",
+  partLimitExceededForOperation:
+    "{{p0}} : La pièce dépasse les limites de calcul.",
+  partNotHeldForOperation:
+    "{{p0}} : Aucune bride ne tient l’extérieur de la matière.",
+  partLooseStockForOperation:
+    "{{p0}} : Un morceau de matière se détacherait à côté de la pièce.",
+  partLooseForOperation: "{{p0}} : La pièce découpée peut se détacher.",
+  partInvalidClearanceForOperation:
+    "{{p0}} : Les données de dégagement de la pièce sont invalides.",
+  partInvalidDimensionsForOperation:
+    "{{p0}} : Les dimensions de la pièce sont invalides.",
+  partRoundedCornersForOperation:
+    "{{p0}} : Les coins intérieurs gardent le rayon de la fraise.",
+  partHolderUnknownForOperation:
+    "{{p0}} : Le passage du porte-outil n’a pas pu être vérifié.",
+  partFixtureFromPhotoForOperation:
+    "{{p0}} : Des fixations ne sont placées que d’après la photo. Vérifiez leur place, puis verrouillez-les.",
+  partFromModel: "Pièce depuis un modèle",
+  partOutsideStockForOperation: "{{p0}} : La pièce sort de la matière.",
+  partOverCutoutForOperation:
+    "{{p0}} : La pièce passe sur un trou de la matière.",
+  partHitsClampForOperation: "{{p0}} : L’outil passe trop près d’une bride.",
+  partHitsClampNamed:
+    "{{p0}} : L’outil passe trop près d’une bride. Fixation ou découpe : {{p1}}.",
+  partHitsScrewForOperation: "{{p0}} : L’outil passe trop près d’une vis.",
+  partHitsScrewNamed:
+    "{{p0}} : L’outil passe trop près d’une vis. Fixation ou découpe : {{p1}}.",
+  partHitsObstacleForOperation:
+    "{{p0}} : L’outil passe trop près d’un obstacle.",
+  partHitsObstacleNamed:
+    "{{p0}} : L’outil passe trop près d’un obstacle. Fixation ou découpe : {{p1}}.",
+  partHolderHitsForOperation:
+    "{{p0}} : Le porte-outil touche la matière ou une fixation.",
+  partHolderHitsNamed:
+    "{{p0}} : Le porte-outil touche la matière ou une fixation. Fixation ou découpe : {{p1}}.",
+  partTouchesOtherCutForOperation:
+    "{{p0}} : La pièce touche une autre découpe.",
+  partTouchesOtherCutNamed:
+    "{{p0}} : La pièce touche une autre découpe. Fixation ou découpe : {{p1}}.",
+  partToolTooLargeForOperation:
+    "{{p0}} : La fraise est trop grosse pour un trou de la pièce.",
+  partTooTallForOperation: "{{p0}} : La pièce est plus épaisse que la matière.",
+  partTabTooHighForOperation:
+    "{{p0}} : Une attache est plus haute que la matière.",
+  partTabsOverlapForOperation:
+    "{{p0}} : Les attaches et leurs rampes se chevauchent.",
+  partNoStockForOperation:
+    "{{p0}} : La pièce demande de la matière sur la plaque.",
+  partNoToolForOperation: "{{p0}} : Choisissez une fraise pour la pièce.",
   contour: "Contour",
   contourFixtureName: "Fixation ou contour : {{p0}}.",
   contourFixtureFromPhotoForOperation:

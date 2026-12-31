@@ -1,4 +1,5 @@
 import { ContourEditor } from "@/features/contour/contour-editor"
+import { PartEditor } from "@/features/part/part-editor"
 import { useEffect, useId, useMemo } from "react"
 import { useTranslation } from "react-i18next"
 import { FileCode2, RefreshCw } from "lucide-react"
@@ -405,9 +406,8 @@ export function OperationEditor({
       return (
         <ContourEditor key={operation.id} plate={plate} id={operation.id} />
       )
-    // The part's own editor comes with its screen.
     case "part":
-      return null
+      return <PartEditor key={operation.id} plate={plate} id={operation.id} />
     case "file":
       return <FileEditor plate={plate} operation={{ ...operation, source }} />
     case "pcb":

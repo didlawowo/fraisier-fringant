@@ -1,5 +1,12 @@
 import { AddContour } from "@/features/contour/add-contour"
-import { Scissors, ArrowLeft, CircuitBoard, Crosshair } from "lucide-react"
+import { AddPart } from "@/features/part/add-part"
+import {
+  Scissors,
+  ArrowLeft,
+  CircuitBoard,
+  Crosshair,
+  Shapes,
+} from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
@@ -24,13 +31,19 @@ export function AddOperationDialog({
   const { t } = useTranslation("prepare")
   const probingDescription = useProbingDescription()
   const probingReason = useProbingReason()
-  const [chosen, choose] = useState<"pcb" | "probing" | "contour" | null>(
-    preset ?? null
-  )
+  const [chosen, choose] = useState<
+    "pcb" | "probing" | "contour" | "part" | null
+  >(preset ?? null)
   if (chosen === "contour")
     return (
       <AppDialog title={t("cut.title")} onClose={onClose}>
         <AddContour back={() => choose(null)} close={onClose} />
+      </AppDialog>
+    )
+  if (chosen === "part")
+    return (
+      <AppDialog title={t("part.title")} width="wide" onClose={onClose}>
+        <AddPart back={() => choose(null)} close={onClose} />
       </AppDialog>
     )
   if (chosen === "probing")
@@ -63,6 +76,12 @@ export function AddOperationDialog({
           title={t("cut.title")}
           description={t("cut.shapes")}
           onSelect={() => choose("contour")}
+        />
+        <SourceItem
+          icon={<Shapes />}
+          title={t("part.title")}
+          description={t("part.description")}
+          onSelect={() => choose("part")}
         />
         <SourceItem
           icon={<CircuitBoard />}

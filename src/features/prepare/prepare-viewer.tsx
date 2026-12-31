@@ -1,4 +1,5 @@
 import { useContour } from "@/features/contour/use-contour"
+import { usePart } from "@/features/part/use-part"
 import { SurveyView } from "./survey-view"
 import {
   shownBedPicture,
@@ -362,6 +363,7 @@ export function PrepareViewer() {
   const ghosts = useGhosts()
   const baseProblems = useWorkspaceProblems()
   const contour = useContour(plate, selection.operationId)
+  const part = usePart(plate, selection.operationId)
   const marked = useMemo(() => {
     if (!contour) return baseProblems
     const problems = [...baseProblems.problems]
@@ -458,6 +460,7 @@ export function PrepareViewer() {
         contour && !moving && !picking
           ? { ...contour, diameter: contour.tool?.diameter ?? null }
           : null,
+      part: moving || picking ? null : part,
       selection: target ? arrange.selection : null,
       moving,
       axes: arrange.axes,
@@ -484,6 +487,7 @@ export function PrepareViewer() {
   }, [
     target,
     contour,
+    part,
     camera.oneBed,
     arrange,
     pickedEdges,

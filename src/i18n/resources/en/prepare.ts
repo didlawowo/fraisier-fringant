@@ -1,4 +1,74 @@
 export const enPrepare = {
+  part: {
+    title: "Part from a model",
+    description: "A STEP or GLB file, cut out of the stock",
+    back: "Previous step",
+    next: "Choose the cutter",
+    reading: "Reading the model…",
+    unreadable: "This model could not be read.",
+    faceHint:
+      "The coloured face looks up at the cutter. Click another face to turn it up; orbit the view to see underneath.",
+    faceAria: "Face turned to the cutter",
+    viewAria: "3D view of {{name}}",
+    viewUnavailable:
+      "The 3D view is not available. Choose the face with the buttons.",
+    face: {
+      top: "Top",
+      bottom: "Bottom",
+      front: "Front",
+      back: "Back",
+      left: "Left",
+      right: "Right",
+    },
+    summary_one: "{{size}} mm · {{count}} level",
+    summary_other: "{{size}} mm · {{count}} levels",
+    close:
+      "The stock is {{stock}} mm thick and the model {{model}} mm: the part takes the stock’s thickness.",
+    takeThickness: "Take the stock’s thickness ({{stock}} mm)",
+    refused: {
+      thickness:
+        "The model is {{model}} mm thick this way up and the stock {{stock}} mm. Use stock of the same thickness.",
+      title: "This face cannot be machined",
+      never: "This model cannot be machined from one side",
+      empty: "There is no volume to cut out.",
+      sloped:
+        "It has slopes or curves. A straight cutter only makes flat areas and upright walls.",
+      "hidden-underside":
+        "Some recesses are hidden underneath, where the cutter cannot reach. Try the opposite face.",
+      "several-parts":
+        "The model holds several separate parts. Save each in a file of its own.",
+      "too-complex": "The model is too detailed. Export it with less detail.",
+      stock: "The part is cut deeper than the stock’s {{stock}} mm.",
+    },
+    lay: "Place the part",
+    noRoom:
+      "The stock has no room left for this part. Move a part or a clamp, or use a thinner cutter.",
+    legend:
+      "Drag the part to move it and pull the round handle to turn it. The cutter’s path is blue; the part turns red where something is in its way.",
+    photo:
+      "The photo places the stock to about 1 mm. Verify its position on the machine.",
+    rotation: "Rotation",
+    copy: "Add a copy",
+    copyName: "{{name}} {{number}}",
+    roomSearching: "Looking for the room left…",
+    room_zero: "The stock has no room left for a copy.",
+    room_one: "There is room for {{count}} more copy.",
+    room_other: "There is room for {{count}} more copies.",
+    obstructionBy: "{{reason}}: {{name}}",
+    obstruction: {
+      "outside-stock": "Too close to the stock’s edge",
+      "over-cutout": "Over a hole in the stock",
+      "hits-clamp": "Too close to a clamp",
+      "hits-screw": "Too close to a screw",
+      "hits-obstacle": "Too close to an obstacle",
+      "holder-hits": "The tool holder would hit",
+      "touches-other-cut": "Too close to another cut",
+      "loose-stock": "A piece of stock beside it would come loose",
+      "stock-not-held": "No clamp holds the stock around it",
+      "loose-part": "The part may come loose",
+      "invalid-input": "The place cannot be checked",
+    },
+  },
   cut: {
     title: "Cutout",
     shapes: "Circle or rectangle",
