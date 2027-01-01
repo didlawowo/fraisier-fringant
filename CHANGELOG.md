@@ -4,6 +4,12 @@ Every notable change to OpenSpindle, newest first. The project follows
 [semantic versioning](https://semver.org/) and
 [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [0.38.0] — 2027-01-01
+
+### Features
+
+- *(machine)* La machine s'ouvre en volet, l'historique se consulte et les découpes se placent plus facilement (#209)
+
 ## [0.37.2] — 2027-01-01
 
 ### Fixes
