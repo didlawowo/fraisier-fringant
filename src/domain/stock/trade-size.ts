@@ -16,3 +16,12 @@ export function tradeSize(value: number): number {
 export function proposedSize(seen: number, cropped: boolean): number {
   return cropped ? Math.max(1, Math.round(seen)) : tradeSize(seen)
 }
+
+/**
+ * The trade size near a side a photo or a probe gave, to propose beside it; null for a side of
+ * whole millimetres, which someone chose.
+ */
+export function measuredTradeSize(value: number): number | null {
+  if (!Number.isFinite(value) || value <= 0) return null
+  return Math.abs(value - Math.round(value)) < 0.0005 ? null : tradeSize(value)
+}

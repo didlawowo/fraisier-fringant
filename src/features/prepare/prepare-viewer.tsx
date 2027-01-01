@@ -5,6 +5,7 @@ import {
   shownBedPicture,
   useBedPicture,
 } from "@/features/bed-photo/bed-picture"
+import { PhotoProgress } from "@/features/bed-photo/photo-progress"
 import { useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import type { TFunction } from "i18next"
@@ -545,6 +546,7 @@ export function PrepareViewer() {
       ) : null}
       <DesignRuleResults />
       <ViewerToolbar camera={camera} />
+      <PhotoProgress />
       <ArrangeHint target={target} pick={pick} />
       <ArrangeMenu
         request={menu}

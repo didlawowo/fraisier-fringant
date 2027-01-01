@@ -155,6 +155,8 @@ export function BedViewer({
         arrange.current?.changeCutout(plateId, index, cut) ?? false,
       move: (plateId, item, delta) =>
         arrange.current?.move(plateId, item, delta) ?? false,
+      turn: (plateId, fixtureId, placed) =>
+        arrange.current?.turn(plateId, fixtureId, placed) ?? false,
       menu: (request) => arrange.current?.menu(request),
       hole: (request) => arrange.current?.hole(request),
       pick: (pick) => arrange.current?.pick(pick),

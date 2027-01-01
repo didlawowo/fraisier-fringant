@@ -20,9 +20,11 @@ import { DIMENSION_AXES } from "@/components/workspace/measurement-input"
 import { kitForSetup } from "@/domain/fixtures/catalog"
 import type { PlateSetup } from "@/domain/plate/plate"
 import { STOCK_TURN_LIMIT } from "@/domain/plate/stock-turn"
+import { measuredTradeSize } from "@/domain/stock/trade-size"
 import { STOCK_MATERIALS, UNSPECIFIED_STOCK_NAME } from "@/domain/stock/stock"
 import type { Stock } from "@/domain/stock/stock"
 import { openDialog } from "@/features/shell/dialogs"
+import { shownNumber } from "@/i18n/renderer"
 import { stockLabel } from "../stock/stock-label"
 import { StockSwatch } from "../stock/stock-swatch"
 import { CutoutFields } from "../stock/cutout-fields"
@@ -118,6 +120,37 @@ function StockMaterial({
   )
 }
 
+/** The common size near a side that was seen or measured, one click away; nothing for a whole one. */
+function TradeSize({
+  dimension,
+  value,
+  disabled,
+  onChoose,
+}: {
+  dimension: string
+  value: number
+  disabled?: boolean
+  onChoose: (value: number) => void
+}) {
+  const { t } = useTranslation("prepare")
+  const size = measuredTradeSize(value)
+  if (size === null) return null
+  const text = shownNumber(size)
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      className="shrink-0"
+      disabled={disabled}
+      aria-label={t("stock.tradeSizeAria", { dimension, size: text })}
+      title={t("stock.tradeSizeTitle")}
+      onClick={() => onChoose(size)}
+    >
+      <span className="font-numeric">{text}</span> mm
+    </Button>
+  )
+}
+
 /** The plate's stock: which material block, and its size. */
 export function StockFields({
   plateId,
@@ -203,6 +236,19 @@ export function StockFields({
                   })
                 }
               />
+              {key !== "height" && (
+                <TradeSize
+                  dimension={t(labelKey)}
+                  value={stock[key]}
+                  disabled={disabled}
+                  onChoose={(value) =>
+                    onChange({
+                      stock: { ...stock, [key]: value },
+                      stockSource: "assigned",
+                    })
+                  }
+                />
+              )}
             </Field>
           ))}
           <Field orientation="horizontal">

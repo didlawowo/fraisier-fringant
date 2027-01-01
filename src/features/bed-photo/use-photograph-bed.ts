@@ -2,6 +2,7 @@ import { discoverBed } from "@/domain/fixtures/bed-discovery"
 import { useTranslation } from "react-i18next"
 import { toast } from "@/components/ui/toast"
 import { log } from "@/app/errors/log"
+import { openDialog } from "@/features/shell/dialogs"
 import { firmwareSetup } from "@/app/workspace/firmware-setup"
 import { bedPositionOf } from "@/app/workspace/machine-program"
 import { useSelectedPlate } from "@/app/workspace/workspace-context"
@@ -47,6 +48,7 @@ import {
   useMachineSnapshot,
 } from "@/platform/machine"
 import {
+  currentBedPicture,
   requestStop,
   setBedPicture,
   setShooting,
@@ -185,6 +187,11 @@ export function usePhotographBed() {
       }
       keepGoing()
       await park()
+      setShooting({
+        done: photos.length,
+        total: stops.length,
+        assembling: true,
+      })
       const pictures = await Promise.all(
         photos.map(({ capture, spindleY }) => capture(spindleY))
       )
@@ -279,13 +286,14 @@ export function usePhotographBed() {
         log.error("Finding what lies on the bed failed", error)
       }
       keepGoing()
+      const picture: BedPicture = {
+        area,
+        columns: mosaic.columns,
+        rows: mosaic.rows,
+        pixels,
+      }
       setBedPicture(
-        {
-          area,
-          columns: mosaic.columns,
-          rows: mosaic.rows,
-          pixels,
-        },
+        picture,
         {
           evidence,
           deviceId: plate.setup.deviceId,
@@ -301,7 +309,20 @@ export function usePhotographBed() {
         },
         recognition
       )
-      toast.success(t("bedPhoto.done"))
+      if (openings.length) toast.success(t("bedPhoto.done"))
+      else
+        toast.info(t("bedPhoto.nothingFound"), {
+          description: t("bedPhoto.nothingFoundNext"),
+          duration: 15000,
+          action: {
+            label: t("bedPhoto.drawPieces"),
+            // The message outlasts the photo when another project is opened meanwhile.
+            onClick: () => {
+              if (currentBedPicture() === picture)
+                openDialog({ kind: "bed-pieces" })
+            },
+          },
+        })
     } catch (error) {
       if (error instanceof StoppedError) {
         toast.info(t("bedPhoto.stopped"))

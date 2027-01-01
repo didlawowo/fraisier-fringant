@@ -13,11 +13,11 @@ import type {
   SetupPoint,
 } from "@/domain/plate/setup-items"
 import { isBedKind } from "@/domain/fixtures/definitions"
-import { snapStockToStops, stockStops } from "@/domain/plate/stock-stops"
+import type { FixtureInstance } from "@/domain/fixtures/definitions"
+import { restOnStop, stockStops } from "@/domain/plate/stock-stops"
 import { stockCorners } from "@/domain/plate/stock-turn"
 import type { Point3 } from "@/domain/nc/gcode"
 import type { Vec2 } from "@/domain/geometry/frame"
-import { toMicrometre } from "@/domain/primitives"
 import { sameEdge } from "@/domain/plate/item-edges"
 import type { ItemEdge, ItemEdgeRef } from "@/domain/plate/item-edges"
 import type { PickTarget } from "@/domain/plate/pick-targets"
@@ -40,13 +40,20 @@ import type { CutoutDrag, CutoutSelection } from "./cutout-interaction"
 import type { StockCutout } from "@/domain/stock/stock"
 import type { CutoutHandle } from "@/domain/stock/cutout-handles"
 import { dragCutoutHandle, moveCutout } from "@/domain/stock/cutout-handles"
-import { clampDelta } from "./clamp-interaction"
+import { clampDelta, clampHandle, clampTurned } from "./clamp-interaction"
+import type { ClampHandle, ClampTurn } from "./clamp-interaction"
+import { shownNumber, shownText } from "@/i18n/renderer"
 import { canAddOnHole, holeAt as holeAtPoint } from "./hole-interaction"
 
 /** Pointer travel in CSS pixels that still counts as a click. */
 export const CLICK_TOLERANCE = 5
 /** How near the pointer must be to a point to pick it, in CSS pixels. */
 const PICK_RADIUS = 9
+/** What a stock resting against a screw is said to have snapped to. */
+const SCREW_SHANK = "A screw's shank"
+
+/** How near the pointer must be to a clamp's turn handle to take it, in CSS pixels. */
+const HANDLE_RADIUS = 14
 /**
  * How near a moving point must come to another point to snap to it, and a picked point to a
  * target, in CSS pixels.
@@ -183,6 +190,8 @@ export type ArrangePick = {
 export type ArrangeDrag = {
   readonly delta: Point3
   readonly snappedTo: string | null
+  /** The angle about Z, in degrees, of a clamp being turned by its handle. */
+  readonly angle?: number
 }
 
 export type ArrangeMenuRequest = {
@@ -215,6 +224,8 @@ export type ArrangeEvents = {
   changeCutout: (plateId: string, index: number, cut: StockCutout) => boolean
   /** Moves an item; false when the move was refused. */
   move: (plateId: string, item: SetupItemRef, delta: Point3) => boolean
+  /** Turns a clamp about its screw; false when the turn was refused. */
+  turn: (plateId: string, fixtureId: string, placed: ClampTurn) => boolean
   menu: (request: ArrangeMenuRequest) => void
   /** A free hole was clicked; the owner offers what can be added there. */
   hole: (request: ArrangeHoleRequest) => void
@@ -301,6 +312,21 @@ type CutoutDragState = {
   cut: StockCutout
 }
 
+/** The selected clamp, with the handle that turns it. */
+type HeldClamp = {
+  readonly plateId: string
+  readonly instance: FixtureInstance
+  readonly handle: ClampHandle
+}
+
+type TurnDrag = HeldClamp & {
+  readonly pointerId: number
+  readonly x: number
+  readonly y: number
+  moved: boolean
+  placed: ClampTurn
+}
+
 type Press = {
   readonly pointerId: number
   readonly point: SetupPoint
@@ -356,12 +382,12 @@ const sameCutout = (
 const millimetres = (value: number) => Number(value.toFixed(3))
 
 const pointTitle = ({ label, position: [x, y, z] }: SetupPoint) =>
-  `${label} · X ${millimetres(x)}, Y ${millimetres(y)}, Z ${millimetres(z)} mm`
+  `${shownText(label)} · X ${shownNumber(x)}, Y ${shownNumber(y)}, Z ${shownNumber(z)} mm`
 
 /** A picked point's bed X and Y, under the target it snapped to. */
 function pickedText({ position: [x, y], target }: PickedPoint) {
-  const at = `X ${x.toFixed(3)}, Y ${y.toFixed(3)} mm`
-  return target ? `${target.label}\n${at}` : at
+  const at = `X ${shownNumber(x)}, Y ${shownNumber(y)} mm`
+  return target ? `${shownText(target.label)}\n${at}` : at
 }
 
 function distanceToSegment(
@@ -442,6 +468,7 @@ export class SetupArranger {
   private readonly partHit = new THREE.Vector3()
   private drag: Drag | null = null
   private cutoutDrag: CutoutDragState | null = null
+  private turnDrag: TurnDrag | null = null
   private press: Press | null = null
   /** A committed move, drawn until a new version of its plate (which carries it) arrives. */
   private pending: {
@@ -490,6 +517,7 @@ export class SetupArranger {
       (!this.drag?.direct && (selectionChanged || !state.moving))
     ) {
       this.cancelDrag()
+      this.cancelTurn()
       this.cancelPress()
       this.from = null
       this.reportPick({ from: null, notice: null })
@@ -544,6 +572,20 @@ export class SetupArranger {
       this.startCutoutDrag(grabbed, event)
       return
     }
+    const held = this.clampHandleAt(event)
+    if (held) {
+      this.turnDrag = {
+        ...held,
+        pointerId: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        moved: false,
+        placed: held.instance,
+      }
+      this.hold(event.pointerId)
+      this.host.canvas.style.cursor = "grabbing"
+      return
+    }
     if (moving && selection) {
       const point = this.pointAt(event)
       if (point) {
@@ -582,6 +624,99 @@ export class SetupArranger {
     if (!stock && !clamp) return
     const direct = { plateId: hit.plateId, item }
     this.startDrag(direct, event.pointerId, event, hit.grab, true)
+  }
+
+  /** The selected clamp's turn handle, while nothing else is picked; null without one. */
+  private heldClamp(): HeldClamp | null {
+    const { selection, picking, cutout } = this.state
+    if (picking || cutout || selection?.item.kind !== "fixture") return null
+    const { plateId, item } = selection
+    const instance = this.host
+      .view(plateId)
+      ?.plate.fixtures?.find(({ id }) => id === item.id)
+    const holes = this.state.clampHoles?.(plateId, item.id)?.holes
+    if (!instance || !holes) return null
+    if (this.state.hiddenFixtures?.[plateId]?.includes(item.id)) return null
+    const handle = clampHandle(instance, holes)
+    return handle && { plateId, instance, handle }
+  }
+
+  private clampHandleAt(event: MouseEvent): HeldClamp | null {
+    const held = this.heldClamp()
+    if (!held) return null
+    const rect = this.host.canvas.getBoundingClientRect()
+    const shown = this.screen(held.plateId, held.handle.position, rect)
+    const distance = Math.hypot(
+      shown.x - (event.clientX - rect.left),
+      shown.y - (event.clientY - rect.top)
+    )
+    return distance <= HANDLE_RADIUS ? held : null
+  }
+
+  /** Turns the clamp with the pointer, at its handle's height; Alt leaves it at any degree. */
+  private turnTo(event: PointerEvent, drag: TurnDrag) {
+    if (!drag.moved) {
+      const travel = Math.hypot(event.clientX - drag.x, event.clientY - drag.y)
+      if (travel <= CLICK_TOLERANCE) return
+      drag.moved = true
+    }
+    this.host.aim(event)
+    const { pivot, position } = drag.handle
+    const hit = this.host.raycaster.ray.intersectPlane(
+      new THREE.Plane(new THREE.Vector3(0, 0, 1), -position[2]),
+      new THREE.Vector3()
+    )
+    if (!hit) return
+    const at: Vec2 = [hit.x - this.host.offset(drag.plateId), hit.y]
+    const { instance } = drag
+    drag.placed = clampTurned(
+      instance,
+      pivot,
+      [position[0], position[1]],
+      at,
+      event.altKey
+    )
+    this.showTurn(drag)
+    this.events.drag({
+      delta: ZERO,
+      snappedTo: null,
+      angle: drag.placed.rotation[2],
+    })
+    this.refresh()
+  }
+
+  /** Draws the clamp turned as the drag has it. */
+  private showTurn({ plateId, instance, placed }: TurnDrag) {
+    const delta = placed.position.map(
+      (value, axis) => value - instance.position[axis]
+    ) as Point3
+    this.host
+      .view(plateId)
+      ?.setPreview(
+        { kind: "fixture", id: instance.id },
+        delta,
+        placed.rotation[2]
+      )
+  }
+
+  private endTurn(drag: TurnDrag) {
+    this.turnDrag = null
+    this.release(drag.pointerId)
+    this.host.canvas.style.cursor = ""
+    this.events.drag(null)
+    const { plateId, instance, placed } = drag
+    const turned = placed.rotation[2] !== instance.rotation[2]
+    if (!turned || !this.events.turn(plateId, instance.id, placed))
+      this.host
+        .view(plateId)
+        ?.setPreview({ kind: "fixture", id: instance.id }, null)
+    this.refresh()
+  }
+
+  private cancelTurn() {
+    const drag = this.turnDrag
+    if (!drag) return
+    this.endTurn({ ...drag, placed: drag.instance })
   }
 
   /** Grabs the selected item at a world point; the pointer's travel from `start` moves it. */
@@ -708,6 +843,10 @@ export class SetupArranger {
       this.cutoutDragTo(event, this.cutoutDrag)
       return true
     }
+    if (this.turnDrag?.pointerId === event.pointerId) {
+      this.turnTo(event, this.turnDrag)
+      return true
+    }
     if (this.drag?.pointerId === event.pointerId) {
       this.dragTo(event, this.drag)
       return true
@@ -755,7 +894,8 @@ export class SetupArranger {
       this.holeHover = false
       this.host.canvas.style.cursor = ""
     }
-    if (event.buttons || (!hover && !hasHoles)) return false
+    if (event.buttons || (!hover && !hasHoles && !this.heldClamp()))
+      return false
     // Hovering looks for points, items and free holes once per frame. A hole-only hover
     // leaves the event to the view controls, so it cannot prevent orbiting or panning.
     this.hoverEvent = event
@@ -788,6 +928,10 @@ export class SetupArranger {
         )
       this.events.cutoutDrag(null)
       this.refresh()
+      return true
+    }
+    if (this.turnDrag?.pointerId === event.pointerId) {
+      this.endTurn(this.turnDrag)
       return true
     }
     if (drag?.pointerId === event.pointerId) {
@@ -881,6 +1025,7 @@ export class SetupArranger {
   leave() {
     if (
       this.drag ||
+      this.turnDrag ||
       this.press ||
       (!this.holeHover &&
         !this.hover &&
@@ -907,6 +1052,10 @@ export class SetupArranger {
       this.refresh()
       return true
     }
+    if (this.turnDrag) {
+      this.cancelTurn()
+      return true
+    }
     if (this.drag) {
       this.cancelDrag()
       this.refresh()
@@ -922,6 +1071,7 @@ export class SetupArranger {
   cancel() {
     this.cancelCutoutDrag()
     this.cancelDrag()
+    this.cancelTurn()
     this.cancelPress()
     this.refresh()
   }
@@ -973,9 +1123,11 @@ export class SetupArranger {
         })
       )
     }
-    if (!moving || selection?.plateId !== plateId) return null
+    if (selection?.plateId !== plateId) return null
+    const handle = this.handleMarkers()
+    if (!moving) return handle
     const view = this.host.view(plateId)
-    if (!view) return null
+    if (!view) return handle
     const pending =
       this.pending?.plateId === plateId ? this.pending.delta : null
     const delta = this.drag?.delta ?? pending ?? ZERO
@@ -985,7 +1137,7 @@ export class SetupArranger {
         (point) => point?.key ?? []
       )
     )
-    return view.setupPoints().flatMap((point) => {
+    const points = view.setupPoints().flatMap((point) => {
       const own = this.isOwn(point)
       const position = own ? plus(point.position, delta) : point.position
       const style = this.markerStyle(point, own)
@@ -994,6 +1146,27 @@ export class SetupArranger {
         ? [marker, { ...marker, ring: true }]
         : [marker]
     })
+    return handle ? [...points, ...handle] : points
+  }
+
+  /** The white handle that turns the selected clamp, where a drag has it; none as it is moved. */
+  private handleMarkers(): Marker[] | null {
+    const { turnDrag } = this
+    const held = this.drag?.moved || this.pending ? null : this.heldClamp()
+    if (!held) return null
+    const turned = turnDrag && {
+      ...turnDrag.instance,
+      ...turnDrag.placed,
+    }
+    const handle = turned
+      ? clampHandle(turned, [turnDrag.handle.pivot])
+      : held.handle
+    if (!handle) return null
+    const { position } = handle
+    return [
+      { position, style: "handle" },
+      { position, style: "own", ring: true },
+    ]
   }
 
   private refresh() {
@@ -1447,6 +1620,11 @@ export class SetupArranger {
       canvas.style.cursor = this.cutoutGrabAt(event) ? "grab" : ""
       return
     }
+    if (this.clampHandleAt(event)) {
+      this.holeHover = false
+      canvas.style.cursor = "grab"
+      return
+    }
     if (this.holeHoverAt(event, moving)) return
     if (!moving || !selection) {
       canvas.style.cursor = ""
@@ -1573,14 +1751,15 @@ export class SetupArranger {
     return clampDelta(instance, raw, holes.holes, holes.free)
   }
 
-  /** The screw snap, in millimetres, before the ordinary point snap. */
-  private screwSnapFor(drag: Drag, raw: Point3): Point3 | null {
-    if (
-      !this.state.snap ||
-      !drag.direct ||
-      drag.item.kind !== "stock" ||
-      drag.axes === "z"
-    )
+  /**
+   * The displacement that rests a stock against the shank of a screw beside it, and what it rests
+   * against; null when the axes it moves along do not bring it there.
+   */
+  private screwSnapFor(
+    drag: Drag,
+    raw: Point3
+  ): { delta: Point3; label: string } | null {
+    if (!this.state.snap || drag.item.kind !== "stock" || drag.axes === "z")
       return null
     const view = this.host.view(drag.plateId)
     const plate = view?.plate
@@ -1604,7 +1783,7 @@ export class SetupArranger {
           )
         : []
     )
-    const corrected = snapStockToStops(
+    const rested = restOnStop(
       stockCorners({
         stock: plate.stock,
         stockAnchor: plate.stockAnchor,
@@ -1612,15 +1791,15 @@ export class SetupArranger {
       }),
       [raw[0], raw[1]],
       stops,
-      SNAP_RADIUS / pixels
+      SNAP_RADIUS / pixels,
+      moveAxesMask(drag.axes)
     )
-    const mask = moveAxesMask(drag.axes)
-    if (corrected[0] === raw[0] && corrected[1] === raw[1]) return null
-    return [
-      toMicrometre(mask[0] ? corrected[0] : raw[0]),
-      toMicrometre(mask[1] ? corrected[1] : raw[1]),
-      raw[2],
-    ]
+    if (!rested) return null
+    const { delta, stop } = rested
+    return {
+      delta: [delta[0], delta[1], raw[2]],
+      label: stop.unidentified ? stop.name : SCREW_SHANK,
+    }
   }
 
   private dragTo(event: PointerEvent, drag: Drag) {
@@ -1640,16 +1819,17 @@ export class SetupArranger {
     ]
     if (!raw.every(Number.isFinite)) return
     const clamp = event.altKey ? null : this.clampSlideFor(drag, raw)
-    const screw =
-      clamp === null && !event.altKey ? this.screwSnapFor(drag, raw) : null
+    const snaps = clamp === null && !event.altKey
+    // A direct drag looks for screws first. With the move tool, the points it shows come first.
+    const direct = snaps && drag.direct ? this.screwSnapFor(drag, raw) : null
     const snapped =
-      !clamp && !screw && this.state.snap && !event.altKey
-        ? this.snapFor(drag, raw)
-        : null
+      snaps && !direct && this.state.snap ? this.snapFor(drag, raw) : null
+    const screw =
+      direct ?? (snaps && !snapped ? this.screwSnapFor(drag, raw) : null)
     drag.snapped = snapped
     drag.delta =
       clamp ??
-      screw ??
+      screw?.delta ??
       (snapped
         ? plus(
             raw,
@@ -1663,7 +1843,7 @@ export class SetupArranger {
     this.host.view(drag.plateId)?.setPreview(drag.item, drag.delta)
     this.events.drag({
       delta: drag.delta,
-      snappedTo: snapped ? snapped.target.label : null,
+      snappedTo: snapped?.target.label ?? screw?.label ?? null,
     })
     this.refresh()
   }

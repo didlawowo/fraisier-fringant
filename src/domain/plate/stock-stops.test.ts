@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest"
 import { boxModel } from "../fixtures/definitions"
 import type { FixtureInstance } from "../fixtures/definitions"
-import { snapStockToStops, stockStops } from "./stock-stops"
+import { restOnStop, snapStockToStops, stockStops } from "./stock-stops"
 import type { StockStop } from "./stock-stops"
 
 function screw(
@@ -126,4 +126,12 @@ describe("snapStockToStops", () => {
       3, 4,
     ])
   })
+})
+
+test("rests on a shank only along the axis the stock moves on", () => {
+  const below = [stop(50, -5)]
+  const onX = restOnStop(square, [0.04, 0], below, 5, [true, false])
+  expect(onX).toBeNull()
+  const onY = restOnStop(square, [0, 0.04], below, 5, [false, true])
+  expect(onY).toEqual({ delta: [0, -2.5], stop: below[0] })
 })
