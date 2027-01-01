@@ -351,6 +351,60 @@ export const enMessages = {
   connectionLostTheJobMayStillBeRunningOn:
     "Connection lost. The job may still be running on the machine; check it before reconnecting.",
   consoleCommand: "Console command",
+  partTooThinForOperation:
+    "{{p0}}: The part is thinner than the stock. Use stock of its thickness.",
+  partToolTooLargeForGapForOperation:
+    "{{p0}}: The tool is too large for a hole, a pocket or a gap of the part.",
+  partTabsDoNotFitForOperation: "{{p0}}: The part's tabs do not fit around it.",
+  partTabsNotHeldForOperation:
+    "{{p0}}: The part's tabs do not fit in the stock around it.",
+  partLimitExceededForOperation:
+    "{{p0}}: The part exceeds the planning limits.",
+  partNotHeldForOperation: "{{p0}}: No clamp holds the outside of the stock.",
+  partLooseStockForOperation:
+    "{{p0}}: A piece of stock beside the part would come loose.",
+  partLooseForOperation: "{{p0}}: The cut part may come loose.",
+  partInvalidClearanceForOperation:
+    "{{p0}}: The part's clearance data is invalid.",
+  partInvalidDimensionsForOperation: "{{p0}}: Invalid part dimensions.",
+  partRoundedCornersForOperation:
+    "{{p0}}: Inner corners keep the tool's radius.",
+  partHolderUnknownForOperation:
+    "{{p0}}: The holder clearance could not be verified.",
+  partFixtureFromPhotoForOperation:
+    "{{p0}}: Some fixtures are only where the photo shows them. Check their places, then lock them.",
+  partFlutesTooShortForOperation:
+    "{{p0}}: The tool's flutes are shorter than the cut is deep, and its shank is wider: it would hit the stock.",
+  partFlutesShortForOperation:
+    "{{p0}}: The tool's flutes are shorter than the cut is deep: its shank may rub in the cut.",
+  partRoundedFeetForOperation:
+    "{{p0}}: The tool's corners are rounded: it leaves metal at the foot of the walls. Use a square-ended cutter.",
+  partFromModel: "Part from a model",
+  partOutsideStockForOperation: "{{p0}}: The part leaves the stock.",
+  partOverCutoutForOperation: "{{p0}}: The part crosses a through-cutout.",
+  partHitsClampForOperation: "{{p0}}: The tool is too close to a clamp.",
+  partHitsClampNamed:
+    "{{p0}}: The tool is too close to a clamp. Fixture or cut: {{p1}}.",
+  partHitsScrewForOperation: "{{p0}}: The tool is too close to a screw.",
+  partHitsScrewNamed:
+    "{{p0}}: The tool is too close to a screw. Fixture or cut: {{p1}}.",
+  partHitsObstacleForOperation: "{{p0}}: The tool is too close to an obstacle.",
+  partHitsObstacleNamed:
+    "{{p0}}: The tool is too close to an obstacle. Fixture or cut: {{p1}}.",
+  partHolderHitsForOperation:
+    "{{p0}}: The holder does not clear the stock or fixture.",
+  partHolderHitsNamed:
+    "{{p0}}: The holder does not clear the stock or fixture. Fixture or cut: {{p1}}.",
+  partTouchesOtherCutForOperation: "{{p0}}: The part touches another cut.",
+  partTouchesOtherCutNamed:
+    "{{p0}}: The part touches another cut. Fixture or cut: {{p1}}.",
+  partToolTooLargeForOperation:
+    "{{p0}}: The tool is too large for a hole of the part.",
+  partTooTallForOperation: "{{p0}}: The part is thicker than the stock.",
+  partTabTooHighForOperation: "{{p0}}: A tab is higher than the stock.",
+  partTabsOverlapForOperation: "{{p0}}: The tabs and their ramps overlap.",
+  partNoStockForOperation: "{{p0}}: The part needs stock on the plate.",
+  partNoToolForOperation: "{{p0}}: Assign a cutting tool to the part.",
   contour: "Contour",
   contourFixtureName: "Fixture or contour: {{p0}}.",
   contourFixtureFromPhotoForOperation:
@@ -1120,6 +1174,26 @@ export const enMessages = {
   makera3dWiredProbe: "Makera 3D Wired Probe",
   makeraWiredProbe20: "Makera Wired Probe 2.0",
   malformedStepNcProject: "Malformed STEP-NC project.",
+  materialCutsPart:
+    "{{p0}}: The cutter bites into the part at line {{n0}} of the program.",
+  materialCutsOtherPart:
+    "{{p0}}: The cutter bites into another part, {{p1}}, at line {{n0}} of the program.",
+  materialLeftOver:
+    "{{p0}}: Material is left on the part, last cut near line {{n0}} of the program.",
+  materialLoosePart:
+    "{{p0}}: The part comes loose at line {{n0}} of the program, before its cut ends.",
+  materialLooseOtherPart:
+    "{{p0}}: Another part, {{p1}}, comes loose at line {{n0}} of the program.",
+  materialLooseWaste:
+    "{{p0}}: A piece of waste comes loose at line {{n0}} of the program and can jam the cutter.",
+  materialNotCleared:
+    "{{p0}}: Material stands on the part where the cutter had room to go, last cut near line {{n0}} of the program.",
+  materialUnknownTool:
+    "{{p0}}: The shape of tool T{{n0}}, used at line {{n1}} of the program, is not known: set its diameter in the tool library.",
+  materialRapid:
+    "{{p0}}: A rapid move goes through {{n0}} mm of material at line {{n1}} of the program.",
+  materialTooDeep:
+    "{{p0}}: The cutter goes {{n0}} mm under the stock at line {{n1}} of the program, deeper than set.",
   matte: "Matte",
   maxCutDepth: "Max cut depth",
   maxCuttingFeed: "Max cutting feed",

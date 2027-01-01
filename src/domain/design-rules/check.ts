@@ -146,7 +146,7 @@ function toolRadii(plate: Plate, library: readonly Tool[]) {
  * Lines that move Z alone in machine coordinates (`G53 G0 Z…`): lifts to the machine's
  * clearance, which the program's work coordinates cannot follow.
  */
-function liftLines(lines: readonly string[]): number[] {
+export function liftLines(lines: readonly string[]): number[] {
   const lifts: number[] = []
   for (const [index, line] of lines.entries())
     if (line.includes("53") && machineRetract(readNcBlock(line)))
@@ -289,11 +289,13 @@ function* moveSubjects(
   }
 }
 
-/** How far under the stock each contour of a plate is set to cut, by operation. */
+/** How far under the stock each contour and part of a plate is set to cut, by operation. */
 const contourOvercuts = ({ operations }: Plate) =>
   new Map(
     operations.flatMap(({ id, source }) =>
-      source.kind === "contour" ? [[id, source.overcut] as const] : []
+      source.kind === "contour" || source.kind === "part"
+        ? [[id, source.overcut] as const]
+        : []
     )
   )
 

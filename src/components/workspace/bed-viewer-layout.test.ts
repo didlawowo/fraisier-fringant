@@ -21,6 +21,7 @@ const emptyProgram: GCodeProgram = {
   tools: [],
   unreadable: null,
   offsets: [],
+  settles: [],
 }
 
 const stock: Stock = {

@@ -364,6 +364,69 @@ export const frMessages: UiResources["messages"] = {
   connectionLostTheJobMayStillBeRunningOn:
     "Connexion perdue. Le travail est peut-être encore en cours sur la machine ; vérifiez-la avant de vous reconnecter.",
   consoleCommand: "Commande de console",
+  partTooThinForOperation:
+    "{{p0}} : La pièce est plus fine que la matière. Prenez de la matière de son épaisseur.",
+  partToolTooLargeForGapForOperation:
+    "{{p0}} : La fraise est trop grosse pour un trou, un creux ou un passage de la pièce.",
+  partTabsDoNotFitForOperation:
+    "{{p0}} : Les attaches de la pièce ne tiennent pas autour d’elle.",
+  partTabsNotHeldForOperation:
+    "{{p0}} : La plaque ne laisse pas assez de métal autour de la pièce pour ses attaches.",
+  partLimitExceededForOperation:
+    "{{p0}} : La pièce dépasse les limites de calcul.",
+  partNotHeldForOperation:
+    "{{p0}} : Aucune bride ne tient l’extérieur de la matière.",
+  partLooseStockForOperation:
+    "{{p0}} : Un morceau de matière se détacherait à côté de la pièce.",
+  partLooseForOperation: "{{p0}} : La pièce découpée peut se détacher.",
+  partInvalidClearanceForOperation:
+    "{{p0}} : Les données de dégagement de la pièce sont invalides.",
+  partInvalidDimensionsForOperation:
+    "{{p0}} : Les dimensions de la pièce sont invalides.",
+  partRoundedCornersForOperation:
+    "{{p0}} : Les coins intérieurs gardent le rayon de la fraise.",
+  partHolderUnknownForOperation:
+    "{{p0}} : Le passage du porte-outil n’a pas pu être vérifié.",
+  partFixtureFromPhotoForOperation:
+    "{{p0}} : Des fixations ne sont placées que d’après la photo. Vérifiez leur place, puis verrouillez-les.",
+  partFlutesTooShortForOperation:
+    "{{p0}} : Les dents de la fraise sont plus courtes que la profondeur de coupe et sa queue est plus large : elle heurterait la matière.",
+  partFlutesShortForOperation:
+    "{{p0}} : Les dents de la fraise sont plus courtes que la profondeur de coupe : sa queue peut frotter dans la découpe.",
+  partRoundedFeetForOperation:
+    "{{p0}} : Les coins de la fraise sont arrondis : elle laisse du métal au pied des parois. Prenez une fraise à bout carré.",
+  partFromModel: "Pièce depuis un modèle",
+  partOutsideStockForOperation: "{{p0}} : La pièce sort de la matière.",
+  partOverCutoutForOperation:
+    "{{p0}} : La pièce passe sur un trou de la matière.",
+  partHitsClampForOperation: "{{p0}} : L’outil passe trop près d’une bride.",
+  partHitsClampNamed:
+    "{{p0}} : L’outil passe trop près d’une bride. Fixation ou découpe : {{p1}}.",
+  partHitsScrewForOperation: "{{p0}} : L’outil passe trop près d’une vis.",
+  partHitsScrewNamed:
+    "{{p0}} : L’outil passe trop près d’une vis. Fixation ou découpe : {{p1}}.",
+  partHitsObstacleForOperation:
+    "{{p0}} : L’outil passe trop près d’un obstacle.",
+  partHitsObstacleNamed:
+    "{{p0}} : L’outil passe trop près d’un obstacle. Fixation ou découpe : {{p1}}.",
+  partHolderHitsForOperation:
+    "{{p0}} : Le porte-outil touche la matière ou une fixation.",
+  partHolderHitsNamed:
+    "{{p0}} : Le porte-outil touche la matière ou une fixation. Fixation ou découpe : {{p1}}.",
+  partTouchesOtherCutForOperation:
+    "{{p0}} : La pièce touche une autre découpe.",
+  partTouchesOtherCutNamed:
+    "{{p0}} : La pièce touche une autre découpe. Fixation ou découpe : {{p1}}.",
+  partToolTooLargeForOperation:
+    "{{p0}} : La fraise est trop grosse pour un trou de la pièce.",
+  partTooTallForOperation: "{{p0}} : La pièce est plus épaisse que la matière.",
+  partTabTooHighForOperation:
+    "{{p0}} : Une attache est plus haute que la matière.",
+  partTabsOverlapForOperation:
+    "{{p0}} : Les attaches et leurs rampes se chevauchent.",
+  partNoStockForOperation:
+    "{{p0}} : La pièce demande de la matière sur la plaque.",
+  partNoToolForOperation: "{{p0}} : Choisissez une fraise pour la pièce.",
   contour: "Contour",
   contourFixtureName: "Fixation ou contour : {{p0}}.",
   contourFixtureFromPhotoForOperation:
@@ -1172,6 +1235,26 @@ export const frMessages: UiResources["messages"] = {
   makera3dWiredProbe: "Sonde filaire 3D Makera",
   makeraWiredProbe20: "Sonde filaire Makera 2.0",
   malformedStepNcProject: "Projet STEP-NC mal formé.",
+  materialCutsPart:
+    "{{p0}} : la fraise mord dans la pièce à la ligne {{n0}} du programme.",
+  materialCutsOtherPart:
+    "{{p0}} : la fraise mord dans une autre pièce, {{p1}}, à la ligne {{n0}} du programme.",
+  materialLeftOver:
+    "{{p0}} : il reste de la matière sur la pièce, près du dernier passage à la ligne {{n0}} du programme.",
+  materialLoosePart:
+    "{{p0}} : la pièce se détache à la ligne {{n0}} du programme, avant la fin de sa découpe.",
+  materialLooseOtherPart:
+    "{{p0}} : une autre pièce, {{p1}}, se détache à la ligne {{n0}} du programme.",
+  materialLooseWaste:
+    "{{p0}} : une chute se détache à la ligne {{n0}} du programme et peut bloquer la fraise.",
+  materialNotCleared:
+    "{{p0}} : il reste de la matière sur la pièce là où la fraise avait la place de passer, près du dernier passage à la ligne {{n0}} du programme.",
+  materialUnknownTool:
+    "{{p0}} : la forme de l’outil T{{n0}}, utilisé à la ligne {{n1}} du programme, est inconnue : indiquez son diamètre dans la bibliothèque d’outils.",
+  materialRapid:
+    "{{p0}} : un déplacement rapide traverse {{n0}} mm de matière à la ligne {{n1}} du programme.",
+  materialTooDeep:
+    "{{p0}} : la fraise descend {{n0}} mm sous la matière à la ligne {{n1}} du programme, plus bas que réglé.",
   matte: "Mat",
   maxCutDepth: "Profondeur de coupe maximale",
   maxCuttingFeed: "Avance de coupe maximale",

@@ -154,13 +154,13 @@ const KEPT_NC_KINDS = {
 }
 
 /**
- * The kind of an operation that keeps its NC; null for probing and contours, which generate
+ * The kind of an operation that keeps its NC; null for probing, contours and parts, which generate
  * their NC from the plate and library. The table pairs each kind with its own source type; TypeScript
  * cannot correlate the union on its own, so this one cast states it, as `kindOf` does.
  */
 function keptNcKindOf(operation: Operation): OperationKind<SourceKind> | null {
   const { kind } = operation.source
-  return kind === "probing" || kind === "contour"
+  return kind === "probing" || kind === "contour" || kind === "part"
     ? null
     : (KEPT_NC_KINDS[kind] as unknown as OperationKind<SourceKind>)
 }
@@ -169,7 +169,7 @@ function keptNcKindOf(operation: Operation): OperationKind<SourceKind> | null {
  * The NC of a plate's operations outside the setup phase, those that machine it, in order; null
  * for one whose NC does not resolve. Where a plate cuts is measured from them
  * (`plateMachining`). Kinds that keep their NC resolve without the library (`keptNcContext`). A plate with a
- * contour instead uses its stock for probing because its generated NC needs the library.
+ * contour or a part instead uses its stock for probing because its generated NC needs the library.
  */
 export function machiningPrograms(
   plate: Plate,
@@ -177,7 +177,11 @@ export function machiningPrograms(
 ): (string | null)[] {
   // Without the tool library a generated contour cannot be measured here. Fit probing
   // to the whole stock rather than a partial extent from only the imported operations.
-  if (plate.operations.some(({ source }) => source.kind === "contour"))
+  if (
+    plate.operations.some(
+      ({ source }) => source.kind === "contour" || source.kind === "part"
+    )
+  )
     return []
   const context = keptNcContext(kit)
   return plate.operations.flatMap((operation) => {

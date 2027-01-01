@@ -92,7 +92,7 @@ const EPSILON = 0.001
 const MEASURED_TRAVEL = 3
 
 /** The height of a tool's lower surface above its tip, from its axis to its widest radius. */
-type Profile = {
+export type Profile = {
   readonly radius: number
   /** Samples per millimetre of radius. */
   readonly scale: number
@@ -119,7 +119,9 @@ function lowestAt(outline: readonly ProfilePoint[], radius: number): number {
   return lowest
 }
 
-function profileOf(outline: readonly ProfilePoint[] | null): Profile | null {
+export function profileOf(
+  outline: readonly ProfilePoint[] | null
+): Profile | null {
   if (!outline) return null
   const radius = Math.max(0, ...outline.map(([r]) => r))
   if (!(radius > 0 && Number.isFinite(radius))) return null
@@ -130,7 +132,7 @@ function profileOf(outline: readonly ProfilePoint[] | null): Profile | null {
 }
 
 /** The tool's lower surface `distance` from its axis; Infinity beyond its widest radius. */
-function heightAt(profile: Profile, distance: number): number {
+export function heightAt(profile: Profile, distance: number): number {
   if (distance > profile.radius) return Infinity
   const { heights } = profile
   const position = distance * profile.scale

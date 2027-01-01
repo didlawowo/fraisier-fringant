@@ -29,6 +29,7 @@ import type { PrepareSearch } from "@/routes/_workspace/prepare"
 import { shownText } from "@/i18n/renderer"
 import type { ProgramCheck } from "./program-check"
 import type { JobT } from "./job-view"
+import type { MaterialCheck } from "./use-material-check"
 
 /** What a check offers to resolve it: a Prepare or Device link, or a machine action. */
 export type RunFix =
@@ -41,6 +42,12 @@ export type RunFix =
   | { readonly kind: "read-anchors"; readonly label: string }
   /** Opens the height map the machine applies, with its work Z. */
   | { readonly kind: "height-map"; readonly label: string }
+  /** Checks again what the program leaves of the stock. */
+  | {
+      readonly kind: "check-material"
+      readonly label: string
+      readonly run: () => void
+    }
   /** Checks the plate's design rules in Prepare, which shows what the check finds. */
   | {
       readonly kind: "design-rules"
@@ -94,6 +101,8 @@ export type RunContext = {
   readonly stockConflict: string | null
   /** What in the plate's Outside corners and Boss centers could break the probe (`plateReach`); none when clear. */
   readonly probeReach: readonly OperationReach[]
+  /** The program checked against the parts it cuts out of models; null when it cuts none. */
+  readonly materialCheck: MaterialCheck | null
 }
 
 /** One row of the Run checklist: a named condition of Run, as it shows for the context. */
@@ -101,6 +110,8 @@ export type RunCheckRow = {
   readonly id: string
   /** The row's label, a key of the `job` namespace. */
   readonly label: string
+  /** Whether the plate has what the row checks; a row without it always shows. */
+  readonly applies?: (context: RunContext) => boolean
   readonly show: (context: RunContext, t: JobT) => RunCheckResult
 }
 
@@ -508,6 +519,33 @@ export const machineReady: RunCheckRow = {
   },
 }
 
+/**
+ * What the program leaves of the stock, against the part wanted: cutting into the part, a rapid
+ * move through material, a piece coming loose and a cut too deep block Run, as does a check that
+ * is not done; material left on the part warns.
+ */
+export const partMatchesModel: RunCheckRow = {
+  id: "material",
+  label: "check.material",
+  applies: ({ materialCheck }) => materialCheck !== null,
+  show: ({ materialCheck }, t) => {
+    switch (materialCheck?.status) {
+      case "ready":
+        return diagnosticsResult(materialCheck.diagnostics, t)
+      case "checking":
+        return pending(t("check.checkingMaterial"))
+      case "failed":
+        return fail(t("check.materialFailed"), {
+          kind: "check-material",
+          label: t("fix.checkAgain"),
+          run: materialCheck.retry,
+        })
+      default:
+        return pending(t("check.waitsForCompiled"))
+    }
+  },
+}
+
 /** In the order a user resolves them: machine access, the plate, then the machine itself. */
 export const RUN_CHECKLIST: readonly RunCheckRow[] = [
   deviceConnected,
@@ -518,6 +556,7 @@ export const RUN_CHECKLIST: readonly RunCheckRow[] = [
   toolsAssigned,
   operationsCurrent,
   designRulesMet,
+  partMatchesModel,
   matchesMachine,
   programTransfers,
   machineReady,
@@ -551,7 +590,8 @@ export function evaluateRunChecklist(
   t: JobT,
   rows: readonly RunCheckRow[] = RUN_CHECKLIST
 ): RunChecklist {
-  const checks = rows.map((row) => {
+  const shown = rows.filter((row) => row.applies?.(context) ?? true)
+  const checks = shown.map((row) => {
     const result = row.show(context, t)
     return { id: row.id, label: checkTitle(row, result, t), result }
   })

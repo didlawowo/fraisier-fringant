@@ -40,10 +40,22 @@ import { PROJECT_LIMITS } from "./step-nc"
  * Version 14: saved project versions and the current version are kept with the plates.
  * Version 15: a contour operation stores its machining parameters, not its NC.
  * Version 16: optional bed readings and interruption point.
+ * Version 17: a part operation cuts a model's shape out of the stock.
  */
 export const PROJECT_SCHEMA_VERSION = 15
 // Keep files without readings readable by apps that only support the base format.
 export const MEASURED_PROJECT_SCHEMA_VERSION = 16
+// An app that only knows format 16 would leave a part out without a word: it must refuse it.
+export const PART_PROJECT_SCHEMA_VERSION = 17
+
+/** Whether the plates, or those of a saved version, hold a part cut from a model. */
+const holdsPart = ({
+  plates,
+  versions,
+}: Pick<WorkspaceState, "plates" | "versions">) =>
+  [...plates, ...(versions ?? []).flatMap((version) => version.plates)].some(
+    ({ operations }) => operations.some(({ source }) => source.kind === "part")
+  )
 
 /** The workspace fields a project stores exactly as the workspace holds them. */
 type WorkspaceData = Pick<
@@ -78,7 +90,9 @@ export type ProjectModel = z.infer<typeof ProjectModelSchema>
  */
 export type ProjectDocument = WorkspaceData & {
   readonly schemaVersion:
-    typeof PROJECT_SCHEMA_VERSION | typeof MEASURED_PROJECT_SCHEMA_VERSION
+    | typeof PROJECT_SCHEMA_VERSION
+    | typeof MEASURED_PROJECT_SCHEMA_VERSION
+    | typeof PART_PROJECT_SCHEMA_VERSION
   readonly name: WorkspaceState["project"]["name"]
   readonly models: readonly ProjectModel[]
   /** Absent in earlier projects, whose first plate identifies their device. */
@@ -287,6 +301,7 @@ export const ProjectDocumentSchema = z
     schemaVersion: z.literal([
       PROJECT_SCHEMA_VERSION,
       MEASURED_PROJECT_SCHEMA_VERSION,
+      PART_PROJECT_SCHEMA_VERSION,
     ]),
     name: TextSchema,
     measure: MeasureRecordSchema.optional(),
@@ -318,16 +333,34 @@ export const ProjectDocumentSchema = z
   .superRefine((document, context) => {
     if (
       document.measure &&
-      document.schemaVersion !== MEASURED_PROJECT_SCHEMA_VERSION
+      document.schemaVersion < MEASURED_PROJECT_SCHEMA_VERSION
     )
       context.addIssue({
         code: "custom",
         path: ["schemaVersion"],
         message: "Bed readings require project format 16.",
       })
+    if (
+      document.schemaVersion < PART_PROJECT_SCHEMA_VERSION &&
+      holdsPart(document)
+    )
+      context.addIssue({
+        code: "custom",
+        path: ["schemaVersion"],
+        message: "Parts cut from a model require project format 17.",
+      })
     for (const found of consistencyIssues(document))
       context.addIssue({ code: "custom", ...found })
   }) satisfies z.ZodType<ProjectDocument>
+
+/** The oldest format that says all the project holds, so that earlier versions open what they can. */
+function schemaVersionFor(
+  state: Pick<WorkspaceState, "plates" | "versions">,
+  measured: boolean
+): ProjectDocument["schemaVersion"] {
+  if (holdsPart(state)) return PART_PROJECT_SCHEMA_VERSION
+  return measured ? MEASURED_PROJECT_SCHEMA_VERSION : PROJECT_SCHEMA_VERSION
+}
 
 /**
  * The project a workspace saves; `models` are the library models of `projectModelIds`
@@ -352,9 +385,7 @@ export function projectDocument(
   } = state
   const measure = recordOf(state.project.profile)
   return {
-    schemaVersion: measure
-      ? MEASURED_PROJECT_SCHEMA_VERSION
-      : PROJECT_SCHEMA_VERSION,
+    schemaVersion: schemaVersionFor(state, measure !== undefined),
     name: state.project.name,
     ...(measure && { measure }),
     profile: state.project.profile,

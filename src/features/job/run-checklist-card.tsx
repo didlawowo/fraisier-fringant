@@ -106,6 +106,12 @@ function RunFixAction({
       )
     case "design-rules":
       return <ShowDesignRules fix={fix} />
+    case "check-material":
+      return (
+        <Button variant="outline" size="sm" onClick={fix.run}>
+          {fix.label}
+        </Button>
+      )
     case "height-map":
       return (
         <Button

@@ -1,6 +1,7 @@
 import {
   ArrowDownToLine,
   Axis3d,
+  Shapes,
   CircuitBoard,
   FileCode2,
   LandPlot,
@@ -37,6 +38,8 @@ export function operationIcon(operation: Operation): LucideIcon {
       return FileCode2
     case "contour":
       return SquareDashed
+    case "part":
+      return Shapes
     case "pcb":
       return CircuitBoard
     case "probing":

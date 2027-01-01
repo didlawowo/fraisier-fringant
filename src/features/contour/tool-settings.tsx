@@ -20,9 +20,11 @@ type Apply = (tool: Tool, values: Rates) => void
 
 function RatesForm({
   initial,
+  label,
   save,
 }: {
   initial: Partial<Rates>
+  label: string
   save: (values: Rates) => void
 }) {
   const { t } = useTranslation("prepare")
@@ -71,7 +73,7 @@ function RatesForm({
       <form.Subscribe selector={(state) => state.values}>
         {(values) => (
           <Button type="submit" disabled={missingRates(values).length > 0}>
-            {t("cut.apply")}
+            {label}
           </Button>
         )}
       </form.Subscribe>
@@ -82,10 +84,13 @@ function RatesForm({
 export function ToolSettings({
   current,
   values,
+  label,
   apply,
 }: {
   current?: Tool
   values?: Rates
+  /** What applying them does, where it does more. */
+  label?: string
   apply: Apply
 }) {
   const { t } = useTranslation("prepare")
@@ -116,6 +121,7 @@ export function ToolSettings({
       <RatesForm
         key={tool.id}
         initial={initial}
+        label={label ?? t("cut.apply")}
         save={(settings) => apply(tool, settings)}
       />
     </FieldGroup>

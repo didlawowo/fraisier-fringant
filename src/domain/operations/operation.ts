@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { PartSourceSchema } from "../cutting/part/source"
 import { ContourSourceSchema } from "../cutting/source"
 import { utf8ByteLength } from "@/machine/contract"
 import { GridParamsSchema } from "../probing/tasks/grid/params"
@@ -180,6 +181,7 @@ export const OperationSourceSchema = z.discriminatedUnion("kind", [
   UnsupportedSourceSchema,
   ProbingSourceSchema,
   ContourSourceSchema,
+  PartSourceSchema,
 ])
 export type OperationSource = z.infer<typeof OperationSourceSchema>
 export type SourceKind = OperationSource["kind"]

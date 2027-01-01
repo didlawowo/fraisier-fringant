@@ -2,6 +2,7 @@ import { error, operationSubject } from "../diagnostics"
 import type { Diagnostic } from "../diagnostics"
 import type { FixtureKit } from "../fixtures/fixture-kit"
 import { rectCorners } from "../geometry/rect"
+import type { Operation } from "../operations/operation"
 import { plateStockShape } from "../plate/bed-conflicts"
 import { plateLabel } from "../plate/plate"
 import type { Plate } from "../plate/plate"
@@ -21,6 +22,10 @@ import {
   CLEARANCE_MESSAGES,
   holderGeometry,
 } from "./contour-operation"
+import { partDiagnostic } from "./part/part-operation"
+import { partClearance, partOnPlate } from "./part/placement"
+import { planPart } from "./part/plan"
+import type { PartSource } from "./part/source"
 
 /** All other plates, including those without stock but carrying fixtures. */
 export function neighbourObstacles(
@@ -59,6 +64,43 @@ export type NeighbourCheck = {
   readonly holdingOverrides: Readonly<Record<string, boolean>>
 }
 
+/** A part against what the other plates carry, and whether only their clamps hold its stock. */
+function checkPart(
+  operation: Operation,
+  source: PartSource,
+  plate: Plate,
+  tools: readonly Tool[],
+  neighbours: Pick<ContourClearanceInput, "obstacles" | "clampContacts">,
+  ownContacts: ContourClearanceInput["clampContacts"]
+): { problems: Diagnostic[]; holds: boolean } {
+  const placed = partOnPlate(source, plate, tools, operation)
+  if (!placed) return { problems: [], holds: false }
+  const plan = planPart(source, placed.setup)
+  if (!plan.ok) return { problems: [], holds: false }
+  const problems = partClearance(source, plan.value, placed, {
+    obstacles: neighbours.obstacles,
+    clampContacts: [...ownContacts, ...neighbours.clampContacts],
+  })
+  const local = partClearance(source, plan.value, placed, {
+    obstacles: [],
+    clampContacts: ownContacts,
+  })
+  return {
+    // As for contours: what no neighbour causes belongs to compilation.
+    problems: problems
+      .filter(({ name, code }) => name || code === "invalid-input")
+      .map((problem) => ({
+        ...partDiagnostic(operation, problem, placed.frame),
+        severity: "error",
+      })),
+    holds:
+      local.some(({ code }) => code === "stock-not-held") &&
+      !problems.some(
+        ({ code }) => code === "stock-not-held" || code === "invalid-input"
+      ),
+  }
+}
+
 /** Additional diagnostics only; local compilation remains responsible for its own errors. */
 export function checkNeighbours(
   plate: Plate,
@@ -70,7 +112,9 @@ export function checkNeighbours(
   const overrides: [string, boolean][] = []
   const { stock } = plate.setup
   const active = plate.operations.filter(
-    (op) => !op.suppressed && op.source.kind === "contour"
+    (op) =>
+      !op.suppressed &&
+      (op.source.kind === "contour" || op.source.kind === "part")
   )
   if (!stock)
     return {
@@ -83,6 +127,19 @@ export function checkNeighbours(
   for (const operation of active) {
     overrides.push([operation.id, false])
     const { source } = operation
+    if (source.kind === "part") {
+      const { problems, holds } = checkPart(
+        operation,
+        source,
+        plate,
+        tools,
+        neighbours,
+        own.clampContacts
+      )
+      diagnostics.push(...problems)
+      overrides[overrides.length - 1][1] = holds
+      continue
+    }
     if (source.kind !== "contour") continue
     const tool = boundTool(operation, source.tool, plate, tools)
     if (

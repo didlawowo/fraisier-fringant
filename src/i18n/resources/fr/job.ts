@@ -287,6 +287,7 @@ export const frJob: UiResources["job"] = {
     tools: "Outils attribués",
     operations: "Opérations à jour",
     designRules: "Règles de conception respectées",
+    material: "Le programme laisse la pièce voulue",
     matchesMachine: "La plaque correspond à la machine",
     transfer: "Le programme peut être envoyé",
     machine: "Machine prête",
@@ -298,6 +299,7 @@ export const frJob: UiResources["job"] = {
       tools: "Un outil ne convient pas",
       operations: "Une opération n’est pas à jour",
       "design-rules": "Des règles de conception ne sont pas respectées",
+      material: "L’usinage de la pièce a un problème",
       setup: "La plaque ne correspond pas à la machine",
       transfer: "Le programme ne peut pas être envoyé",
       machine: "La machine n’est pas prête",
@@ -310,6 +312,7 @@ export const frJob: UiResources["job"] = {
       tools: "Outils",
       operations: "Opérations",
       "design-rules": "Règles de conception",
+      material: "Usinage de la pièce",
       setup: "Accord entre la plaque et la machine",
       transfer: "Envoi du programme",
       machine: "État de la machine",
@@ -319,6 +322,9 @@ export const frJob: UiResources["job"] = {
     waitsForPlate: "En attente d’une plaque.",
     waitsForDevice: "En attente d’une machine connectée.",
     waitsForCompiled: "En attente d’une plaque sans erreur.",
+    checkingMaterial:
+      "Vérification de ce que le programme enlève autour de la pièce…",
+    materialFailed: "L’usinage de la pièce n’a pas pu être vérifié.",
     checkingProgram:
       "Vérification du programme selon le dialecte de la machine…",
     noProgram: "Il n’y a pas de programme à vérifier.",
@@ -364,6 +370,7 @@ export const frJob: UiResources["job"] = {
     openOperation: "Ouvrir l’opération",
     connect: "Connecter",
     showInPrepare: "Voir dans Préparer",
+    checkAgain: "Relancer le contrôle",
     readingAnchors: "Lecture des repères…",
   },
   details: {

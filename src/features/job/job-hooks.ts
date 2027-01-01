@@ -44,6 +44,7 @@ import type { ProgramCheck } from "./program-check"
 import { evaluateRunChecklist } from "./run-checklist"
 import { useProbeReach } from "./use-probe-reach"
 import { useStockConflict } from "./use-stock-conflict"
+import { useMaterialCheck } from "./use-material-check"
 import type { RunChecklist, RunContext } from "./run-checklist"
 
 /** The Run checklist of a plate, against the connected machine. */
@@ -65,6 +66,7 @@ export function useRunChecklist(
   const designRules = usePlateDesignRuleCheck(plate)
   const stockConflict = useStockConflict(plate)
   const probeReach = useProbeReach(plate)
+  const materialCheck = useMaterialCheck(plate, compiled)
   const device = snapshot.connection.device
   const connectedDeviceId = device ? machineId(device) : null
   const anchors = snapshot.anchors.value
@@ -98,6 +100,7 @@ export function useRunChecklist(
       check,
       stockConflict: measuring ? null : stockConflict,
       probeReach,
+      materialCheck,
     },
     t
   )

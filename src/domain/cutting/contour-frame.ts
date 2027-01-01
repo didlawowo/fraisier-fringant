@@ -5,7 +5,11 @@ import type { Stock } from "../stock/stock"
 
 /** The clearance checker sees the unturned stock; NC is written in the plate's work frame.
  * Keep full precision through the rigid transform so arcs retain their radius. */
-export function contourFrame(setup: PlateSetup & { stock: Stock }) {
+export function contourFrame(
+  setup: Pick<PlateSetup, "stockAnchor" | "stockTurn" | "workOrigin"> & {
+    stock: Pick<Stock, "width" | "depth" | "height">
+  }
+) {
   const { stock, stockAnchor, stockTurn = 0, workOrigin } = setup
   const [x, y, z] = stockAnchor
   const [cx, cy] = [stock.width / 2, stock.depth / 2]

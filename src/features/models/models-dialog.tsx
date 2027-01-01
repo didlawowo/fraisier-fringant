@@ -94,7 +94,11 @@ const stepLabel = (t: TFunction<"models">, step: ImportStep) => {
 }
 
 /** Adds STEP and GLB files, one after another, with the running file's step. */
-function AddModels() {
+export function AddModels({
+  onAdded,
+}: {
+  onAdded?: (models: readonly ModelRecord[]) => void
+}) {
   const { t } = useTranslation("models")
   const importing = useImportModels()
   const failures = importing.data?.failures ?? []
@@ -105,7 +109,11 @@ function AddModels() {
           accept={MODEL_ACCEPT}
           multiple
           aria-label={t("add.filesAria")}
-          onSelect={(files) => importing.mutate(files)}
+          onSelect={(files) =>
+            importing.mutate(files, {
+              onSuccess: ({ imported }) => onAdded?.(imported),
+            })
+          }
         >
           {(open) => (
             <Button

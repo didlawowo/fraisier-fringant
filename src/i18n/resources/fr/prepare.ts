@@ -1,6 +1,80 @@
 import type { UiResources } from "../en"
 
 export const frPrepare: UiResources["prepare"] = {
+  part: {
+    title: "Pièce depuis un modèle",
+    description: "Un fichier STEP ou GLB, découpé dans la plaque",
+    back: "Étape précédente",
+    next: "Choisir la fraise",
+    reading: "Lecture du modèle…",
+    unreadable: "Ce modèle n’a pas pu être lu.",
+    faceHint:
+      "La face colorée regarde la fraise. Cliquez sur une autre face pour la mettre dessus ; faites tourner la vue pour voir dessous.",
+    faceAria: "Face tournée vers la fraise",
+    viewAria: "{{name}} vu en 3D",
+    viewUnavailable:
+      "La vue 3D n’est pas disponible. Choisissez la face avec les boutons.",
+    face: {
+      top: "Dessus",
+      bottom: "Dessous",
+      front: "Avant",
+      back: "Arrière",
+      left: "Gauche",
+      right: "Droite",
+    },
+    summary_one: "{{size}} mm · {{count}} niveau",
+    summary_other: "{{size}} mm · {{count}} niveaux",
+    close:
+      "La plaque fait {{stock}} mm et le modèle {{model}} mm : la pièce aura l’épaisseur de la plaque.",
+    takeThickness: "Prendre l’épaisseur de la plaque ({{stock}} mm)",
+    refused: {
+      thickness:
+        "Le modèle fait {{model}} mm d’épaisseur dans ce sens et la plaque {{stock}} mm. Il faut une plaque de la même épaisseur.",
+      title: "Cette face ne peut pas être usinée",
+      never: "Ce modèle ne peut pas être usiné d’un seul côté",
+      empty: "Il n’y a pas de volume à découper.",
+      sloped:
+        "Elle a des pentes ou des arrondis. Une fraise droite ne fait que des surfaces plates et des bords droits.",
+      "hidden-underside":
+        "Des creux sont cachés dessous, là où la fraise ne peut pas aller. Essayez la face opposée.",
+      "several-parts":
+        "Le modèle contient plusieurs pièces séparées. Enregistrez-les dans des fichiers distincts.",
+      "too-complex":
+        "Le modèle est trop détaillé. Exportez-le avec moins de détails.",
+      stock:
+        "La pièce est creusée plus profond que les {{stock}} mm de la plaque.",
+    },
+    lay: "Poser la pièce",
+    noRoom:
+      "Il n’y a plus assez de place dans la plaque pour cette pièce. Déplacez une pièce ou une bride, ou prenez une fraise plus fine.",
+    legend:
+      "Faites glisser la pièce pour la déplacer et tirez la poignée ronde pour la tourner. Le passage de la fraise est bleu ; la pièce devient rouge là où elle gêne.",
+    photo:
+      "La photo place la plaque à environ 1 mm près. Vérifiez sa position sur la machine.",
+    rotation: "Rotation",
+    copy: "Ajouter une copie",
+    copyName: "{{name}} {{number}}",
+    roomSearching: "Recherche de la place restante…",
+    roomFailed: "La place restante n’a pas pu être calculée.",
+    room_zero: "La plaque n’a plus de place pour une copie.",
+    room_one: "Il reste de la place pour {{count}} copie.",
+    room_other: "Il reste de la place pour {{count}} copies.",
+    obstructionBy: "{{reason}} : {{name}}",
+    obstruction: {
+      "outside-stock": "Trop près du bord de la plaque",
+      "over-cutout": "Sur un trou de la plaque",
+      "hits-clamp": "Trop près d’une bride",
+      "hits-screw": "Trop près d’une vis",
+      "hits-obstacle": "Trop près d’un obstacle",
+      "holder-hits": "Le porte-outil toucherait",
+      "touches-other-cut": "Trop près d’une autre découpe",
+      "loose-stock": "Un bout de plaque se détacherait à côté",
+      "tabs-not-held": "Pas assez de métal autour pour ses attaches",
+      "stock-not-held": "Aucune bride ne tient la plaque autour",
+      "loose-part": "La pièce peut se détacher",
+      "invalid-input": "La place ne peut pas être vérifiée",
+    },
+  },
   cut: {
     title: "Découpe",
     shapes: "Rond ou rectangle",

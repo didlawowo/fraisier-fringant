@@ -201,13 +201,12 @@ export function OperationInspector({
     operation.id
   )
   const kindLabel = useOperationKindLabel(operation)
+  // Cuts choose their tool among their own settings.
+  const { kind } = operation.source
+  const ownTool = kind === "contour" || kind === "part"
   return (
     <Tabs
-      value={
-        panel === "tools" && operation.source.kind !== "contour"
-          ? "tools"
-          : "operation"
-      }
+      value={panel === "tools" && !ownTool ? "tools" : "operation"}
       onValueChange={(value) =>
         onPanel(value === "tools" ? "tools" : undefined)
       }
@@ -219,7 +218,7 @@ export function OperationInspector({
         aria-label={t("op.settingsAria")}
       >
         <TabsTrigger value="operation">{kindLabel}</TabsTrigger>
-        {operation.source.kind !== "contour" && (
+        {!ownTool && (
           <TabsTrigger value="tools">
             {t("inspector.tabTools")}
             <Badge variant="secondary" className="font-numeric">
