@@ -53,6 +53,12 @@ describe("needsProbeCheck", () => {
     expect(needsProbeCheck("refused")).toBe(false)
   })
 
+  test("asks for a check when a program was already sent", () => {
+    expect(needsProbeCheck("user", true)).toBe(false)
+    expect(needsProbeCheck("changed", true)).toBe(true)
+    expect(needsProbeCheck("refused", true)).toBe(true)
+  })
+
   test("asks for a check after every other stop, including an unknown code", () => {
     expect(needsProbeCheck("job")).toBe(true)
     expect(needsProbeCheck("unknown")).toBe(true)

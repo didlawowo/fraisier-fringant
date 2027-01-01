@@ -9,11 +9,13 @@ import {
   FieldLabel,
   FieldLegend,
   FieldSet,
+  FieldTitle,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { defaultCutout } from "@/domain/stock/cutout-handles"
 import { STOCK_CUTOUT_LIMIT, StockSchema } from "@/domain/stock/stock"
 import type { Stock, StockCutout } from "@/domain/stock/stock"
+import { cutoutName } from "./cutout-name"
 
 const FIELDS = [
   { key: "x", label: "stock.cutoutX" },
@@ -26,6 +28,7 @@ const fieldValue = (value: number) => (Number.isNaN(value) ? "" : value)
 
 /** One draft cut, committed only when the entire stock remains valid. */
 function CutoutForm({
+  name,
   cut,
   disabled,
   selected,
@@ -34,6 +37,8 @@ function CutoutForm({
   onSave,
   onRemove,
 }: {
+  /** What tells it from the stock's other cutouts. */
+  name: string
   cut: StockCutout
   disabled?: boolean
   selected?: boolean
@@ -66,6 +71,7 @@ function CutoutForm({
       }}
       noValidate
     >
+      <FieldTitle>{name}</FieldTitle>
       <FieldGroup className="grid grid-cols-2 gap-2">
         {FIELDS.map(({ key, label }) => (
           <form.Field key={key} name={key}>
@@ -145,6 +151,7 @@ export function CutoutFields({
       {cuts.map((cut, index) => (
         <CutoutForm
           key={`${index}:${JSON.stringify(cut)}`}
+          name={cutoutName(t, index)}
           cut={cut}
           disabled={disabled}
           selected={selectedIndex === index}

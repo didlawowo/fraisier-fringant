@@ -9,6 +9,8 @@ export type Situation = {
   readonly view: JobView
   /** Whether the machine it started on is still the one connected. */
   readonly connected: boolean
+  /** Whether the machine reports an alarm. */
+  readonly alarm: boolean
   /** Whether the plates are still what it was planned from. */
   readonly same: boolean
   /** The Run checklist of its next program. */
@@ -39,7 +41,8 @@ export type Move =
  * as expected, with the same machine and plates and the whole Run checklist passed.
  */
 export function nextMove(measure: Measure, situation: Situation): Move {
-  const { view, connected, same, ready, blocker, held, called } = situation
+  const { view, connected, alarm, same, ready, blocker, held, called } =
+    situation
   const wait = (reason: string | null = null): Move => ({
     kind: "wait",
     reason,
@@ -64,6 +67,8 @@ export function nextMove(measure: Measure, situation: Situation): Move {
     return anomaly ? { kind: "halt", anomaly } : wait()
   }
   if (!connected) return { kind: "end", stop: { code: "connection" } }
+  // Unlocking the machine must not be enough for the next program to leave.
+  if (alarm) return { kind: "end", stop: { code: "job", message: blocker } }
   if (!same) return { kind: "end", stop: { code: "changed" } }
   if (!ready) return wait(blocker)
   // The first program measures the probe at the sensor.

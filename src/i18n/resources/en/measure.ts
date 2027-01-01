@@ -28,12 +28,14 @@ export const enMeasure = {
   outside: "Not part of this measure",
   minutes: "about {{minutes}} min",
   noDuration: "duration unknown",
+  durationPending: "duration being worked out",
   before: {
     prepare: "Prepare the measure first, with Measure the bed.",
     ready: "Ready to measure",
     planning: "Choosing where to touch…",
     summary:
       "Programs planned: {{programs}}. Contacts: {{contacts}}. Duration: {{duration}}. Each program is planned from what the one before found, so there may be one or two more or fewer.",
+    end: "Started now, the measure would end at about {{time}}.",
     approval:
       "One click on Start measuring starts them all. Stop is available throughout. At the first alarm or unexpected contact everything ends and nothing starts again.",
     probe:
@@ -59,7 +61,12 @@ export const enMeasure = {
       "Clamp to confirm: {{name}}. Its place only comes from the photo: compare it with the bed, to within 4 mm, before confirming.",
     "off-hole":
       "{{name}} is misplaced: no screw hole of the bed is under its slot. Move it over its screw.",
-    confirm: "Confirm the clamp's place",
+    unconfirmedScrew:
+      "Screw to confirm: {{name}}. Its place comes only from the photo: it must be in this hole of the bed.",
+    unconfirmedOther:
+      "{{name}} to confirm. Its place comes only from the photo: compare it with the bed before confirming.",
+    confirm: "Confirm",
+    confirmAll: "Compared with the bed: confirm the {{count}} places",
     prepare: "Open Prepare",
   },
   during: {
@@ -84,6 +91,9 @@ export const enMeasure = {
       "{{count}} point kept. What was found before is kept below. Nothing starts again by itself.",
     kept_other:
       "{{count}} points kept. What was found before is kept below. Nothing starts again by itself.",
+    probeSeen: "I looked at the probe: straight, undamaged, touching nothing",
+    probeWorking: "The machine is still working",
+    correctPlace: "Correct where a piece or a clamp is",
     checkProbe:
       "Before measuring again, check the probe and find out what it met.",
     size: "Size",

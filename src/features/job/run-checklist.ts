@@ -1,4 +1,5 @@
 import type { Operation } from "@/domain/operations/operation"
+import { loosePartRisk } from "@/domain/cutting/contour-setup"
 import { formatMillimetres } from "@/domain/geometry/millimetres"
 import {
   PHOTO_MARGIN,
@@ -546,6 +547,47 @@ export const partMatchesModel: RunCheckRow = {
   },
 }
 
+/** The plate's cuts that run: what leaves parts held only by their tabs. */
+const contours = (plate: Plate | null) =>
+  (plate?.operations ?? []).flatMap(({ id, name, source, suppressed }) =>
+    !suppressed && (source.kind === "contour" || source.kind === "part")
+      ? [{ id, name, source }]
+      : []
+  )
+
+/** Cut-out parts held to the stock; the plate's own check finds cuts off it or into a fixture. */
+export const cutsHeld: RunCheckRow = {
+  id: "cuts-held",
+  label: "check.cutsHeld",
+  applies: ({ plate }) => contours(plate).length > 0,
+  show: ({ plate, compiled }, t) => {
+    if (!compiled) return pending(t("check.waitsForCompiled"))
+    const cuts = contours(plate)
+    const loose = cuts.find(({ source }) => loosePartRisk(source.tabs.count))
+    if (!loose)
+      return pass(
+        cuts
+          .map(({ name, source }) =>
+            t("check.tabs", {
+              operation: shownText(name),
+              count: source.tabs.count,
+            })
+          )
+          .join(" · ")
+      )
+    return {
+      status: "pass",
+      warning: true,
+      reason: t("check.partLoose", { operation: shownText(loose.name) }),
+      fix: {
+        kind: "prepare",
+        label: t("fix.openOperation"),
+        search: { operation: loose.id },
+      },
+    }
+  },
+}
+
 /** In the order a user resolves them: machine access, the plate, then the machine itself. */
 export const RUN_CHECKLIST: readonly RunCheckRow[] = [
   deviceConnected,
@@ -553,6 +595,7 @@ export const RUN_CHECKLIST: readonly RunCheckRow[] = [
   platesClear,
   neighboursClear,
   probeClear,
+  cutsHeld,
   toolsAssigned,
   operationsCurrent,
   designRulesMet,

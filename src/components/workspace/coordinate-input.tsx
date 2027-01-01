@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/field"
 import { COORDINATE_LIMIT, toMicrometre } from "@/domain/primitives"
 import type { Point3 } from "@/domain/nc/gcode"
+import { shownDecimals, typedDecimals } from "@/i18n/renderer"
 import { MeasurementInput } from "./measurement-input"
 import type { MeasurementAxis } from "./measurement-input"
 
@@ -17,7 +18,8 @@ const rounded = toMicrometre
 /**
  * A measurement committed on blur or Enter, to three decimals and within `min` and `max`;
  * Escape restores the stored value. A value left as shown keeps the stored one, however many
- * decimals it has. Coordinates and sizes alike are typed through it. With `onClear`, it may be
+ * decimals it has. It shows the decimal sign of the page's language, and takes a comma or a
+ * point. Coordinates and sizes alike are typed through it. With `onClear`, it may be
  * left empty: null shows empty, and emptying it clears it.
  */
 export function BoundedMeasurementInput({
@@ -43,7 +45,7 @@ export function BoundedMeasurementInput({
   onCommit: (value: number) => void
   onClear?: () => void
 }) {
-  const shown = value === null ? "" : String(rounded(value))
+  const shown = value === null ? "" : shownDecimals(String(rounded(value)))
   const [draft, setDraft] = useState(shown)
   const canceled = useRef(false)
   useEffect(() => {
@@ -61,7 +63,7 @@ export function BoundedMeasurementInput({
       value={draft}
       onChange={(event) => setDraft(event.target.value)}
       onBlur={() => {
-        const next = rounded(Number(draft))
+        const next = rounded(Number(typedDecimals(draft)))
         const cleared = !canceled.current && !draft.trim() && onClear
         if (cleared) {
           if (value !== null) onClear()
@@ -72,8 +74,9 @@ export function BoundedMeasurementInput({
           next >= min &&
           next <= max
         ) {
-          setDraft(String(next))
-          if (String(next) !== shown) onCommit(next)
+          const text = shownDecimals(String(next))
+          setDraft(text)
+          if (text !== shown) onCommit(next)
         } else setDraft(shown)
         canceled.current = false
       }}

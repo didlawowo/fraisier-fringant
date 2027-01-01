@@ -64,12 +64,19 @@ function idealContacts(world: World, shot: Shot) {
 
 /**
  * What the programs would be, one at a time, and the world as each leaves it: an estimate, since
- * each really depends on what the one before finds.
+ * each really depends on what the one before finds. A measure that goes on starts with `first`,
+ * and one that is for a single piece chooses what follows with `following`.
  */
-export function* forecast(context: MeasureContext, start: World) {
+export function* forecast(
+  context: MeasureContext,
+  start: World,
+  first?: MeasureProgram | null,
+  following: (world: World) => MeasureProgram | null = (world) =>
+    nextProgram(context, world)
+) {
   let world = start
   for (let index = 0; index < PROGRAM_LIMIT; index += 1) {
-    const program = nextProgram(context, world)
+    const program = index === 0 && first ? first : following(world)
     if (!program) return
     const after = ingest(
       world,

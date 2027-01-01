@@ -11,6 +11,7 @@ import type { SurfaceFinish } from "@/domain/materials/surface-material"
 import type { MachineBed } from "@/domain/fixtures/machine-bed"
 import { setupItemKey } from "@/domain/plate/setup-items"
 import type { SetupItemRef, SetupPoint } from "@/domain/plate/setup-items"
+import { stockStops } from "@/domain/plate/stock-stops"
 import type {
   FixtureInstance,
   FixtureModel,
@@ -55,6 +56,7 @@ import {
 import type { FieldEquality } from "./plate-identity"
 import { EdgeHighlights } from "./edge-highlights"
 import type { EdgeHighlight } from "./edge-highlights"
+import { screwShape } from "./screw-shape"
 import { ProblemView } from "./problem-view"
 import { SelectionTint } from "./selection-tint"
 import { SetupMarkers } from "./setup-markers"
@@ -99,6 +101,9 @@ const ANCHOR_DOT_RADIUS = 1.2
 /** How far, in millimetres, the probe's projection looks for what it meets. */
 const PROBE_REACH = 1000
 const caster = new THREE.Raycaster()
+/** What only the probe's projection meets: neither drawn nor picked. */
+const PROBE_LAYER = 1
+caster.layers.enable(PROBE_LAYER)
 
 /** Whether an object and every group it is in are drawn. */
 function drawn(object: THREE.Object3D) {
@@ -294,6 +299,9 @@ function selectionOutline(color: THREE.Color, { bounds }: MachineBed) {
  * its sides and underneath.
  */
 const PCB_LAMINATE = "#cfc68f"
+
+/** A screw of the bed is drawn in steel. */
+const SCREW_COLOR = "#7d858d"
 
 /** How a stock's face is drawn: its colour and finish. */
 type StockFace = SurfaceFinish & { readonly color: THREE.Color }
@@ -551,7 +559,12 @@ export class PlateView {
   private readonly machineOrigin: THREE.Group
   private selectedItem: SetupItemRef | null = null
   /** An item drawn moved by a delta, while it is dragged or until its move arrives. */
-  private preview: { item: SetupItemRef; delta: Point3 } | null = null
+  private preview: {
+    item: SetupItemRef
+    delta: Point3
+    /** A turned fixture's angle about Z, in degrees; undefined leaves it. */
+    angle?: number
+  } | null = null
   /** A cutout drawn at its dragged position, without a workspace edit yet. */
   private cutoutPreview: CutoutPreview | null = null
 
@@ -700,8 +713,8 @@ export class PlateView {
    * Draws an item moved by `delta` without changing the plate: the stock carries the design,
    * as its move does. Null draws it where the plate has it.
    */
-  setPreview(item: SetupItemRef, delta: Point3 | null) {
-    this.preview = delta ? { item, delta } : null
+  setPreview(item: SetupItemRef, delta: Point3 | null, angle?: number) {
+    this.preview = delta ? { item, delta, angle } : null
     this.applyPreview()
   }
 
@@ -724,7 +737,10 @@ export class PlateView {
     return true
   }
 
-  /** What a probe meets first: the plate's bed, fixtures and stock as they are drawn. */
+  /**
+   * What a probe meets first: the plate's bed, fixtures and stock as they are drawn, but for a
+   * screw, met as the whole box it is kept clear of as.
+   */
   private readonly collide: Collide = (origin, direction) => {
     caster.set(origin, direction)
     caster.far = PROBE_REACH
@@ -734,6 +750,7 @@ export class PlateView {
     )
     for (const { object, face, point } of hits) {
       if (!(object instanceof THREE.Mesh) || !face || !drawn(object)) continue
+      if (object.userData.looksOnly) continue
       const normal = face.normal.clone().transformDirection(object.matrixWorld)
       if (normal.dot(direction) > 0) normal.negate()
       return { point, normal }
@@ -822,11 +839,16 @@ export class PlateView {
     template: THREE.Object3D | null
   ) {
     const missing = !template && model.source.kind === "library"
-    const { metalness, roughness } = definitionFinish(instance.definition)
+    const stop = template ? undefined : stockStops([instance]).at(0)
+    const screw = !!stop && !stop.unidentified
+    const { metalness, roughness } = screw
+      ? SURFACE_FINISHES.plastic
+      : definitionFinish(instance.definition)
     const material = new THREE.MeshStandardMaterial({
-      color: instance.definition.color,
+      color: screw ? SCREW_COLOR : instance.definition.color,
       metalness,
       roughness,
+      vertexColors: screw,
       transparent: missing,
       opacity: missing ? 0.35 : 1,
       depthWrite: !missing,
@@ -840,6 +862,14 @@ export class PlateView {
       content = box
     }
     const placed = placedFixture(instance, content)
+    if (screw) {
+      // A screw looks like one, but how high its head is is not known: a probe meets its box.
+      content.layers.set(PROBE_LAYER)
+      const looks = new THREE.Mesh(screwShape(model.bounds), material)
+      looks.userData.looksOnly = true
+      this.fixtureGeometries.push(looks.geometry)
+      placed.add(looks)
+    }
     placed.userData.setupItem = {
       kind: "fixture",
       id: instance.id,
@@ -923,6 +953,11 @@ export class PlateView {
       const group = this.fixtureGroups.get(instance.id)
       const shift = instance.id === fixtureId ? delta : ZERO
       group?.position.set(...plus(instance.position, shift))
+      const angle = instance.id === fixtureId ? preview?.angle : undefined
+      if (group)
+        group.rotation.z = THREE.MathUtils.degToRad(
+          angle ?? instance.rotation[2]
+        )
     }
     this.stock.position.set(...(moving === "stock" ? delta : ZERO))
     // The design moves with the stock it is machined into.

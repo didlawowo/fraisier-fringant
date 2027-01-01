@@ -23,6 +23,18 @@ export function forgetCentre(operationId: string) {
   })
 }
 
+/** The jobs this window sent to check a centre: they cut nothing. */
+const dryRunsAtom = createAtom<Readonly<Record<string, DryRun>>>({})
+
+/** A dry run goes from mark to mark, each its own job, then raises the cutter: its end. */
+type DryRun = "mark" | "end"
+
+export const markDryRun = (jobId: string, step: DryRun) =>
+  dryRunsAtom.set((jobs) => ({ ...jobs, [jobId]: step }))
+
+export const useDryRun = (jobId: string): DryRun | undefined =>
+  useSelector(dryRunsAtom, (jobs) => jobs[jobId])
+
 /** The plate's first cut whose centre is not confirmed as it now stands; null when none is left. */
 export function useUnconfirmedCut(plate: Plate | null) {
   const tools = useWorkspace((state) => state.tools)

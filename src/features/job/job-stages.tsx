@@ -5,9 +5,10 @@ import { useTranslation } from "react-i18next"
 import type { TFunction } from "i18next"
 import { usePlateIndex } from "@/app/workspace/workspace-context"
 import { plateLabel } from "@/domain/plate/plate"
+import { useDryRun } from "@/features/contour/centre-store"
 import { machineText, shownText } from "@/i18n/renderer"
 import { JobFaults, JobProgressDetails } from "./job-details"
-import { partLabel } from "./job-view"
+import { partLabel, cutsStock } from "./job-view"
 import type {
   JobOutcome,
   JobSubject,
@@ -67,6 +68,20 @@ const outcomeTexts = (
   },
 })
 
+/** How a job ended; one that removed material is called a cut once it is finished. */
+function endText(view: JobViewOf<"ended">, t: JobT) {
+  if (
+    view.outcome === "completed" &&
+    view.session &&
+    cutsStock(view.session.plate)
+  )
+    return {
+      title: t("outcome.cutTitle"),
+      description: t("outcome.cutDescription"),
+    }
+  return outcomeTexts(t)[view.outcome]
+}
+
 /** A program sent as parts has every part written and read back before the first plays. */
 function transferText(view: JobViewOf<"transferring">, t: JobT) {
   const texts = transferTexts(t)
@@ -122,7 +137,14 @@ export function FinishingStage({ view }: { view: JobViewOf<"finishing"> }) {
 
 export function EndedStage({ view }: { view: JobViewOf<"ended"> }) {
   const { t } = useTranslation("job")
-  const text = outcomeTexts(t)[view.outcome]
+  const dry = useDryRun(view.job.id)
+  const text =
+    dry && view.outcome === "completed"
+      ? {
+          title: t(dry === "end" ? "outcome.dryTitle" : "outcome.dryMark"),
+          description: t("outcome.dryDescription"),
+        }
+      : endText(view, t)
   const error = view.job.error
   return (
     <StageCard

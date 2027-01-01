@@ -106,6 +106,7 @@ export const frPrepare: UiResources["prepare"] = {
     legend:
       "Déplacez la forme ou sa poignée. Le passage de la fraise est bleu et les attaches orange.",
     dry: "Lancer le passage à blanc",
+    dryName: "Passage à blanc",
     notice:
       "Broche éteinte, fraise 2 mm au-dessus de la matière. Montez la fraise choisie et réglez le zéro Z avant de lancer.",
     next: "Repère suivant",
@@ -201,6 +202,8 @@ export const frPrepare: UiResources["prepare"] = {
     pcb: "PCB",
     pcbDescription:
       "Créer des opérations à partir de fichiers Gerber et Excellon KiCad.",
+    more: "Plus",
+    photoMenu: "Depuis une photo",
     photographBed: "Photographier le plateau",
     stopPhotographing:
       "Cliquez pour arrêter après le mouvement en cours. Rien n’est palpé ni usiné.",
@@ -223,7 +226,25 @@ export const frPrepare: UiResources["prepare"] = {
     workspaceSettingsDescription:
       "Les réglages du projet, comme ses règles de conception.",
   },
+  start: {
+    title: "Commencez par une photo",
+    description:
+      "Le plateau est vide. Une photo montre à peu près ce qui s’y trouve ; la sonde le mesure ensuite.",
+    connect: "Connecter la machine",
+    withoutPhoto: "Placer les pièces sans photo",
+  },
   bedPhoto: {
+    step: "Photo {{number}} sur {{total}}",
+    progress: "Photos du plateau",
+    parking: "La broche se gare…",
+    stop: "Arrêter",
+    nothingCut: "Rien n’est palpé ni usiné.",
+    timeLeft_one: "Encore {{count}} seconde environ",
+    timeLeft_other: "Encore {{count}} secondes environ",
+    nothingFound: "Aucune pièce n’a été reconnue sur la photo.",
+    nothingFoundNext:
+      "La photo est dessinée sur le plateau : dessinez-y les pièces, ou reprenez-la avec plus de lumière.",
+    drawPieces: "Dessiner les pièces",
     placeNoPhoto: "Photographiez d’abord le plateau.",
     unavailable: "La machine ne peut pas déplacer le plateau maintenant.",
     otherDevice: "La plaque est réglée pour une autre machine.",
@@ -471,10 +492,27 @@ export const frPrepare: UiResources["prepare"] = {
       add: "Ajouter : {{name}}",
       screwName: "Vis",
     },
+    smallObject: {
+      stop: "Petit objet non identifié : une pièce semble s’y appuyer.",
+      covered:
+        "Petit objet non identifié : une pièce le recouvre, déplacez l’un des deux.",
+      apart: "Petit objet non identifié : il ne touche aucune pièce.",
+    },
+    screw: {
+      stop: "Une pièce s’appuie sur sa tige.",
+      covered: "Une pièce recouvre cette vis : déplacez l’une des deux.",
+      alone: "Juste posée là : aucune pièce sur le plateau.",
+      apart:
+        "Juste posée là : elle ne touche aucune pièce, la plus proche est à {{gap}} mm environ.",
+    },
     hint: {
+      turned: "Tournée à {{angle}}°",
+      cutout: "{{width}} × {{depth}} mm, à X {{x}} Y {{y}} du coin",
       dragStock: "Faites-la glisser, ou utilisez l'outil Déplacer (M).",
       dragClamp:
-        "Faites-la glisser le long de sa vis (Alt pour la déplacer librement), ou utilisez l'outil Déplacer (M).",
+        "Faites-la glisser le long de sa vis (Alt pour la déplacer librement), ou tournez-la par sa poignée blanche.",
+      looseClamp:
+        "Sur aucune vis : faites-la glisser, ou utilisez l’outil Déplacer (M).",
       moveTool: "Déplacez-le avec l'outil Déplacer (M).",
       drag: "{{moved}} mm",
       dragSnapped: "{{moved}} mm, sur {{snappedTo}}",
@@ -659,6 +697,9 @@ export const frPrepare: UiResources["prepare"] = {
     cutouts: "Découpes traversantes",
     cutoutX: "X depuis le coin",
     cutoutY: "Y depuis le coin",
+    cutoutName: "Découpe {{letter}}",
+    tradeSizeAria: "{{dimension}} : mettre {{size}} mm",
+    tradeSizeTitle: "Mettre la taille du commerce la plus proche",
     addCutout: "Ajouter une découpe",
     saveCutout: "Enregistrer la découpe",
     removeCutout: "Supprimer la découpe",

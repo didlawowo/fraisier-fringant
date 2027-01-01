@@ -52,3 +52,18 @@ export function machineText(text: string): string {
   if (i18n.language === "en" || shown !== text) return shown
   return i18n.t("common:machineMessage", { text })
 }
+
+/** The sign between a number's whole part and its decimals in the page's language. */
+const decimalSign = () => (1.5).toLocaleString(i18n.language).charAt(1)
+
+/** A number's text as a field shows it: with the decimal sign of the page's language. */
+export const shownDecimals = (text: string) => text.replace(".", decimalSign())
+
+/**
+ * What was typed in a field, as `Number` reads it: a comma and a point are both decimal signs. Where
+ * the point is the language's own, "1,234" may be a thousand and more: left as it is, it is no number.
+ */
+export const typedDecimals = (text: string) =>
+  decimalSign() === "." && /,\d{3}\s*$/.test(text)
+    ? text
+    : text.replace(",", ".")

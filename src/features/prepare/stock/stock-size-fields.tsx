@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next"
 import { OptionSelect } from "@/components/option-select"
+import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { BoundedMeasurementInput } from "@/components/workspace/coordinate-input"
 import { DIMENSION_AXES } from "@/components/workspace/measurement-input"
@@ -8,6 +9,8 @@ import { PHOTO_MATERIALS } from "@/domain/plate/photo-plates"
 import type { PlateSetup } from "@/domain/plate/plate"
 import { UNSPECIFIED_STOCK_NAME } from "@/domain/stock/stock"
 import type { Stock } from "@/domain/stock/stock"
+import { measuredTradeSize } from "@/domain/stock/trade-size"
+import { shownNumber } from "@/i18n/renderer"
 
 /** The stock's own name or material, when it is none of those offered. */
 const OWN = "own"
@@ -18,6 +21,37 @@ const DIMENSIONS = [
   { key: "depth", labelKey: "stock.depth", axis: 1 },
   { key: "height", labelKey: "stock.height", axis: 2 },
 ] as const
+
+/** The common size near a side that was seen or measured, one click away; nothing for a whole one. */
+function TradeSize({
+  dimension,
+  value,
+  disabled,
+  onChoose,
+}: {
+  dimension: string
+  value: number
+  disabled?: boolean
+  onChoose: (value: number) => void
+}) {
+  const { t } = useTranslation("prepare")
+  const size = measuredTradeSize(value)
+  if (size === null) return null
+  const text = shownNumber(size)
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      className="shrink-0"
+      disabled={disabled}
+      aria-label={t("stock.tradeSizeAria", { dimension, size: text })}
+      title={t("stock.tradeSizeTitle")}
+      onClick={() => onChoose(size)}
+    >
+      <span className="font-numeric">{text}</span> mm
+    </Button>
+  )
+}
 
 /** The stock's width, depth and height, one to a line. */
 export function StockSizeFields({
@@ -53,6 +87,14 @@ export function StockSizeFields({
         value={stock[key]}
         onCommit={(value) => onChange({ ...stock, [key]: value })}
       />
+      {key !== "height" && (
+        <TradeSize
+          dimension={t(labelKey)}
+          value={stock[key]}
+          disabled={disabled}
+          onChoose={(value) => onChange({ ...stock, [key]: value })}
+        />
+      )}
     </Field>
   ))
 }

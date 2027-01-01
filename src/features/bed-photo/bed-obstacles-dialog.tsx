@@ -1,4 +1,5 @@
 import { useId, useState } from "react"
+import { shownNumber } from "@/i18n/renderer"
 import { useTranslation } from "react-i18next"
 import { toast } from "@/components/ui/toast"
 import { useWorkspaceStore } from "@/app/workspace/workspace-context"
@@ -22,7 +23,6 @@ import type { BedObstacle } from "@/domain/fixtures/bed-obstacles"
 import type { PlanePoint } from "@/domain/fixtures/bed-photo"
 import { photoScrew } from "@/domain/fixtures/bed-screws"
 import { gapBetween } from "@/domain/geometry/convex"
-import { formatMillimetres } from "@/domain/geometry/millimetres"
 import { AppDialog } from "@/features/shell/app-dialog"
 import { AnnotatedPhoto, letterOf } from "./annotated-photo"
 import type { FoundObstacles } from "./find-obstacles"
@@ -125,8 +125,7 @@ export function BedObstaclesDialog({
     })
   }
   const placeText = ({ area }: BedObstacle) => {
-    const tenth = (value: number) =>
-      formatMillimetres(Math.round(value * 10) / 10)
+    const tenth = (value: number) => shownNumber(Math.round(value * 10) / 10)
     return t("bedObstacles.place", {
       size: `${tenth(area.length)} × ${tenth(area.width)}`,
       x: tenth(area.centre[0]),

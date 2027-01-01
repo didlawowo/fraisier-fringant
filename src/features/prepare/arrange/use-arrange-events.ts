@@ -171,6 +171,16 @@ export function useArrangeEvents(handlers: {
       if (!result.ok) toast.error(result.error)
       return result.ok
     },
+    turn: (plateId, fixtureId, patch) => {
+      const result = workspace.dispatch({
+        type: "fixture.update",
+        plateId,
+        fixtureId,
+        patch,
+      })
+      if (!result.ok) toast.error(result.error)
+      return result.ok
+    },
     menu: handlers.menu,
     hole: handlers.hole,
     pick: handlers.pick,

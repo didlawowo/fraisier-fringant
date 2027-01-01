@@ -154,13 +154,13 @@ export function ArrangeMenu({
             <ContextMenuGroup>
               <ContextMenuLabel>
                 {t("arrange.menu.align", {
-                  from: offered.from.label,
-                  to: offered.to.label,
+                  from: shownText(offered.from.label),
+                  to: shownText(offered.to.label),
                 })}
               </ContextMenuLabel>
               {MOVE_AXES.map((along) => (
                 <ContextMenuItem key={along} onClick={() => align(along)}>
-                  {MOVE_AXES_LABELS[along]}
+                  {shownText(MOVE_AXES_LABELS[along])}
                 </ContextMenuItem>
               ))}
             </ContextMenuGroup>
@@ -177,7 +177,7 @@ export function ArrangeMenu({
           >
             {MOVE_AXES.map((value) => (
               <ContextMenuRadioItem key={value} value={value}>
-                {MOVE_AXES_LABELS[value]}
+                {shownText(MOVE_AXES_LABELS[value])}
                 {AXIS_SHORTCUTS[value] && (
                   <ContextMenuShortcut>
                     {AXIS_SHORTCUTS[value]}
