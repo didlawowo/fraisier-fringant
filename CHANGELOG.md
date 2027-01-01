@@ -4,6 +4,12 @@ Every notable change to OpenSpindle, newest first. The project follows
 [semantic versioning](https://semver.org/) and
 [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [0.35.0] — 2027-01-01
+
+### Features
+
+- *(prepare)* Un fichier 3D importé se pose sur la plaque et s'usine (#203)
+
 ## [0.34.0] — 2026-12-30
 
 ### Features
