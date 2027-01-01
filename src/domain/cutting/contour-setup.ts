@@ -1,3 +1,4 @@
+import { surfaceMaterialOf } from "../materials/surface-material"
 import type { Operation } from "../operations/operation"
 import type { Plate } from "../plate/plate"
 import type { Stock } from "../stock/stock"
@@ -41,8 +42,10 @@ const rounded = (value: number | null | undefined, digits: number) =>
   value ? Number(value.toFixed(digits)) : null
 
 /** The tool's own rates, rounded to what a person would type; a rate it lacks is left out. */
-export function presetRates(tool: Tool): Partial<Rates> {
-  const preset = tool.presets.at(0)
+export function presetRates(
+  tool: Tool,
+  preset = tool.presets.at(0)
+): Partial<Rates> {
   const values = [
     rounded(preset?.rpm, 0),
     rounded(preset?.feedRate, 1),
@@ -60,16 +63,44 @@ export function missingRates(values: Partial<Rates>) {
     (key) => !values[key] || values[key] <= 0 || !Number.isFinite(values[key])
   )
 }
+/** How much narrower than the shape a tool is, to turn easily in it. */
+const TURNS = 8
+/** How far below the stock a new contour cuts, in millimetres. */
+const OVERCUT = 0.1
+
+/** A new contour's shape: half the stock's size, in its middle. */
+function initialShape(stock: Stock, kind: Shape["kind"]): Shape {
+  const x = stock.width / 2,
+    y = stock.depth / 2
+  return kind === "circle"
+    ? { kind, center: [x, y], radius: Math.min(x, y) / 2 }
+    : { kind, min: [x / 2, y / 2], max: [1.5 * x, 1.5 * y] }
+}
+
 /**
- * The tool a new contour starts with, the widest that has all its rates, with them: the contour is
- * placed first and its settings are reviewed afterwards. Null when every tool lacks a rate.
+ * The tool a new contour starts with, and its rates: the widest whose flutes reach through the
+ * stock, that turns easily in the shape and has every rate for the stock's material. The contour
+ * is placed first and its settings are reviewed afterwards. Null when no tool is known to suit,
+ * which leaves the choice to the user.
  */
 export function startingTool(
-  tools: readonly Tool[]
+  tools: readonly Tool[],
+  stock: Stock,
+  kind: Shape["kind"]
 ): { tool: Tool; values: Rates } | null {
+  const material = surfaceMaterialOf(stock.material)
+  if (!material) return null
+  const { width, height } = dimensions(initialShape(stock, kind))
+  const widest = Math.min(width, height) / TURNS
   for (const tool of cutters(tools)) {
-    const values = presetRates(tool)
-    if (!missingRates(values).length) return { tool, values: values as Rates }
+    const { fluteLength } = tool.geometry
+    if (tool.diameter > widest) continue
+    if (fluteLength != null && fluteLength < stock.height + OVERCUT) continue
+    for (const preset of tool.presets) {
+      if (surfaceMaterialOf(preset.name) !== material) continue
+      const values = presetRates(tool, preset)
+      if (!missingRates(values).length) return { tool, values: values as Rates }
+    }
   }
   return null
 }
@@ -113,18 +144,12 @@ export function initialContour(
   kind: Shape["kind"],
   values: Rates
 ): ContourSource {
-  const x = stock.width / 2,
-    y = stock.depth / 2
-  const shape: Shape =
-    kind === "circle"
-      ? { kind, center: [x, y], radius: Math.min(x, y) / 2 }
-      : { kind, min: [x / 2, y / 2], max: [1.5 * x, 1.5 * y] }
   return {
     kind: "contour",
-    shape,
+    shape: initialShape(stock, kind),
     keep: "inside",
     tool: lowestFree(new Set(plate.tools.map((t) => t.number))),
-    overcut: 0.1,
+    overcut: OVERCUT,
     safeHeight: 5,
     margin: 0.5,
     tabs: { count: 3, width: 2, height: Math.min(stock.height / 3, 0.5) },

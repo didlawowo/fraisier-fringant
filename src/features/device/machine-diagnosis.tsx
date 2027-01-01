@@ -105,7 +105,7 @@ function useMachineFindings(): Finding[] {
 
 const report = (error: Error) => toast.error(error.message)
 
-/** A resolution's icon: a command's as the Device page shows it. */
+/** A resolution's icon: a command's as the machine drawer shows it. */
 function iconOf(resolution: Resolution): LucideIcon {
   switch (resolution.kind) {
     case "command":

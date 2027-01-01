@@ -37,7 +37,10 @@ import { AppDialog } from "@/features/shell/app-dialog"
 import { shownText } from "@/i18n/renderer"
 import { StepView } from "./step-view"
 import { VariantForm } from "./variant-form"
+import type { VariantDraft } from "./variant-form"
 import { NAME_LIMIT, NO_VERSIONS } from "./version-timeline"
+
+const NO_DRAFT: VariantDraft = { name: "", stocks: {} }
 
 /** Every branch, what a version changes to the work shown, and what can be done with it. */
 export function HistoryDialog({
@@ -53,6 +56,7 @@ export function HistoryDialog({
   const branches = useMemo(() => versionBranches(versions), [versions])
   const [chosenId, setChosenId] = useState(versionId ?? currentId)
   const [looking, setLooking] = useState(false)
+  const [draft, setDraft] = useState(NO_DRAFT)
   const chosen =
     versions.find(({ id }) => id === chosenId) ??
     currentBranch(branches, currentId)?.versions.at(-1)
@@ -80,7 +84,11 @@ export function HistoryDialog({
                 branch={branch}
                 chosenId={chosen.id}
                 currentId={currentId}
-                onChoose={setChosenId}
+                onChoose={(id) => {
+                  if (id === chosen.id) return
+                  setChosenId(id)
+                  setDraft(NO_DRAFT)
+                }}
               />
             ))}
           </div>
@@ -88,6 +96,8 @@ export function HistoryDialog({
             key={chosen.id}
             version={chosen}
             current={chosen.id === currentId}
+            draft={draft}
+            onDraft={setDraft}
             onLook={() => setLooking(true)}
             onClose={onClose}
           />
@@ -155,11 +165,15 @@ function Branch({
 function Chosen({
   version,
   current,
+  draft,
+  onDraft,
   onLook,
   onClose,
 }: {
   version: ProjectVersion
   current: boolean
+  draft: VariantDraft
+  onDraft: (draft: VariantDraft) => void
   /** Shows the version's bed, leaving the work alone. */
   onLook: () => void
   onClose: () => void
@@ -275,6 +289,8 @@ function Chosen({
       <VariantForm
         version={version}
         reason={reason}
+        draft={draft}
+        onDraft={onDraft}
         onMade={() => taken(t("variantMade"))}
       />
 

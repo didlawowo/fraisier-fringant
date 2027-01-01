@@ -54,6 +54,7 @@ export const frHistory: UiResources["history"] = {
     measureKept: "Mesure du plateau : gardée",
     measureRedo: "Mesure du plateau : à refaire",
     operation: "{{name}} : gardé",
+    operationCheck: "{{name}} : à vérifier, préparé pour la plaque d’avant.",
     operationRedo: "{{name}} : à refaire. {{reason}}",
   },
   variantMade: "Variante créée",

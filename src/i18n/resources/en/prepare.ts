@@ -132,6 +132,9 @@ export const enPrepare = {
       place: "Recommended place, {{distance}} mm away",
       nowhere:
         "No free place at this size: make the shape smaller or move what is in the way.",
+      searching: "Looking for a place…",
+      notFound:
+        "No place found: move the shape, make it smaller or move what is in the way.",
       details: "Details ({{count}})",
       outside: "The cutter would leave the stock.",
       cutout: "The cutter would run over a hole in the stock.",

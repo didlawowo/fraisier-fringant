@@ -27,15 +27,25 @@ import { variantCommands, variantEffects } from "./variant"
 import type { VariantEffects, VariantStocks } from "./variant"
 import { NAME_LIMIT } from "./version-timeline"
 
+/** What is typed for a variant, kept while its step is looked at. */
+export type VariantDraft = {
+  readonly name: string
+  readonly stocks: VariantStocks
+}
+
 /** A new branch from the version, with the pieces' stock changed on the way. */
 export function VariantForm({
   version,
   reason,
+  draft,
+  onDraft,
   onMade,
 }: {
   version: ProjectVersion
   /** Why no variant can be made now; null when one can. */
   reason: string | null
+  draft: VariantDraft
+  onDraft: (draft: VariantDraft) => void
   onMade: () => void
 }) {
   const { t } = useTranslation("history")
@@ -43,13 +53,13 @@ export function VariantForm({
   const workspace = useWorkspaceStore()
   const state = useWorkspace((current) => current)
   const pieces = version.plates.filter(({ setup }) => setup.stock)
-  const [name, setName] = useState("")
+  const { name, stocks } = draft
+  const setStocks = (next: VariantStocks) => onDraft({ name, stocks: next })
   const [plateId, setPlateId] = useState(
     () =>
       pieces.find(({ id }) => id === workspace.state.selectedPlateId)?.id ??
       pieces.at(0)?.id
   )
-  const [stocks, setStocks] = useState<VariantStocks>({})
   const piece = pieces.find(({ id }) => id === plateId)
   const stock = piece && (stocks[piece.id] ?? piece.setup.stock)
   const effects = useMemo(
@@ -91,7 +101,7 @@ export function VariantForm({
             maxLength={NAME_LIMIT}
             placeholder={t("namePlaceholder")}
             value={name}
-            onChange={(event) => setName(event.target.value)}
+            onChange={(event) => onDraft({ name: event.target.value, stocks })}
           />
           <FieldDescription>{t("variantHint")}</FieldDescription>
         </Field>
@@ -158,6 +168,11 @@ function withoutName(problem: string, operation: string) {
     : problem
 }
 
+function operationEffect(problem: string | null, check: boolean) {
+  if (problem) return "effects.operationRedo"
+  return check ? "effects.operationCheck" : "effects.operation"
+}
+
 /** What the variant changes, and what of the work has to be done again for it. */
 function Effects({
   effects: { differences, measure, operations },
@@ -189,9 +204,9 @@ function Effects({
             )}
           </li>
         )}
-        {operations.map(({ operation, problem }) => (
+        {operations.map(({ operation, problem, check }) => (
           <li key={operation.id}>
-            {t(problem ? "effects.operationRedo" : "effects.operation", {
+            {t(operationEffect(problem, check), {
               name: shownText(operation.name),
               reason:
                 problem && withoutName(shownText(problem), operation.name),

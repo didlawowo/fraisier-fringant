@@ -14,6 +14,7 @@ import {
   missingRates,
   presetRates,
   reshape,
+  startingTool,
 } from "./contour-setup"
 
 const stock = {
@@ -169,4 +170,45 @@ test("only straight tools are offered for a cut, the widest first", () => {
     "End_Mill",
     "flat end mill",
   ])
+})
+
+const cutter = (
+  id: string,
+  diameter: number,
+  fluteLength: number | null,
+  preset: string
+) => {
+  const base = createTool()
+  return {
+    ...base,
+    id,
+    diameter,
+    geometry: { ...base.geometry, fluteLength },
+    presets: [
+      {
+        ...createPreset(),
+        name: preset,
+        rpm: 10000,
+        feedRate: 300,
+        plungeFeed: 60,
+        stepdown: 0.2,
+      },
+    ],
+  }
+}
+
+test("a new contour starts with a tool that suits the stock", () => {
+  const thick = { ...stock, height: 6 }
+  const tools = [
+    cutter("surfacing", 25.4, 5, "Metal"),
+    cutter("short", 3, 5, "Metal"),
+    cutter("wood", 3, 20, "Wood"),
+    cutter("right", 2, 12, "Metal"),
+  ]
+  expect(startingTool(tools, thick, "circle")?.tool.id).toBe("right")
+  expect(startingTool(tools, stock, "circle")?.tool.id).toBe("short")
+  expect(startingTool(tools.slice(0, 3), thick, "circle")).toBeNull()
+  expect(
+    startingTool(tools, { ...thick, material: "Unknown" }, "circle")
+  ).toBeNull()
 })

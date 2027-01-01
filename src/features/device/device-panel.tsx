@@ -96,7 +96,7 @@ export function DevicePanel({
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-auto p-4">
-      <header className="flex flex-wrap items-center justify-between gap-3">
+      <header className="sticky -top-4 z-10 -mx-4 -mt-4 flex shrink-0 flex-wrap items-center justify-between gap-3 bg-background px-4 pt-4 pb-2">
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex min-w-0 flex-col gap-1">
             <h2>{shownText(name)}</h2>

@@ -137,6 +137,9 @@ export const frPrepare: UiResources["prepare"] = {
       place: "Place conseillée, à {{distance}} mm",
       nowhere:
         "Aucune place libre à cette taille : réduisez la forme ou déplacez ce qui gêne.",
+      searching: "Recherche d’une place…",
+      notFound:
+        "Aucune place trouvée : déplacez la forme, réduisez-la ou écartez ce qui gêne.",
       details: "Détails ({{count}})",
       outside: "La fraise sortirait de la plaque.",
       cutout: "La fraise passerait sur un trou de la plaque.",

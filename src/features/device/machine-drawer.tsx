@@ -1,3 +1,4 @@
+import { useEffect } from "react"
 import { useTranslation } from "react-i18next"
 import { Cpu, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -5,20 +6,33 @@ import { DevicePage } from "./device-page"
 import {
   MACHINE_DRAWER_ID,
   closeMachineDrawer,
+  followMachineDrawerUse,
   useMachineDrawerOpen,
 } from "./machine-drawer-state"
 
 /**
- * The machine, over the right of any page. It is no modal: the page under it stays in use, with
- * a job's Pause and Stop on its left.
+ * The machine, over the right of any page. It is no modal: the page under it stays in use. Its
+ * own Stop stays in sight, as it may cover the page's.
  */
 export function MachineDrawer() {
   const { t } = useTranslation("shell")
-  if (!useMachineDrawerOpen()) return null
+  const open = useMachineDrawerOpen()
+  useEffect(() => (open ? followMachineDrawerUse() : undefined), [open])
+  if (!open) return null
   return (
     <aside
       id={MACHINE_DRAWER_ID}
+      data-over-page
       tabIndex={-1}
+      onKeyDown={(event) => {
+        // A menu or a dialog opened from here closes alone: its keys only bubble through React.
+        if (
+          event.key === "Escape" &&
+          !event.defaultPrevented &&
+          event.currentTarget.contains(event.target as Node)
+        )
+          closeMachineDrawer()
+      }}
       aria-label={t("tabs.device")}
       className="absolute inset-y-0 right-0 z-40 flex w-[32rem] max-w-[60%] flex-col border-l bg-background shadow-lg outline-none"
     >

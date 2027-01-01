@@ -51,6 +51,7 @@ export const enHistory = {
     measureKept: "Bed measure: kept",
     measureRedo: "Bed measure: to redo",
     operation: "{{name}}: kept",
+    operationCheck: "{{name}}: to check, made for the stock as it was.",
     operationRedo: "{{name}}: to redo. {{reason}}",
   },
   variantMade: "Variant created",

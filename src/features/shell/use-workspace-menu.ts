@@ -6,7 +6,7 @@ import {
 } from "@/features/project/use-project"
 import { usePersistence } from "@/persistence/persistence"
 import { useHost, useMenuCommands } from "@/platform/host-context"
-import { machineDrawerFocused } from "@/features/device/machine-drawer-state"
+import { machineDrawerInUse } from "@/features/device/machine-drawer-state"
 import { useFixtureLibraryStore } from "@/app/fixtures/fixture-context"
 import { changedAnchors } from "@/app/fixtures/fixture-library-store"
 import { followFixtureDefinitions } from "@/app/fixtures/definition-sync"
@@ -39,7 +39,7 @@ function editsText(element: Element | null): boolean {
 
 /**
  * Undo and Redo of what is in use: the workspace's edits on Prepare and Job, the fixture
- * library's in the machine drawer while the focus is there. Plates follow restored shared definitions and their device's anchors,
+ * library's in the machine drawer when it was used last. Plates follow restored shared definitions and their device's anchors,
  * as they follow them when they are edited.
  */
 function useSectionHistory() {
@@ -47,7 +47,7 @@ function useSectionHistory() {
   const workspace = useWorkspaceStore()
   const fixtures = useFixtureLibraryStore()
   return (step: "undo" | "redo") => {
-    if (machineDrawerFocused()) {
+    if (machineDrawerInUse()) {
       const before = fixtures.state
       if (!fixtures[step]()) return
       followFixtureDefinitions(workspace, before, fixtures.state)

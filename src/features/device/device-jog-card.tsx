@@ -81,7 +81,7 @@ export function DeviceJogCard({
   execute,
 }: {
   limits: ControlLimits | null
-  /** The jog steps to offer, in millimetres; the Device page's by default. */
+  /** The jog steps to offer, in millimetres; the machine drawer's by default. */
   steps?: readonly number[]
   reason: (key: AvailabilityKey, action?: MachineCommand) => string | null
   allowed: (action: MachineCommand) => boolean

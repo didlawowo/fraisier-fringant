@@ -152,7 +152,7 @@ function StageItem({
 
 const mm = (value: number) => formatMillimetres(Number(value.toFixed(3)))
 
-/** A coordinate as the Device page's coordinates show it: to three decimals, a micrometre. */
+/** A coordinate as the machine drawer's coordinates show it: to three decimals, a micrometre. */
 const coordinate = (value: number) => numberText(value, 3)
 
 /** A stored anchor and the X and Y from it, each axis as `AxisValue` sets it. */

@@ -32,7 +32,7 @@ export function MachineLightTimerField({ pending }: { pending: boolean }) {
 
 /**
  * Shown only while the machine's own light timer switches a dimmed light off, from the
- * configuration the Device page has read; only Turn off changes it.
+ * configuration the machine drawer has read; only Turn off changes it.
  */
 function MachineLightTimer({
   connectionId,

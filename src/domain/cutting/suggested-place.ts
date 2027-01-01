@@ -1,10 +1,12 @@
 import type { FixtureKit } from "../fixtures/fixture-kit"
+import { toolpathBoundsOf } from "../compile/cutting-bounds"
 import { diagnosticOperation } from "../diagnostics"
 import type { Diagnostic } from "../diagnostics"
 import { solidOutline } from "../fixtures/solids"
 import { gapBetween } from "../geometry/convex"
 import type { Vec2 } from "../geometry/frame"
 import { rectCorners } from "../geometry/rect"
+import { machiningPrograms } from "../operations/kept-nc"
 import type { Operation } from "../operations/operation"
 import type { Plate } from "../plate/plate"
 import type { Tool } from "../tools/tool"
@@ -67,31 +69,79 @@ function clears(path: Shape, outline: readonly Vec2[], clear: number) {
 }
 
 /**
- * The nearest place on its stock where a contour of the same size has nothing against it: its own
- * clearance, the other plates', and the marks of its dry run. Every check is the one the contour
- * is held to, with a margin 1 mm wider. Null when there is none.
+ * What the plate's programs that keep their NC (imported files, PCB) cut, on the stock, as one
+ * rectangle grown by the widest of their tools. Null when where they cut is not known.
  */
-export function suggestedPlace(
+function importedCuts(
+  plate: Plate,
+  tools: readonly Tool[],
+  kit: FixtureKit,
+  frame: ReturnType<typeof contourFrame>
+): readonly Vec2[][] | null {
+  const operations = plate.operations.filter(
+    ({ suppressed, source }) =>
+      !suppressed && source.kind !== "contour" && source.kind !== "part"
+  )
+  const programs = machiningPrograms({ ...plate, operations }, kit)
+  if (!programs.length) return []
+  const cut = programs.includes(null) ? null : toolpathBoundsOf(programs)
+  if (!cut?.ok) return null
+  let radius = 0
+  for (const operation of operations) {
+    if (operation.source.kind === "probing") continue
+    for (const { local } of operation.tools) {
+      const tool =
+        local === null ? null : boundTool(operation, local, plate, tools)
+      if (!tool?.diameter) return null
+      radius = Math.max(radius, tool.diameter / 2)
+    }
+  }
+  const [x, y] = plate.setup.workOrigin
+  const { min, max } = cut.bounds
+  const grown = {
+    min: [min[0] - radius + x, min[1] - radius + y] as const,
+    max: [max[0] + radius + x, max[1] + radius + y] as const,
+  }
+  return [rectCorners(grown).map(frame.local)]
+}
+
+export type PlaceFound = {
+  readonly place: ContourSource | null
+  /** Whether every place was looked at; without it, one may still exist. */
+  readonly complete: boolean
+}
+
+/**
+ * The nearest place on its stock where a contour of the same size has nothing against it: its own
+ * clearance, the other plates', the imported programs of its plate, and the marks of its dry run.
+ * Every check is the one the contour is held to, with a margin 1 mm wider. A full check takes up
+ * to a fifth of a second, so the search yields before each: its caller decides when to go on.
+ */
+export function* placeSearch(
   plate: Plate,
   operation: Operation,
   tools: readonly Tool[],
   kit: FixtureKit,
   plates: readonly Plate[]
-): ContourSource | null {
+): Generator<undefined, PlaceFound> {
+  const none: PlaceFound = { place: null, complete: true }
   const { source } = operation
   const { stock } = plate.setup
-  if (source.kind !== "contour" || !stock) return null
+  if (source.kind !== "contour" || !stock) return none
   const tool = boundTool(operation, source.tool, plate, tools)
-  if (!tool?.diameter) return null
+  if (!tool?.diameter) return none
   const { x, y, width, height } = dimensions(source.shape)
   const outside = source.keep === "inside" ? tool.diameter : 0
   const reach: Vec2 = [width / 2 + outside, height / 2 + outside]
 
   const frame = contourFrame({ ...plate.setup, stock })
-  const outlines = [
-    ...contourObstacles(plate, kit, frame).obstacles,
-    ...neighbourObstacles(plate, plates, kit, frame).obstacles,
-  ]
+  const own = contourObstacles(plate, kit, frame)
+  const others = neighbourObstacles(plate, plates, kit, frame)
+  // No place holds a stock that nothing clamps.
+  if (!own.clampContacts.length && !others.clampContacts.length) return none
+  const imported = importedCuts(plate, tools, kit, frame)
+  if (!imported) return { place: null, complete: false }
+  const outlines = [...own.obstacles, ...others.obstacles]
     .filter((solid) => solid.heightUnknown || solid.max[2] >= frame.bottomZ)
     .map((solid) => solidOutline(solid))
   const holes = (stock.cutouts ?? []).map((cut) =>
@@ -111,6 +161,7 @@ export function suggestedPlace(
     })
     return (
       outlines.every((outline) => clears(path, outline, clear)) &&
+      imported.every((outline) => clears(path, outline, clear)) &&
       holes.every((hole) => clears(path, hole, radius))
     )
   }
@@ -127,14 +178,16 @@ export function suggestedPlace(
       ),
     }
     const resolved = contourKind.resolve(moved, placed, { kit, tools })
-    const own = [
+    const problems = [
       ...(resolved.diagnostics ?? []),
       ...(resolved.ok ? [] : [resolved.error]),
     ].filter(({ severity }) => severity === "error")
     // Another plate's clamp can hold this stock, which only the neighbour check knows.
-    if (own.some(({ code }) => code !== "contour-stock-not-held")) return false
+    if (problems.some(({ code }) => code !== "contour-stock-not-held"))
+      return false
     const neighbours = checkNeighbours(placed, plates, tools, kit)
-    if (own.length && !neighbours.holdingOverrides[operation.id]) return false
+    if (problems.length && !neighbours.holdingOverrides[operation.id])
+      return false
     if (
       neighbours.diagnostics.some(
         (problem) => diagnosticOperation(problem) === operation.id
@@ -165,8 +218,9 @@ export function suggestedPlace(
       y: Math.round(at[1] * 10) / 10,
     })
     if (!plausible(shape)) continue
-    if (++checks > CHECKS) return null
-    if (free(shape)) return { ...source, shape }
+    if (++checks > CHECKS) return { place: null, complete: false }
+    yield
+    if (free(shape)) return { place: { ...source, shape }, complete: true }
   }
-  return null
+  return none
 }

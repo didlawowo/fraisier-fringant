@@ -30,7 +30,7 @@ export function AddContour({
   const add = useAddOperation()
   const accuracy = usePlacedByPhoto(plate) ? t("cut.photo") : undefined
   const tools = useWorkspace((state) => state.tools)
-  // The shape whose tool is to be chosen first, because none has all its rates.
+  // The shape whose tool is to be chosen first, because none is known to suit the stock.
   const [kind, pick] = useState<Shape | null>(null)
   if (!plate || !stock) return <p>{t("cut.stock")}</p>
   const place = (shape: Shape, tool: Tool, values: Rates) => {
@@ -46,7 +46,7 @@ export function AddContour({
       close()
   }
   const choose = (shape: Shape) => {
-    const start = startingTool(tools)
+    const start = startingTool(tools, stock, shape)
     if (start) place(shape, start.tool, start.values)
     else pick(shape)
   }

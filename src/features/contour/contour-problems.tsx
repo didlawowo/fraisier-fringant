@@ -1,7 +1,5 @@
-import { useMemo } from "react"
 import { useTranslation } from "react-i18next"
 import { ChevronDown, CircleAlert } from "lucide-react"
-import { useWorkspace } from "@/app/workspace/workspace-context"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
@@ -9,18 +7,15 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible"
-import {
-  isPlaceProblem,
-  suggestedPlace,
-} from "@/domain/cutting/suggested-place"
+import { isPlaceProblem } from "@/domain/cutting/suggested-place"
 import { dimensions } from "@/domain/cutting/contour-setup"
 import type { KeyedDiagnostic } from "@/domain/diagnostics"
-import { kitForPlate } from "@/domain/fixtures/catalog"
 import type { Plate } from "@/domain/plate/plate"
 import { DiagnosticsList } from "@/features/prepare/inspector/diagnostics-list"
 import { shownNumber, shownText } from "@/i18n/renderer"
 import { leadingFirst } from "./shown-problems"
 import { contourExtraKey, useContour } from "./use-contour"
+import { useSuggestedPlace } from "./use-suggested-place"
 
 const REASONS = {
   "contour-outside-stock": "cut.blocked.outside",
@@ -50,8 +45,6 @@ export function ContourProblems({
   diagnostics: readonly KeyedDiagnostic[]
 }) {
   const { t } = useTranslation("prepare")
-  const tools = useWorkspace((state) => state.tools)
-  const plates = useWorkspace((state) => state.plates)
   const contour = useContour(plate, id)
   const problems = leadingFirst([
     ...diagnostics,
@@ -64,19 +57,16 @@ export function ContourProblems({
   const misplaced = problems.some(({ diagnostic }) =>
     isPlaceProblem(diagnostic)
   )
-  const operation = contour?.operation
-  const place = useMemo(
-    () =>
-      misplaced && operation
-        ? suggestedPlace(plate, operation, tools, kitForPlate(plate), plates)
-        : null,
-    [misplaced, operation, plate, tools, plates]
+  const found = useSuggestedPlace(
+    plate,
+    (misplaced && contour?.operation) || null
   )
+  const place = found?.place
   if (!contour || leading?.severity !== "error")
     return <DiagnosticsList plate={plate} diagnostics={problems} />
   // No place holds a stock that nothing clamps: that is what to resolve, rather than the place.
   const unheld =
-    misplaced && !place
+    misplaced && found && !place
       ? problems.find(
           ({ diagnostic }) => diagnostic.code === "contour-stock-not-held"
         )
@@ -93,7 +83,12 @@ export function ContourProblems({
       </AlertTitle>
       <AlertDescription className="flex flex-col gap-2 [&_p:not(:last-child)]:mb-0">
         <p>{reason ? t(reason) : shownText(main.message)}</p>
-        {misplaced && !place && !unheld && <p>{t("cut.blocked.nowhere")}</p>}
+        {misplaced && !found && <p>{t("cut.blocked.searching")}</p>}
+        {found && !place && !unheld && (
+          <p>
+            {t(found.complete ? "cut.blocked.nowhere" : "cut.blocked.notFound")}
+          </p>
+        )}
         {place && to && (
           <Button variant="warning" onClick={() => contour.commit(place)}>
             {t("cut.blocked.place", {
