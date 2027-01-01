@@ -520,7 +520,7 @@ function Ended({ measure }: { measure: Measure }) {
   )
   const kept = Math.max(0, pointsFound(world) - pointsFound(start))
   const userStopped = stop?.code === "user"
-  const checkProbe = stop ? needsProbeCheck(stop.code) : false
+  const checkProbe = toCheck || (stop ? needsProbeCheck(stop.code) : false)
   const same = useMemo(
     () => placementKey(plates) === measure.key,
     [plates, measure.key]

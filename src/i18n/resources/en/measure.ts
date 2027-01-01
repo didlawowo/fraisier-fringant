@@ -92,6 +92,7 @@ export const enMeasure = {
     kept_other:
       "{{count}} points kept. What was found before is kept below. Nothing starts again by itself.",
     probeSeen: "I looked at the probe: straight, undamaged, touching nothing",
+    probeWorking: "The machine is still working",
     correctPlace: "Correct where a piece or a clamp is",
     checkProbe:
       "Before measuring again, check the probe and find out what it met.",

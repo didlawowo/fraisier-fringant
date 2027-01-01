@@ -27,9 +27,13 @@ export function measureStep(
   return { kind: "edges", plateId: shot.plateId }
 }
 
-/** Whether a stop requires checking the probe before measuring again. */
-export function needsProbeCheck(code: string): boolean {
-  return !["user", "changed", "refused"].includes(code)
+/**
+ * Whether a stop requires checking the probe before measuring again. Plates that changed or a
+ * refusal ask for nothing between two programs; with one `sent`, the probe may have been moving.
+ */
+export function needsProbeCheck(code: string, sent = false): boolean {
+  if (code === "user") return false
+  return sent || !["changed", "refused"].includes(code)
 }
 
 /** The points a world keeps, as a program counts them: the probe touches each place twice. */

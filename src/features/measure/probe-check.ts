@@ -18,8 +18,8 @@ function setProbeToCheck(value: boolean) {
 }
 
 export const measureRuns = () => localStorage.setItem(KEY, "true")
-export const measureEnded = (stopCode: string | null) =>
-  setProbeToCheck(stopCode !== null && needsProbeCheck(stopCode))
+export const measureEnded = (stopCode: string | null, sent: boolean) =>
+  setProbeToCheck(stopCode !== null && needsProbeCheck(stopCode, sent))
 export const probeWasSeen = () => setProbeToCheck(false)
 export const isProbeToCheck = () => probeToCheck.state
 export const useProbeToCheck = () => useSelector(probeToCheck)

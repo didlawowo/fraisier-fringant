@@ -99,6 +99,7 @@ export const frMeasure: UiResources["measure"] = {
     kept_other:
       "{{count}} points gardés. Ce qui avait été trouvé est gardé ci-dessous. Rien ne repart tout seul.",
     probeSeen: "J’ai regardé la sonde : droite, intacte, elle ne touche rien",
+    probeWorking: "La machine travaille encore",
     correctPlace: "Corriger la place d’une pièce ou d’une bride",
     checkProbe:
       "Avant de mesurer à nouveau, il faut contrôler la sonde et comprendre ce qu'elle a rencontré.",

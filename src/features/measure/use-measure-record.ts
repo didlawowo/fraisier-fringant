@@ -9,6 +9,7 @@ import {
   recordOf,
   MeasureRecordSchema,
 } from "@/formats/project/measure-record"
+import { useStopMachine } from "@/platform/machine"
 import { closeMeasure, measureStore, stopMeasure } from "./measure-store"
 import type { MeasureState } from "./measure-store"
 import { placementKey, recordAfter } from "./reopen"
@@ -21,14 +22,18 @@ export function useMeasureRecord(measure: MeasureState | null) {
   const profile = useWorkspace((state) => state.project.profile)
   const plates = useWorkspace((state) => state.plates)
   const tools = useWorkspace((state) => state.tools)
+  const { mutate: stop } = useStopMachine()
   const previous = useRef({ session, profile })
   const recorded = useRef<MeasureState | null>(null)
   useLayoutEffect(() => {
     const before = previous.current
     previous.current = { session, profile }
     if (before.session !== session) {
-      if (measure?.status === "running")
+      if (measure?.status === "running") {
+        // Nothing watches its contacts any more: the program must not go on.
+        if (measure.sent) stop(undefined)
         stopMeasure(measure.id, { code: "changed" })
+      }
       closeMeasure()
       return
     }
@@ -59,5 +64,5 @@ export function useMeasureRecord(measure: MeasureState | null) {
     if (!parsed.success) return
     keepRecord(profile, parsed.data)
     markProjectEdited()
-  }, [session, profile, measure, plates, tools])
+  }, [session, profile, measure, plates, tools, stop])
 }

@@ -67,7 +67,9 @@ function Runner({ measure }: { measure: Measure }) {
   const tools = useWorkspace((state) => state.tools)
   const plates = useWorkspace((state) => state.plates)
   const { connection } = useMachineSnapshot()
-  const held = useFreshTelemetry()?.tool ?? null
+  const telemetry = useFreshTelemetry()
+  const held = telemetry?.tool ?? null
+  const alarm = telemetry?.state === "Alarm"
   const program = next && !sent ? next.plate : null
   const compiled = useCompiledPlate(program)
   const check = useCompiledProgramCheck(compiled)
@@ -154,11 +156,17 @@ function Runner({ measure }: { measure: Measure }) {
   useEffect(() => {
     if (!waiting) return
     const timer = window.setTimeout(
-      () => stopMeasure(id, { code: "refused", reason: reason ?? "" }),
+      () =>
+        stopMeasure(
+          id,
+          alarm
+            ? { code: "job", message: reason }
+            : { code: "refused", reason: reason ?? "" }
+        ),
       PATIENCE
     )
     return () => window.clearTimeout(timer)
-  }, [waiting, reason, id])
+  }, [waiting, reason, alarm, id])
 
   const unseen = move.kind === "wait" && move.unseen === true
   useEffect(() => {

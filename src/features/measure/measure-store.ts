@@ -109,7 +109,7 @@ export function changeMeasure(
   measureStore.setState(() => after)
   if (after.status === before.status) return
   if (after.status === "running") measureRuns()
-  else if (isEnded(after)) measureEnded(after.stop?.code ?? null)
+  else if (isEnded(after)) measureEnded(after.stop?.code ?? null, before.sent)
 }
 
 /** Starts a planned measure: the user's one approval of every program it runs. */
