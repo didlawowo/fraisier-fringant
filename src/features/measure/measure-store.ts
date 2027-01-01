@@ -3,6 +3,7 @@ import type { FollowUp } from "./reopen"
 import type { Anomaly } from "@/domain/probing/tasks/measure/ingest"
 import type { MeasureContext } from "@/domain/probing/tasks/measure/program"
 import type { MeasureProgram } from "@/domain/probing/tasks/measure/sequence"
+import { needsProbeCheck } from "@/domain/probing/tasks/measure/steps"
 import type { Missing, World } from "@/domain/probing/tasks/measure/world"
 
 export { placementKey } from "./reopen"
@@ -45,6 +46,8 @@ export type Measure = {
   readonly atSensor: number | null
   readonly connection: string | null
   readonly stop: MeasureStop | null
+  /** Whether the user said the probe was looked at, after a stop that calls for it. */
+  readonly probeSeen?: boolean
   /**
    * The plate whose piece was being measured when it stopped: with `world` and `context`, what a
    * measure taken up again from there needs.
@@ -85,6 +88,13 @@ export const openMeasure = () =>
 
 export const closeMeasure = () =>
   measureStore.setState((state) => (state?.status === "running" ? state : null))
+
+/**
+ * Whether the probe must be looked at before anything measures again: after an alarm, an
+ * unexpected contact or a lost connection, until the user says it was.
+ */
+export const waitsForProbe = ({ status, stop, probeSeen }: Measure) =>
+  status === "stopped" && !!stop && needsProbeCheck(stop.code) && !probeSeen
 
 /** The plate of the one piece a measure is for; null when it is for all. */
 export const onlyPiece = ({ followUp }: Measure) =>

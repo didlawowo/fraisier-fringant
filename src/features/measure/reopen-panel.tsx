@@ -10,7 +10,13 @@ import { measureSeconds } from "@/domain/probing/tasks/measure/overview"
 import { recordOf, watchRecord } from "@/formats/project/measure-record"
 import { reportOf } from "@/domain/probing/tasks/measure/report"
 import { mm, stopText, reasonText } from "./measure-facts"
-import { closeMeasure, openMeasure, useMeasure } from "./measure-store"
+import {
+  closeMeasure,
+  openMeasure,
+  useMeasure,
+  waitsForProbe,
+} from "./measure-store"
+import { ProbeSeenButton } from "./probe-seen-button"
 import {
   checkRows,
   verifiedReadings,
@@ -18,7 +24,11 @@ import {
   reopen,
   targetProgram,
 } from "./reopen"
-import { prepareMeasure, probeFor } from "./use-measure-planner"
+import {
+  prepareFollowing,
+  prepareMeasure,
+  probeFor,
+} from "./use-measure-planner"
 
 const skipped = new WeakSet<object>()
 
@@ -68,11 +78,11 @@ export function ReopenPanel({ children }: { children: ReactNode }) {
       <StageCard title={t("after.stopped")}>
         {measure.stop && <p>{stopText(measure.stop, t)}</p>}
         <p>{t("after.checkProbe")}</p>
-        {again}
+        {waitsForProbe(measure) ? <ProbeSeenButton measure={measure} /> : again}
         {close}
       </StageCard>
     )
-  if (!offer) return children
+  if (!offer || (stopped && waitsForProbe(measure))) return children
   if (offer.kind === "changed" || offer.kind === "missing")
     return (
       <>
@@ -102,9 +112,7 @@ export function ReopenPanel({ children }: { children: ReactNode }) {
           {next ? (
             <Button
               size="sm"
-              onClick={() =>
-                prepareMeasure(context, start, [next], start, mode)
-              }
+              onClick={() => prepareFollowing(context, start, next, mode)}
             >
               {t("reopen.resume")}
             </Button>
@@ -151,7 +159,7 @@ export function ReopenPanel({ children }: { children: ReactNode }) {
               onClick={() => {
                 const next = targetProgram(context, fresh, row.plateId)
                 const kept = verifiedReadings(mode, fresh)
-                prepareMeasure(context, fresh, next ? [next] : [], fresh, {
+                prepareFollowing(context, fresh, next, {
                   kind: "target",
                   target: row.plateId,
                   kept,

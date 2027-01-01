@@ -177,3 +177,27 @@ export function projectOutline(
     }),
   }
 }
+
+/** Labels centred over points, each raised until it covers none of those already placed. */
+export function labelPlaces(
+  points: readonly Vec2[],
+  width: number,
+  height: number
+): Vec2[] {
+  // Filled out of order: Object.values skips the places still empty.
+  const placed: Vec2[] = []
+  const order = points.map((_, index) => index)
+  order.sort((a, b) => points[b][1] - points[a][1])
+  for (const index of order) {
+    const [x] = points[index]
+    let y = points[index][1]
+    const covers = () =>
+      Object.values(placed).find(
+        ([atX, atY]) => Math.abs(atX - x) < width && Math.abs(atY - y) < height
+      )
+    for (let other = covers(); other; other = covers())
+      y = other[1] - 1.01 * height
+    placed[index] = [x, y]
+  }
+  return placed
+}

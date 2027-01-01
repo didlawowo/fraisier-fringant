@@ -20,7 +20,12 @@ import {
   useRunProgram,
   useStopMachine,
 } from "@/platform/machine"
-import { confirmCentre, forgetCentre, useConfirmedCentre } from "./centre-store"
+import {
+  confirmCentre,
+  forgetCentre,
+  markDryRun,
+  useConfirmedCentre,
+} from "./centre-store"
 import type { Contour } from "./use-contour"
 
 type Session = {
@@ -166,6 +171,7 @@ export function CentreCheck({
     cancel(null)
     lock.current = true
     const id = crypto.randomUUID()
+    markDryRun(id)
     forgetCentre(operation.id)
     interrupt(false)
     set({
@@ -179,7 +185,7 @@ export function CentreCheck({
     run.mutate(
       {
         id,
-        name: toDisplayName(t("cut.dry"), "Contour"),
+        name: toDisplayName(t("cut.dryName"), "Contour"),
         source: program,
         assists: null,
         keepTool: true,
@@ -204,7 +210,8 @@ export function CentreCheck({
     forward.data && !forward.data.ok
       ? forward.data.error
       : forward.error?.message
-  const reason = checklist.blocker ?? rejection
+  // While a program runs the machine is busy, which is no problem to report.
+  const reason = busy ? null : (checklist.blocker ?? rejection)
   return (
     <>
       <p className="font-numeric">{t("cut.notice")}</p>

@@ -44,6 +44,7 @@ import {
 import type { Missing, World } from "@/domain/probing/tasks/measure/world"
 import { dispatchAndKeep } from "@/features/history/auto-save"
 import { StageCard } from "@/features/job/stage-card"
+import { shownText } from "@/i18n/renderer"
 import { useJobView } from "@/features/job/use-job-view"
 import { progressOf, routineEndedAt } from "./contacts"
 import {
@@ -64,7 +65,9 @@ import {
   openMeasure,
   placementKey,
   useMeasure,
+  waitsForProbe,
 } from "./measure-store"
+import { ProbeSeenButton } from "./probe-seen-button"
 import type { Measure } from "./measure-store"
 
 /** The bed measure on the Measure tab: what it will touch, how far it is, then what it found. */
@@ -118,6 +121,31 @@ function CloseButton() {
 function Opening({ missing }: { missing: readonly Missing[] }) {
   const { t } = useTranslation("measure")
   const workspace = useWorkspaceStore()
+  const plates = useWorkspace((state) => state.plates)
+  /** Each plate names its own fixtures, so two plates may each have a "Clamp". */
+  const nameOf = (one: Missing) => {
+    if (!("name" in one)) return undefined
+    const plate =
+      plates.length > 1 && "plateId" in one
+        ? plates.find(({ id }) => id === one.plateId)
+        : undefined
+    return plate
+      ? `${shownText(one.name)} (${shownText(plate.name)})`
+      : shownText(one.name)
+  }
+  const unconfirmed = missing.flatMap((one) =>
+    one.code === "unconfirmed" ? [one] : []
+  )
+  const lock = (ones: typeof unconfirmed) =>
+    workspace.dispatch({
+      type: "batch",
+      commands: ones.map(({ plateId, fixtureId }) => ({
+        type: "fixture.lock",
+        plateId,
+        fixtureId,
+        locked: true,
+      })),
+    })
   return (
     <StageCard
       title={t("title")}
@@ -129,9 +157,12 @@ function Opening({ missing }: { missing: readonly Missing[] }) {
             <Item key={index} size="xs" variant="outline" role="listitem">
               <ItemContent>
                 <ItemDescription className="line-clamp-none">
-                  {t(`missing.${one.code}`, {
-                    name: "name" in one ? one.name : undefined,
-                  })}
+                  {t(
+                    one.code === "unconfirmed" && !one.clamp
+                      ? "missing.unconfirmedScrew"
+                      : `missing.${one.code}`,
+                    { name: nameOf(one) }
+                  )}
                 </ItemDescription>
               </ItemContent>
               {one.code === "unconfirmed" && (
@@ -139,14 +170,7 @@ function Opening({ missing }: { missing: readonly Missing[] }) {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() =>
-                      workspace.dispatch({
-                        type: "fixture.lock",
-                        plateId: one.plateId,
-                        fixtureId: one.fixtureId,
-                        locked: true,
-                      })
-                    }
+                    onClick={() => lock([one])}
                   >
                     {t("missing.confirm")}
                   </Button>
@@ -169,7 +193,13 @@ function Opening({ missing }: { missing: readonly Missing[] }) {
           ))}
         </ItemGroup>
       )}
-      <div>
+      <div className="flex flex-wrap gap-2">
+        {unconfirmed.length > 1 && (
+          <Button size="sm" onClick={() => lock(unconfirmed)}>
+            <Check data-icon="inline-start" />
+            {t("missing.confirmAll", { count: unconfirmed.length })}
+          </Button>
+        )}
         <CloseButton />
       </div>
     </StageCard>
@@ -221,8 +251,15 @@ function TouchedOnceList({ reports }: { reports: readonly PieceReport[] }) {
 
 const minutesOf = (seconds: number) => Math.max(1, Math.round(seconds / 60))
 
+const clockTime = (at: number, language: string) =>
+  new Intl.DateTimeFormat(language, {
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(at)
+
 function Planned({ measure }: { measure: Measure }) {
-  const { t } = useTranslation("measure")
+  const { t, i18n } = useTranslation("measure")
+  const now = useNow()
   const { forecast, context, start } = measure
   const { programs } = forecast
   const only = onlyPiece(measure)
@@ -248,6 +285,13 @@ function Planned({ measure }: { measure: Measure }) {
           : t("before.unreachable")
       }
     >
+      {seconds !== null && programs.length > 0 && (
+        <FieldDescription className="font-numeric">
+          {t("before.end", {
+            time: clockTime(now + seconds * 1000, i18n.language),
+          })}
+        </FieldDescription>
+      )}
       <MeasureMap world={start} programs={programs} />
       {programs.length > 0 && (
         <>
@@ -369,12 +413,7 @@ function Running({ measure }: { measure: Measure }) {
     })
   }
   const end =
-    remaining === null
-      ? null
-      : new Intl.DateTimeFormat(i18n.language, {
-          hour: "2-digit",
-          minute: "2-digit",
-        }).format(now + remaining * 1000)
+    remaining === null ? null : clockTime(now + remaining * 1000, i18n.language)
   const step = measureStep(next, routines)
   const stepTitles = {
     edges: "during.stepEdges",
@@ -511,11 +550,25 @@ function Ended({ measure }: { measure: Measure }) {
         </Alert>
       )}
       {/* Before the results, which are long: it needs nothing cleared first. */}
-      <div>
-        <Button variant="outline" size="sm" onClick={openMeasure}>
-          <RotateCcw data-icon="inline-start" />
-          {t("again")}
-        </Button>
+      <div className="flex flex-wrap gap-2">
+        {waitsForProbe(measure) ? (
+          <ProbeSeenButton measure={measure} />
+        ) : (
+          <>
+            <Button variant="outline" size="sm" onClick={openMeasure}>
+              <RotateCcw data-icon="inline-start" />
+              {t("again")}
+            </Button>
+            {checkProbe && (
+              <Link
+                to="/prepare"
+                className={buttonVariants({ variant: "outline", size: "sm" })}
+              >
+                {t("after.correctPlace")}
+              </Link>
+            )}
+          </>
+        )}
       </div>
       <MeasureMap world={world} programs={[]} />
       {reports.map((report) => (

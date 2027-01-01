@@ -72,11 +72,16 @@ export type World = {
 export type Missing =
   | { readonly code: "no-piece" | "no-probe" | "no-anchors" | "devices-differ" }
   | {
-      /**
-       * A clamp whose place only the photo gives, or one with no screw hole of the bed under its
-       * slot: it cannot be where the project has it.
-       */
-      readonly code: "unconfirmed" | "off-hole"
+      /** A clamp or a screw whose place only the photo gives. */
+      readonly code: "unconfirmed"
+      readonly plateId: string
+      readonly fixtureId: string
+      readonly name: string
+      readonly clamp: boolean
+    }
+  | {
+      /** A clamp with no screw hole of the bed under its slot: it cannot be where the project has it. */
+      readonly code: "off-hole"
       readonly plateId: string
       readonly fixtureId: string
       readonly name: string
@@ -311,6 +316,7 @@ export function worldOf(
           plateId: plate.id,
           fixtureId: instance.id,
           name,
+          clamp: instance.definition.kind === "clamp",
         })
   const holes = kit.screwHoles(plates.flatMap((plate) => plate.setup.fixtures))
   for (const plate of plates)

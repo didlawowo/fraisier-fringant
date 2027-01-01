@@ -40,7 +40,7 @@ import { JobSummary } from "./job-stages"
 import { StopNotice, useStopFinding } from "./stop-notice"
 import { JobTimelineBar } from "./job-timeline"
 import { JobToolbar } from "./job-toolbar"
-import { followTarget, jobSubject } from "./job-view"
+import { followTarget, jobSubject, cutsStock } from "./job-view"
 import type { ActiveJobView, JobSubject, JobView } from "./job-view"
 import { tabJob } from "./job-phase"
 import type { JobPhaseTab } from "./job-phase"
@@ -148,6 +148,8 @@ function JobPanel({
   // Without a program of a measure, there is nothing to check yet: the plates are not at fault.
   const prepared = !measuring || subject !== null
   const run = measuring ? measureRun() : plateRun
+  const cutLabel =
+    subject && cutsStock(subject.plate) ? t("controls.cut") : undefined
   /** The Measure tab's one launch, or the reason it cannot launch yet. */
   function measureRun(): MachineAction | null {
     // Prepared from the panel, never from this button: a double click must not launch.
@@ -205,7 +207,7 @@ function JobPanel({
             measure.status === "opening" ||
             measure.status === "planned")
             ? mt("launch")
-            : undefined
+            : cutLabel
         }
         between={
           measure?.status === "running"
@@ -449,7 +451,11 @@ export function JobPage({
         >
           {preview && subject && (
             <p role="status" className="bg-muted px-3 py-2 text-sm">
-              {t("monitor.simulation")}
+              {t(
+                simulator && view.kind === "running"
+                  ? "monitor.simulatedMachine"
+                  : "monitor.simulation"
+              )}
             </p>
           )}
           {!isMeasure && !simulator && view.kind === "running" && (
@@ -499,12 +505,14 @@ export function JobPage({
               cutting && timeline.live ? { ...timeline, eta: null } : timeline
             }
             details={
-              <CutFacts
-                subject={subject}
-                prediction={prediction}
-                line={timeline.line}
-                tool={timeline.tool}
-              />
+              isMeasure ? null : (
+                <CutFacts
+                  subject={subject}
+                  prediction={prediction}
+                  line={timeline.line}
+                  tool={timeline.tool}
+                />
+              )
             }
           />
         </main>

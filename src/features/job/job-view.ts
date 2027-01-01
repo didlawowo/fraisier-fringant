@@ -17,6 +17,12 @@ import type { TFunction } from "i18next"
 import type { Tool } from "@/domain/tools/tool"
 import type { JobSession } from "./job-session"
 
+/** Whether running a plate removes material, rather than only probing it. */
+export const cutsStock = ({ operations }: Pick<Plate, "operations">) =>
+  operations.some(
+    ({ source, suppressed }) => !suppressed && source.kind !== "probing"
+  )
+
 /** The job's translations, passed to the builders of badge and stage text. */
 export type JobT = TFunction<"job">
 

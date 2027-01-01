@@ -10,6 +10,7 @@ import {
   MIN_HEIGHT_MAGNIFICATION,
   FLAT_RANGE,
   classifyHeights,
+  labelPlaces,
   projectHeights,
   projectOutline,
 } from "@/domain/probing/tasks/measure/heights"
@@ -58,6 +59,11 @@ function HeightDrawing({
   // The drawing fills the panel's width: marks and text keep their size there on any piece.
   const unit = Math.max(spanX, spanY) / 100
   const padding = 12 * unit
+  const labels = labelPlaces(
+    points.map(({ point }) => point),
+    16 * unit,
+    5 * unit
+  )
   return (
     <svg
       role="img"
@@ -97,8 +103,8 @@ function HeightDrawing({
               className="fill-primary"
             />
             <text
-              x={point[0]}
-              y={point[1] - 2.5 * unit}
+              x={labels[index][0]}
+              y={labels[index][1] - 2.5 * unit}
               fontSize={4.5 * unit}
               textAnchor="middle"
               className="fill-foreground font-numeric"

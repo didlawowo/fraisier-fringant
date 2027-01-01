@@ -78,12 +78,19 @@ export function MachineActionButton({
 }
 
 /** Stop stays available while it waits for the machine to confirm, as the Device panel's does. */
-export function StopButton({ action }: { action: MachineAction }) {
+export function StopButton({
+  action,
+  label,
+}: {
+  action: MachineAction
+  /** What stopping means where the button is shown; "Stop" when not given. */
+  label?: string
+}) {
   const { t } = useTranslation("job")
   return (
     <MachineActionButton
       action={action}
-      label={t("controls.stop")}
+      label={label ?? t("controls.stop")}
       pendingLabel={t("controls.stopping")}
       variant="destructive"
       repeatable

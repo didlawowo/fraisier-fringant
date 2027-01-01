@@ -106,6 +106,7 @@ export const frPrepare: UiResources["prepare"] = {
     legend:
       "Déplacez la forme ou sa poignée. Le passage de la fraise est bleu et les attaches orange.",
     dry: "Lancer le passage à blanc",
+    dryName: "Passage à blanc",
     notice:
       "Broche éteinte, fraise 2 mm au-dessus de la matière. Montez la fraise choisie et réglez le zéro Z avant de lancer.",
     next: "Repère suivant",

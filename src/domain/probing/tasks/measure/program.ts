@@ -102,7 +102,8 @@ function restOf(
   estimate: Estimate,
   land: StockRectangle,
   piece: Piece,
-  turn: number
+  turn: number,
+  color: string
 ): FixtureInstance[] {
   const turned = turnedBy(estimate, turn)
   return stockFootprint({
@@ -114,6 +115,7 @@ function restOf(
       id: "measured-piece",
       name: piece.name,
       kind: "other",
+      color,
       model: boxModel(cell.width, cell.depth, piece.thickness),
       defaultPosition: [0, 0, 0],
       defaultRotation: [0, 0, 0],
@@ -180,7 +182,7 @@ function plateFor(
       workOrigin: [x, y, top],
       fixtures: [
         ...source.setup.fixtures,
-        ...(land ? restOf(estimate, land, piece, stockTurn) : []),
+        ...(land ? restOf(estimate, land, piece, stockTurn, stock.color) : []),
       ],
     },
   }

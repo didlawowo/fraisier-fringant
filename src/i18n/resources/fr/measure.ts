@@ -39,6 +39,7 @@ export const frMeasure: UiResources["measure"] = {
     planning: "Choix des points à toucher…",
     summary:
       "Programmes prévus : {{programs}}. Contacts : {{contacts}}. Durée : {{duration}}. Chaque programme est calculé d'après ce que le précédent a trouvé : il peut y en avoir un ou deux de plus ou de moins.",
+    end: "Lancée maintenant, la mesure finirait vers {{time}}.",
     approval:
       "Un seul clic sur Lancer la mesure les lance tous. Arrêter reste disponible du début à la fin. À la première alarme ou au premier contact imprévu, tout s'arrête et rien ne repart.",
     probe:
@@ -66,7 +67,10 @@ export const frMeasure: UiResources["measure"] = {
       "Bride à confirmer : {{name}}. Sa place vient seulement de la photo, à comparer au plateau, à 4 mm près, avant de confirmer.",
     "off-hole":
       "{{name}} est mal placée : aucun trou de vis du plateau n'est sous sa lumière. Il faut la remettre sur sa vis.",
-    confirm: "Confirmer la place de la bride",
+    unconfirmedScrew:
+      "Vis à confirmer : {{name}}. Sa place vient seulement de la photo : elle doit être dans ce trou du plateau.",
+    confirm: "Confirmer",
+    confirmAll: "J’ai comparé au plateau : confirmer les {{count}} places",
     prepare: "Ouvrir Préparer",
   },
   during: {
@@ -91,6 +95,8 @@ export const frMeasure: UiResources["measure"] = {
       "{{count}} point gardé. Ce qui avait été trouvé est gardé ci-dessous. Rien ne repart tout seul.",
     kept_other:
       "{{count}} points gardés. Ce qui avait été trouvé est gardé ci-dessous. Rien ne repart tout seul.",
+    probeSeen: "J’ai regardé la sonde : droite, intacte, elle ne touche rien",
+    correctPlace: "Corriger la place d’une pièce ou d’une bride",
     checkProbe:
       "Avant de mesurer à nouveau, il faut contrôler la sonde et comprendre ce qu'elle a rencontré.",
     size: "Dimensions",

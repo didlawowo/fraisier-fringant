@@ -4,12 +4,12 @@ import { lineCut } from "@/domain/tools/cut-engagement"
 import type { LineCut, LineCutKind } from "@/domain/tools/cut-engagement"
 import type { Tool } from "@/domain/tools/tool"
 import { HeightMapFacts } from "@/components/workspace/height-map-grid"
-import { shownText } from "@/i18n/renderer"
+import { shownNumber, shownText } from "@/i18n/renderer"
 import type { JobT, JobSubject } from "./job-view"
 import type { CutPrediction } from "./use-cut-prediction"
 import type { CursorTool } from "./use-job-timeline"
 
-const millimetres = (value: number) => `${value.toFixed(3)} mm`
+const millimetres = (value: number) => `${shownNumber(value)} mm`
 
 /** The depth of cut of a line that removes nothing, by what it does instead. */
 const NOT_CUTTING: Record<Exclude<LineCutKind, "cut">, string> = {

@@ -1,5 +1,6 @@
 import type { World } from "@/domain/probing/tasks/measure/world"
 import type { MeasureContext } from "@/domain/probing/tasks/measure/program"
+import { targetProgram } from "./reopen"
 import type { FollowUp } from "./reopen"
 import { useEffect, useMemo } from "react"
 import { useWorkspace } from "@/app/workspace/workspace-context"
@@ -11,7 +12,7 @@ import type { MeasureProgram } from "@/domain/probing/tasks/measure/sequence"
 import { worldOf } from "@/domain/probing/tasks/measure/world"
 import type { Tool } from "@/domain/tools/tool"
 import { defaultProbe } from "@/features/probing/probe-tools"
-import { measureStore, placementKey } from "./measure-store"
+import { changeMeasure, measureStore, placementKey } from "./measure-store"
 
 /** The library's probe a measure uses: the one the Probing picker takes for a Boss center. */
 export function probeFor(plates: readonly Plate[], tools: readonly Tool[]) {
@@ -62,6 +63,41 @@ export function useMeasurePlanner(open: boolean): void {
     return () => window.clearTimeout(timer)
     // The plates change with every edit; only what the measure relies on plans it again.
   }, [open, key, tools])
+}
+
+/**
+ * Plans a measure that goes on from `start` with `next`: ready at once, then told what follows,
+ * one program at a time, so the time left counts all of it.
+ */
+export function prepareFollowing(
+  context: MeasureContext,
+  start: World,
+  next: MeasureProgram | null,
+  followUp: FollowUp
+) {
+  prepareMeasure(context, start, next ? [next] : [], start, followUp)
+  const prepared = measureStore.state
+  if (!next || prepared?.status !== "planned") return
+  const following =
+    followUp.kind === "target"
+      ? (world: World) => targetProgram(context, world, followUp.target)
+      : undefined
+  const steps = forecast(context, start, next, following)
+  const programs: MeasureProgram[] = []
+  const advance = () => {
+    const step = steps.next()
+    if (step.done) return
+    programs.push(step.value.program)
+    const { world } = step.value
+    changeMeasure(prepared.id, (measure) => ({
+      ...measure,
+      forecast: { programs: [...programs], world },
+    }))
+    const now = measureStore.state
+    if (now && now.status !== "opening" && now.id === prepared.id)
+      window.setTimeout(advance)
+  }
+  window.setTimeout(advance)
 }
 
 export function prepareMeasure(

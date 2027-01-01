@@ -102,6 +102,7 @@ export const enPrepare = {
     legend:
       "Drag the shape or its handle. Blue shows the cutter, orange the tabs.",
     dry: "Start dry run",
+    dryName: "Dry run",
     notice:
       "Spindle off, cutter 2 mm above the stock. Mount the selected cutter and set work Z first.",
     next: "Next mark",
