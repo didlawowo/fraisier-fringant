@@ -4,6 +4,12 @@ Every notable change to OpenSpindle, newest first. The project follows
 [semantic versioning](https://semver.org/) and
 [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [0.37.1] — 2027-01-01
+
+### Fixes
+
+- *(ui)* La carte des hauteurs écrit ses nombres dans la langue de l'app (#206)
+
 ## [0.37.0] — 2027-01-01
 
 ### Features
