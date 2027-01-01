@@ -7,7 +7,8 @@ import {
   holesToSearch,
   photoScrew,
   mayHoldScrew,
-  screwsToCheck,
+  openHoles,
+  countsAsScrew,
   screwFixture,
   screwObstacles,
 } from "@/domain/fixtures/bed-screws"
@@ -229,7 +230,38 @@ describe("mayHoldScrew", () => {
   })
 })
 
-describe("screwsToCheck", () => {
+describe("countsAsScrew", () => {
+  const piece = (x: number, y: number) => ({
+    corner: [x, y] as const,
+    width: 50,
+    depth: 50,
+    cutouts: [],
+  })
+  const at = (x: number, y: number) => ({
+    at: [x, y] as const,
+    head: true,
+    hidden: false,
+  })
+
+  test("counts what may be a screw near a piece or between two, not far from them", () => {
+    const pieces = [piece(0, 0), piece(150, 0)]
+    expect(countsAsScrew(at(69, 25), [piece(0, 0)])).toBe(true)
+    expect(countsAsScrew(at(71, 25), [piece(0, 0)])).toBe(false)
+    expect(countsAsScrew(at(100, 25), pieces)).toBe(true)
+    expect(countsAsScrew(at(100, 90), pieces)).toBe(false)
+    expect(countsAsScrew({ ...at(69, 25), head: false }, pieces)).toBe(false)
+  })
+
+  test("counts a hidden hole in line with a piece the photos end on", () => {
+    const hidden = { at: [120, 25] as const, head: false, hidden: true }
+    expect(countsAsScrew(hidden, [piece(0, 0)])).toBe(false)
+    const cropped = { ...piece(0, 0), cropped: true }
+    expect(countsAsScrew(hidden, [cropped])).toBe(true)
+    expect(countsAsScrew({ ...hidden, at: [120, 120] }, [cropped])).toBe(false)
+  })
+})
+
+describe("openHoles", () => {
   test("keeps heads beside a piece or in its cut-out, and hidden holes, not those under it", () => {
     const holes = [
       { at: [103, 40], head: true, hidden: false },
@@ -248,7 +280,7 @@ describe("screwsToCheck", () => {
       },
     ]
 
-    const kept = screwsToCheck(holes, pieces, [])
+    const kept = openHoles(holes, pieces, []).filter(mayHoldScrew)
 
     expect(kept.map(({ at }) => at)).toEqual([
       [103, 40],
@@ -256,6 +288,19 @@ describe("screwsToCheck", () => {
       [50, 35],
       [120, 40],
     ])
+  })
+
+  test("keeps a screw seen against a piece whose typed size goes over it", () => {
+    const seen = {
+      corner: [100, 0],
+      width: 100,
+      depth: 80,
+      cutouts: [],
+    } as const
+    const typed = { ...seen, corner: [50, 0], width: 200 } as const
+    const stop = { at: [92, 40], head: true, hidden: false } as const
+    const under = { at: [150, 40], head: true, hidden: false } as const
+    expect(openHoles([stop, under], [seen], [], [typed])).toEqual([stop])
   })
 
   test("leaves out the clamp's own screw only", () => {
@@ -271,10 +316,10 @@ describe("screwsToCheck", () => {
       { at: [60, 60] as Vec2, head: true, hidden: false },
     ]
 
-    expect(screwsToCheck(holes, [], [clamp]).map(({ at }) => at)).toEqual([
+    expect(openHoles(holes, [], [clamp]).map(({ at }) => at)).toEqual([
       [60, 60],
     ])
-    expect(screwsToCheck(holes, [], []).map(({ at }) => at)).toEqual([
+    expect(openHoles(holes, [], []).map(({ at }) => at)).toEqual([
       middle,
       [60, 60],
     ])

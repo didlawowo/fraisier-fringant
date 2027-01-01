@@ -210,7 +210,15 @@ export const frPrepare: UiResources["prepare"] = {
   bedPieces: {
     title: "Matière sur la photo du plateau",
     description:
-      "Les positions et les tailles sont lues sur la photo, à quelques millimètres près.",
+      "Lues à quelques millimètres près. Sur la photo, faites glisser un cadre ou ses bords pour le corriger, et cliquez sur un trou pour y mettre une vis ou l’enlever.",
+    addPiece: "Ajouter une pièce",
+    addCutout: "Ajouter une découpe",
+    remove: "Retirer",
+    removePiece: "Retirer la pièce {{number}}",
+    chooseMaterial: "Choisir la matière",
+    screwAdded: "Ajoutée à la main.",
+    giveMaterial_one: "Choisissez la matière de la pièce {{pieces}}.",
+    giveMaterial_other: "Choisissez la matière des pièces {{pieces}}.",
     piece: "Pièce {{number}}",
     place: "{{size}} mm, à X {{x}} Y {{y}}",
     photoSize: "Photo : {{size}} mm",
@@ -230,8 +238,10 @@ export const frPrepare: UiResources["prepare"] = {
     screwPlace: "X {{x}} Y {{y}}",
     screwSeen:
       "Quelque chose de clair se voit dans ce trou du plateau : à vérifier.",
+    screwCovered:
+      "Une pièce ou une bride recouvre ce trou : retirez la vis, ou déplacez ce qui la recouvre.",
     screwHidden:
-      "La photo ne montre pas ce trou : décochez-le s’il est vide sur la machine.",
+      "La photo ne montre pas ce trou : regardez sur la machine s’il porte une vis.",
     askew: "De travers sur le plateau : redressez-la pour l’utiliser.",
     cropped:
       "La photo s’arrête dessus : elle peut être plus grande. Complétez sa taille.",

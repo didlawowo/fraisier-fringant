@@ -1,3 +1,4 @@
+import { convexHull } from "../geometry/convex"
 import { components } from "./bed-cells"
 import type { Grid } from "./bed-cells"
 import { clampFootprints } from "./clamp-matching"
@@ -751,33 +752,12 @@ function majority(mask: Uint8Array, grid: Grid, reach: number): Uint8Array {
  * Rectangles
  */
 
-/** The convex hull of points, counter-clockwise: Andrew's monotone chain. */
-function hull(points: readonly PlanePoint[]): PlanePoint[] {
-  const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1])
-  const half = (run: readonly PlanePoint[]) => {
-    const chain: PlanePoint[] = []
-    for (const point of run) {
-      while (chain.length >= 2) {
-        const [a, b] = [chain[chain.length - 2], chain[chain.length - 1]]
-        const turn =
-          (b[0] - a[0]) * (point[1] - a[1]) - (b[1] - a[1]) * (point[0] - a[0])
-        if (turn > 0) break
-        chain.pop()
-      }
-      chain.push(point)
-    }
-    chain.pop()
-    return chain
-  }
-  return [...half(sorted), ...half(sorted.reverse())]
-}
-
 /** A rectangle and the unit vector along its length. */
 type Framed = BedRectangle & { readonly along: PlanePoint }
 
 /** The rectangle of least area around points: one of its sides lies along a side of their hull. */
 function boundingRectangle(points: readonly PlanePoint[]): Framed {
-  const corners = hull(points)
+  const corners = convexHull(points)
   let best: Framed = {
     centre: points.at(0) ?? [0, 0],
     length: 0,

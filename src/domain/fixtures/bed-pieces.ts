@@ -73,9 +73,9 @@ const MOST = 0.5
 /** The radius, in mm, a piece's cells must fill once the clamps are taken off: less is a clamp's rim. */
 const CLAMP_RIM = 5
 /** The least width, in mm, of a piece's part covered by another one to be a cut-out of it. */
-const LEAST_NOTCH = 5
+export const LEAST_NOTCH = 5
 /** How much wider, in mm, that cut-out is than the other piece: the two do not touch. */
-const NOTCH_GAP = 1
+export const NOTCH_GAP = 1
 
 /** The share of an opening each photo of it must show the bed in, for the opening to be sure. */
 const AGREED = 0.9
@@ -450,6 +450,8 @@ export type BedCutout = {
   readonly cutout: StockCutout
   /** Whether the photos are not enough to be sure of its sides. */
   readonly doubtful?: boolean
+  /** The bed seen beside the piece that takes this place: missing wherever that piece is. */
+  readonly beside?: Box
 }
 
 /** A piece of stock the photo proposes, in bed millimetres. */
@@ -469,25 +471,27 @@ export type BedPiece = {
 }
 
 /** The key of the cut-out a piece makes in the ones it lies in the place of. */
-const pieceKey = (index: number) => `piece-${index}`
+export const pieceKey = (index: number) => `piece-${index}`
 
 /** The cut-outs only a doubtful piece is the reason for: taken alone, they would remove material. */
 export const doubtfulPieceCutouts = (pieces: readonly BedPiece[]): string[] =>
   pieces.flatMap(({ doubtful }, index) => (doubtful ? [pieceKey(index)] : []))
 
-type Box = { readonly min: PlanePoint; readonly max: PlanePoint }
+/** A rectangle of the bed, in its millimetres. */
+export type Box = { readonly min: PlanePoint; readonly max: PlanePoint }
 
-const overlap = (a: Box, b: Box): Box => ({
+export const overlap = (a: Box, b: Box): Box => ({
   min: [Math.max(a.min[0], b.min[0]), Math.max(a.min[1], b.min[1])],
   max: [Math.min(a.max[0], b.max[0]), Math.min(a.max[1], b.max[1])],
 })
 
-const around = (a: Box, b: Box): Box => ({
+export const around = (a: Box, b: Box): Box => ({
   min: [Math.min(a.min[0], b.min[0]), Math.min(a.min[1], b.min[1])],
   max: [Math.max(a.max[0], b.max[0]), Math.max(a.max[1], b.max[1])],
 })
 
-const sides = ({ min, max }: Box) => [max[0] - min[0], max[1] - min[1]] as const
+export const sides = ({ min, max }: Box) =>
+  [max[0] - min[0], max[1] - min[1]] as const
 
 /** Whether an object reaches the photos' edge, or a part of the bed no photo shows. */
 function isCropped({ cells }: BedObject, { mosaic }: BedView) {
@@ -595,7 +599,14 @@ export function bedPieces(
       // The bed seen beside that piece is missing from this one too.
       const beside = own.find((opening) => opening.beside === at)
       const wide = beside ? around(cut, seenBox(beside)) : cut
-      return [{ key: pieceKey(at), cut: overlap(box, wide), doubtful: true }]
+      return [
+        {
+          key: pieceKey(at),
+          cut: overlap(box, wide),
+          doubtful: true,
+          beside: beside && seenBox(beside),
+        },
+      ]
     })
     const taking = new Set(taken.map(({ key }) => key))
     const cutouts = [
@@ -604,17 +615,25 @@ export function bedPieces(
         // Whether the two pieces' rectangles meet depends on their thickness: the key does not.
         const key = beside === undefined ? `opening-${at}` : pieceKey(beside)
         if (taking.has(key)) return []
-        const cut = overlap(box, seenBox(opening))
-        return [{ key, cut, doubtful: !!opening.doubtful }]
+        const seen = seenBox(opening)
+        return [
+          {
+            key,
+            cut: overlap(box, seen),
+            doubtful: !!opening.doubtful,
+            beside: beside === undefined ? undefined : seen,
+          },
+        ]
       }),
       ...taken,
-    ].flatMap(({ key, cut, doubtful }): BedCutout[] => {
+    ].flatMap(({ key, cut, doubtful, beside }): BedCutout[] => {
       const [cutWidth, cutDepth] = sides(cut)
       if (cutWidth <= 0 || cutDepth <= 0) return []
       return [
         {
           key,
           doubtful,
+          ...(beside && { beside }),
           cutout: {
             x: cut.min[0] - box.min[0],
             y: cut.min[1] - box.min[1],

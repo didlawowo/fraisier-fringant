@@ -31,3 +31,24 @@ export function gapBetween(a: readonly Vec2[], b: readonly Vec2[]): number {
     )
   }, -Infinity)
 }
+
+/** The convex hull of points, counter-clockwise: Andrew's monotone chain. */
+export function convexHull(points: readonly Vec2[]): Vec2[] {
+  const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1])
+  const half = (run: readonly Vec2[]) => {
+    const chain: Vec2[] = []
+    for (const point of run) {
+      while (chain.length >= 2) {
+        const [a, b] = [chain[chain.length - 2], chain[chain.length - 1]]
+        const turn =
+          (b[0] - a[0]) * (point[1] - a[1]) - (b[1] - a[1]) * (point[0] - a[0])
+        if (turn > 0) break
+        chain.pop()
+      }
+      chain.push(point)
+    }
+    chain.pop()
+    return chain
+  }
+  return [...half(sorted), ...half(sorted.reverse())]
+}

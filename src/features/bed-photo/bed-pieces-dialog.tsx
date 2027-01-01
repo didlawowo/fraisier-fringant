@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef } from "react"
+import { useEffect, useId, useMemo, useRef, useState } from "react"
 import { useForm, useStore } from "@tanstack/react-form"
 import { useTranslation } from "react-i18next"
 import { toast } from "@/components/ui/toast"
@@ -35,12 +35,21 @@ import {
   endForEnd,
 } from "@/domain/fixtures/bed-pieces"
 import type { BedPiece } from "@/domain/fixtures/bed-pieces"
+import {
+  cutoutKeys,
+  drawnPieces,
+  frameOf,
+  isWithin,
+  middleFrame,
+} from "@/domain/fixtures/drawn-pieces"
+import type { PhotoFrame, PieceEdit } from "@/domain/fixtures/drawn-pieces"
 import type { PlanePoint } from "@/domain/fixtures/bed-photo"
 import {
   headArea,
   photoScrew,
+  countsAsScrew,
   mayHoldScrew,
-  screwsToCheck,
+  openHoles,
 } from "@/domain/fixtures/bed-screws"
 import { kitForPlate } from "@/domain/fixtures/catalog"
 import { fixtureSupportHeight } from "@/domain/fixtures/definitions"
@@ -65,12 +74,13 @@ import { AnnotatedPhoto, letterOf } from "./annotated-photo"
 import { useBedPicture } from "./bed-picture"
 import type { FoundOnBed } from "./bed-picture"
 
-type PieceChoice = {
+/** A piece of the photo: those found on it first, then those the user drew. */
+type PieceChoice = PieceEdit & {
   readonly taken: boolean
   /** The plate whose stock the piece is, or `NEW_PLATE`. */
   readonly onto: string
-  /** The chosen material, or the unspecified material. */
-  readonly material: string
+  /** The chosen material, null until one is: the photo does not tell it. */
+  readonly material: string | null
   /** Millimetres; null while the photo's proposal stands, NaN while the field is empty. */
   readonly width: number | null
   readonly depth: number | null
@@ -88,6 +98,9 @@ type ClampChoice = {
 
 /** What the photo shows over a hole of the bed, by the hole's place in what was found. */
 type SeenHole = { readonly hole: BedHole; readonly index: number }
+
+/** The share of the photo, and of a piece, that what is added starts as. */
+const ADDED_SHARE = 0.3
 
 const NEW_PLATE = "new"
 /** How near, in mm, a plate's stock is to its piece to be on it already. */
@@ -166,6 +179,7 @@ function PieceChoices({
   }, [plate, plates, found, seen])
   /** Whether a plate has its stock where the photo shows a piece. */
   const already = (index: number) => {
+    if (index >= seen.length) return false
     if (candidates[index].length) return candidates[index].some(isPlaced)
     // A plate whose stock the photo shows elsewhere is not on this piece: it is to be moved.
     const elsewhere = new Set(
@@ -187,14 +201,20 @@ function PieceChoices({
         pieces: seen.map(({ square, doubtful }, index): PieceChoice => ({
           taken: square && !doubtful && !already(index),
           onto: candidates[index].at(0)?.plate.id ?? NEW_PLATE,
-          material: UNSPECIFIED_PHOTO_MATERIAL.id,
+          frame: null,
+          cuts: [],
+          removed: false,
+          material: null,
           width: null,
           depth: null,
           thickness: NaN,
-          filled: doubtfulPieceCutouts(seen),
+          filled: doubtfulPieceCutouts(seen).flatMap((key) =>
+            cutoutKeys(key, [])
+          ),
         })),
         clamps: clamps.map((): ClampChoice => ({ taken: true, turned: false })),
-        screws: holes.map(mayHoldScrew),
+        /** Null while the user has said nothing of the hole. */
+        screws: holes.map((): boolean | null => null),
       }),
       // Deliberately not every dependency: what the dialog opens with
       []
@@ -202,7 +222,7 @@ function PieceChoices({
     onSubmit: ({ value }) => {
       const taken = pieces.flatMap((piece, index) => {
         const choice = value.pieces[index]
-        return choice.taken ? [{ piece, index, choice }] : []
+        return isTaken(index) ? [{ piece, index, choice }] : []
       })
       const moved = taken.flatMap(({ piece, index }) => {
         const target = targetOf(index)
@@ -215,7 +235,7 @@ function PieceChoices({
         )
         return [
           {
-            name: t("bedPieces.piece", { number: index + 1 }),
+            name: t("bedPieces.piece", { number: numberOf(index) }),
             piece: { ...piece, cutouts },
             material:
               PHOTO_MATERIALS.find(
@@ -237,7 +257,7 @@ function PieceChoices({
             return [choice.turned ? endForEnd(fixture) : fixture]
           }),
           screws: screws.flatMap(({ hole, index }) =>
-            value.screws[index]
+            isScrew(index)
               ? [photoScrew(hole.at, t("bedPieces.screwName"))]
               : []
           ),
@@ -283,29 +303,50 @@ function PieceChoices({
   const choices = useStore(form.store, (state) => state.values.pieces)
   const clampChoices = useStore(form.store, (state) => state.values.clamps)
   const screwChoices = useStore(form.store, (state) => state.values.screws)
-  /** The plate whose stock a piece is chosen to be; undefined for a new plate. */
-  const targetOf = (index: number) =>
-    candidates[index].find((entry) => entry.plate.id === choices[index].onto)
+  const chosen = (index: number): Candidate | undefined =>
+    candidates
+      .at(index)
+      ?.find((entry) => entry.plate.id === choices[index].onto)
+  const isTaken = (index: number) =>
+    choices[index].taken && !choices[index].removed
+  /** The pieces still there are numbered in their order. */
+  const numberOf = (index: number) =>
+    choices.slice(0, index + 1).filter(({ removed }) => !removed).length
   const tops = choices.map(({ thickness }, index) => {
-    const setup = targetOf(index)?.plate.setup
+    const setup = chosen(index)?.plate.setup
     if (setup?.stock) return setup.stockAnchor[2] + setup.stock.height
     return support + (thickness > 0 ? thickness : 0)
   })
+  // Deliberately not every dependency: the heights and the user alone move pieces
+  const standing = useMemo(() => bedPieces(found, tops), [found, tops.join()])
   const pieces = useMemo(
-    () => bedPieces(found, tops),
-    // Deliberately not every dependency: the heights alone move pieces
-    [found, tops.join()]
+    () => drawnPieces(found, standing, choices, tops, seen),
+    [standing, choices, seen]
   )
-  /** The holes that may hold a screw, but for those under a piece or a clamp there is. */
-  const screws: SeenHole[] = screwsToCheck(
-    holes,
-    pieces.filter(({ doubtful }, index) => !doubtful || choices[index].taken),
-    clamps.flatMap(({ fixture }, index) => {
-      const { taken, turned } = clampChoices[index]
-      if (!taken) return []
-      return [turned ? endForEnd(fixture) : fixture]
-    })
-  ).map((hole) => ({ hole, index: holes.indexOf(hole) }))
+  /** The plate whose stock a piece is chosen to be; undefined for a new plate. */
+  const targetOf = (index: number): Candidate | undefined => {
+    const target = chosen(index)
+    const stock = target?.plate.setup.stock
+    if (!target || !stock || !choices[index].frame) return target
+    // Where the user put the frame, not where the photo was read to show that stock.
+    const { corner, width, depth } = pieces[index]
+    return {
+      ...target,
+      place: [
+        corner[0] + (width - stock.width) / 2,
+        corner[1] + (depth - stock.depth) / 2,
+      ],
+    }
+  }
+  /** The pieces where the photo shows them, as corrected on it. */
+  const shown = useMemo(
+    () => drawnPieces(found, seen, choices, []),
+    [found, seen, choices]
+  )
+  const there = pieces.filter(
+    ({ doubtful }, index) =>
+      !choices[index].removed && (!doubtful || choices[index].taken)
+  )
   /**
    * A new plate's stock size: what was typed, or else what the photo proposes, which follows the
    * thickness as a thicker piece looks larger.
@@ -318,20 +359,169 @@ function PieceChoices({
       depth: choice.depth ?? proposedSize(depth, cropped),
     }
   }
+  /** The same where their stock goes, which may be larger than the photo shows. */
+  const placed = there.map((piece): BedPiece => {
+    const index = pieces.indexOf(piece)
+    const target = targetOf(index)
+    const { width, depth } = target?.plate.setup.stock ?? sizeOf(index)
+    if (!(width > 0 && depth > 0)) return piece
+    const { corner } = piece
+    const [x, y] = target?.place ?? [
+      corner[0] + (piece.width - width) / 2,
+      corner[1] + (piece.depth - depth) / 2,
+    ]
+    return {
+      ...piece,
+      corner: [x, y],
+      width,
+      depth,
+      cutouts: piece.cutouts.map(({ key, cutout }) => ({
+        key,
+        cutout: {
+          ...cutout,
+          x: cutout.x + corner[0] - x,
+          y: cutout.y + corner[1] - y,
+        },
+      })),
+    }
+  })
+  const around = [...there, ...placed]
+  const isScrew = (index: number) =>
+    screwChoices[index] ?? countsAsScrew(holes[index], around)
+  /** Those not under a piece or a clamp there is. */
+  const clear = new Set(
+    openHoles(
+      holes,
+      there,
+      clamps.flatMap(({ fixture }, index) => {
+        const { taken, turned } = clampChoices[index]
+        if (!taken) return []
+        return [turned ? endForEnd(fixture) : fixture]
+      }),
+      placed
+    )
+  )
+  /** The holes a screw can be in, and those the user put one in, whatever covers it since. */
+  const open = holes.flatMap((hole, index): SeenHole[] =>
+    clear.has(hole) || screwChoices[index] ? [{ hole, index }] : []
+  )
+  /** Those that may hold one by the photo, or do by the user. */
+  const screws = open.filter(
+    ({ hole, index }) => mayHoldScrew(hole) || isScrew(index)
+  )
+  const bare = open.filter((entry) => !screws.includes(entry))
+  const toggleScrew = (index: number) =>
+    form.setFieldValue(`screws[${index}]`, !isScrew(index))
+  /** What is selected on the photo: a piece, or one of its cut-outs by its key. */
+  const [selected, setSelected] = useState<{
+    readonly piece: number
+    readonly cut: string | null
+  } | null>(null)
+  const keysOf = (index: number, cut: string) =>
+    cutoutKeys(cut, [...shown[index].cutouts, ...pieces[index].cutouts])
+  const drawCut = (index: number, key: string, frame: PhotoFrame) =>
+    form.setFieldValue(`pieces[${index}]`, (choice) => ({
+      ...choice,
+      // What was drawn stands for all of it: no other part comes back when a piece moves.
+      filled: [
+        ...new Set([
+          ...choice.filled,
+          ...keysOf(index, key).filter((part) => part !== key),
+        ]),
+      ],
+      cuts: [
+        ...choice.cuts.filter(({ key: other }) => other !== key),
+        { key, frame },
+      ],
+    }))
+  const shape = (index: number, cut: string | null, frame: PhotoFrame) => {
+    const before = frameOf(shown[index])
+    if (cut !== null) {
+      // One pulled off its piece would be lost: it stays at its edge.
+      if (isWithin(before, frame)) drawCut(index, cut, frame)
+      return
+    }
+    // A side pulled gives its size again, whatever was typed; a move changes none.
+    const isPulled = (axis: 0 | 1) =>
+      Math.abs(
+        frame.max[axis] - frame.min[axis] - before.max[axis] + before.min[axis]
+      ) > 0.01
+    const [wider, deeper] = [isPulled(0), isPulled(1)]
+    form.setFieldValue(`pieces[${index}]`, (choice) => ({
+      ...choice,
+      frame,
+      width: wider ? null : choice.width,
+      depth: deeper ? null : choice.depth,
+    }))
+  }
+  const fill = (index: number, cut: string) =>
+    form.setFieldValue(`pieces[${index}]`, (choice) => ({
+      ...choice,
+      filled: [...new Set([...choice.filled, ...keysOf(index, cut)])],
+    }))
+  const unfill = (index: number, cut: string) => {
+    const keys = keysOf(index, cut)
+    form.setFieldValue(`pieces[${index}]`, (choice) => ({
+      ...choice,
+      filled: choice.filled.filter((key) => !keys.includes(key)),
+    }))
+  }
+  const removePiece = (index: number) => {
+    setSelected(null)
+    form.setFieldValue(`pieces[${index}]`, (choice) => ({
+      ...choice,
+      removed: true,
+    }))
+  }
+  const addPiece = () => {
+    setSelected({ piece: choices.length, cut: null })
+    form.pushFieldValue("pieces", {
+      taken: true,
+      removed: false,
+      frame: middleFrame(found.plane.area, ADDED_SHARE),
+      cuts: [],
+      onto: NEW_PLATE,
+      material: null,
+      width: null,
+      depth: null,
+      thickness: NaN,
+      filled: [],
+    })
+  }
+  const addCut = (index: number) => {
+    const taken = new Set([
+      ...choices[index].filled,
+      ...choices[index].cuts.map(({ key }) => key),
+    ])
+    let number = 0
+    while (taken.has(`drawn-${number}`)) number++
+    const key = `drawn-${number}`
+    drawCut(index, key, middleFrame(frameOf(shown[index]), ADDED_SHARE))
+    setSelected({ piece: index, cut: key })
+  }
   const lens = found.camera.position[2]
-  const takenCount = choices.filter(({ taken }) => taken).length
-  const isNew = (index: number) => choices[index].taken && !targetOf(index)
+  const takenCount = choices.filter((_, index) => isTaken(index)).length
+  const isNew = (index: number) => isTaken(index) && !targetOf(index)
   const unsized = choices.flatMap((_, index) => {
     const { width, depth } = sizeOf(index)
-    return !isNew(index) || (width > 0 && depth > 0) ? [] : [index + 1]
+    return !isNew(index) || (width > 0 && depth > 0) ? [] : [numberOf(index)]
   })
   const unmeasured = choices.flatMap(({ thickness }, index) => {
     if (!isNew(index)) return []
-    return thickness > 0 && support + thickness < lens ? [] : [index + 1]
+    return thickness > 0 && support + thickness < lens ? [] : [numberOf(index)]
   })
-  const ready = takenCount > 0 && !unsized.length && !unmeasured.length
+  const unnamed = choices.flatMap(({ material }, index) =>
+    isNew(index) && material === null ? [numberOf(index)] : []
+  )
+  const ready =
+    takenCount > 0 && !unnamed.length && !unsized.length && !unmeasured.length
   const hint = (() => {
     if (!takenCount) return t("bedPieces.takeOne")
+    if (unnamed.length)
+      return t("bedPieces.giveMaterial", {
+        count: unnamed.length,
+        pieces: unnamed.join(", "),
+      })
     if (unsized.length)
       return t("bedPieces.giveSize", {
         count: unsized.length,
@@ -347,13 +537,13 @@ function PieceChoices({
 
   /** The names of a piece's cut-outs, by key: those the photo is drawn with come first. */
   const cutNames = (index: number) => {
-    const keys = [...seen[index].cutouts, ...pieces[index].cutouts].map(
+    const keys = [...shown[index].cutouts, ...pieces[index].cutouts].map(
       ({ key }) => key
     )
     return new Map(
       [...new Set(keys)].map((key, at) => [
         key,
-        `${index + 1}${letter(at).toLowerCase()}`,
+        `${numberOf(index)}${letter(at).toLowerCase()}`,
       ])
     )
   }
@@ -383,8 +573,8 @@ function PieceChoices({
     return size(width, depth)
   }
   const remarks = (index: number) => [
-    ...(seen[index].doubtful ? [t("bedPieces.doubtful")] : []),
-    ...(seen[index].square ? [] : [t("bedPieces.askew")]),
+    ...(shown[index].doubtful ? [t("bedPieces.doubtful")] : []),
+    ...(shown[index].square ? [] : [t("bedPieces.askew")]),
     ...(pieces[index].cropped ? [t("bedPieces.cropped")] : []),
     ...(already(index) ? [t("bedPieces.already")] : []),
   ]
@@ -393,6 +583,12 @@ function PieceChoices({
   const pieceId = (index: number) => `${id}-piece-${index}`
   const clampId = (index: number) => `${id}-clamp-${index}`
   const screwId = (index: number) => `${id}-screw-${index}`
+  const screwNote = (hole: BedHole) => {
+    const { head, hidden } = hole
+    if (!clear.has(hole)) return t("bedPieces.screwCovered")
+    if (head) return t("bedPieces.screwSeen")
+    return hidden ? t("bedPieces.screwHidden") : t("bedPieces.screwAdded")
+  }
   /** Screws are lettered after the clamps. */
   const screwLetter = (at: number) => letterOf(clamps.length + at)
 
@@ -400,7 +596,7 @@ function PieceChoices({
     <AppDialog
       title={t("bedPieces.title")}
       description={t("bedPieces.description")}
-      width="wide"
+      width="photo"
       onClose={onClose}
       footer={
         <>
@@ -420,28 +616,46 @@ function PieceChoices({
         </>
       }
     >
-      <div className="grid grid-cols-2 gap-6">
+      <div className="grid grid-cols-[min(65%,calc(92vh-15rem))_minmax(0,1fr)] gap-6">
         <div className="sticky top-0 self-start">
           <AnnotatedPhoto
             plane={found.plane}
-            pieces={seen.map((piece, index) => ({
-              item: piece,
-              name: String(index + 1),
-              taken: choices[index].taken,
-              cutouts: targetOf(index)
-                ? new Map()
-                : new Map(
-                    [...cutNames(index)].filter(
-                      ([key]) => !choices[index].filled.includes(key)
-                    )
-                  ),
-              onPick: () =>
-                focus(
-                  choices[index].taken && !targetOf(index)
-                    ? `${pieceId(index)}-thickness`
-                    : pieceId(index)
-                ),
-            }))}
+            pieces={shown.flatMap((piece, index) => {
+              if (choices[index].removed) return []
+              return [
+                {
+                  item: piece,
+                  name: String(numberOf(index)),
+                  taken: choices[index].taken,
+                  edit: {
+                    selected:
+                      selected?.piece === index ? selected.cut : undefined,
+                    color: MATERIAL_OPTIONS.find(
+                      ({ value }) => value === choices[index].material
+                    )?.color,
+                    onSelect: (cut) => setSelected({ piece: index, cut }),
+                    onShape: (cut, frame) => shape(index, cut, frame),
+                    onRemove: (cut) => {
+                      if (cut === null) removePiece(index)
+                      else fill(index, cut)
+                    },
+                  },
+                  cutouts: targetOf(index)
+                    ? new Map()
+                    : new Map(
+                        [...cutNames(index)].filter(
+                          ([key]) => !choices[index].filled.includes(key)
+                        )
+                      ),
+                  onPick: () =>
+                    focus(
+                      choices[index].taken && !targetOf(index)
+                        ? `${pieceId(index)}-thickness`
+                        : pieceId(index)
+                    ),
+                },
+              ]
+            })}
             clamps={clamps.map((clamp, index) => ({
               item: clamp,
               name: letter(index),
@@ -451,11 +665,23 @@ function PieceChoices({
             obstacles={screws.map(({ hole, index }, at) => ({
               item: headArea(hole.at),
               name: screwLetter(at),
-              taken: screwChoices[index],
+              taken: isScrew(index),
               wide: false,
-              onPick: () => focus(screwId(index)),
+              onPick: () => toggleScrew(index),
+            }))}
+            holes={bare.map(({ hole, index }) => ({
+              at: hole.at,
+              onPick: () => toggleScrew(index),
             }))}
           />
+          <Button
+            type="button"
+            variant="outline"
+            className="mt-3"
+            onClick={addPiece}
+          >
+            {t("bedPieces.addPiece")}
+          </Button>
         </div>
         <form
           id={`${id}-form`}
@@ -466,219 +692,249 @@ function PieceChoices({
             if (ready) void form.handleSubmit()
           }}
         >
-          {pieces.map((piece, index) => (
-            <form.Field key={index} name={`pieces[${index}]`}>
-              {(field) => {
-                const choice = field.state.value
-                const change = (patch: Partial<PieceChoice>) =>
-                  field.handleChange({ ...choice, ...patch })
-                const key = pieceId(index)
-                const names = cutNames(index)
-                const options = [
-                  { value: NEW_PLATE, label: t("bedPieces.newPlate") },
-                  ...candidates[index].map(({ plate: target }) => ({
-                    value: target.id,
-                    label: t("bedPieces.moveStock", {
-                      plate: plateLabel(target, plates.indexOf(target)),
-                    }),
-                  })),
-                ]
-                return (
-                  <FieldGroup className="gap-3">
-                    <Field
-                      orientation="horizontal"
-                      data-disabled={!seen[index].square}
-                    >
-                      <Checkbox
-                        id={key}
-                        checked={choice.taken}
-                        disabled={!seen[index].square && !choice.taken}
-                        onCheckedChange={(checked) =>
-                          change({ taken: checked })
-                        }
-                      />
-                      <FieldContent>
-                        <FieldLabel htmlFor={key}>
-                          {t("bedPieces.piece", { number: index + 1 })}
-                        </FieldLabel>
-                        <FieldDescription>
-                          <span className="font-numeric">
-                            {placeText(index)}
-                          </span>
-                        </FieldDescription>
-                        <FieldDescription>
-                          <span className="font-numeric">
-                            {t("bedPieces.photoSize", {
-                              size: photoSize(index),
-                            })}
-                          </span>
-                        </FieldDescription>
-                        {remarks(index).map((remark) => (
-                          <FieldDescription key={remark}>
-                            {remark}
+          {!choices.length && (
+            <FieldDescription>{t("bedPieces.none")}</FieldDescription>
+          )}
+          {pieces.map((piece, index) =>
+            choices[index].removed ? null : (
+              <form.Field key={index} name={`pieces[${index}]`}>
+                {(field) => {
+                  const choice = field.state.value
+                  const change = (patch: Partial<PieceChoice>) =>
+                    field.handleChange({ ...choice, ...patch })
+                  const key = pieceId(index)
+                  const names = cutNames(index)
+                  const options = [
+                    { value: NEW_PLATE, label: t("bedPieces.newPlate") },
+                    ...(candidates.at(index) ?? []).map(
+                      ({ plate: target }) => ({
+                        value: target.id,
+                        label: t("bedPieces.moveStock", {
+                          plate: plateLabel(target, plates.indexOf(target)),
+                        }),
+                      })
+                    ),
+                  ]
+                  return (
+                    <FieldGroup className="gap-3">
+                      <Field
+                        orientation="horizontal"
+                        data-disabled={!piece.square}
+                      >
+                        <Checkbox
+                          id={key}
+                          checked={choice.taken}
+                          disabled={!piece.square && !choice.taken}
+                          onCheckedChange={(checked) =>
+                            change({ taken: checked })
+                          }
+                        />
+                        <FieldContent>
+                          <FieldLabel htmlFor={key}>
+                            {t("bedPieces.piece", { number: numberOf(index) })}
+                          </FieldLabel>
+                          <FieldDescription>
+                            <span className="font-numeric">
+                              {placeText(index)}
+                            </span>
                           </FieldDescription>
-                        ))}
-                      </FieldContent>
-                    </Field>
-                    {choice.taken && (
-                      <div className="flex flex-col gap-3 pl-6">
-                        {options.length > 1 && (
-                          <Field>
-                            <FieldLabel htmlFor={`${key}-onto`}>
-                              {t("bedPieces.use")}
-                            </FieldLabel>
-                            <Select
-                              items={options.map(({ value, label }) => ({
-                                value,
-                                label: shownText(label),
-                              }))}
-                              value={choice.onto}
-                              onValueChange={(onto) => {
-                                if (onto !== null) change({ onto })
-                              }}
-                            >
-                              <SelectTrigger
-                                id={`${key}-onto`}
-                                className="w-full min-w-0"
-                              >
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectGroup>
-                                  {options.map(({ value, label }) => (
-                                    <SelectItem key={value} value={value}>
-                                      {shownText(label)}
-                                    </SelectItem>
-                                  ))}
-                                </SelectGroup>
-                              </SelectContent>
-                            </Select>
-                          </Field>
-                        )}
-                        {!targetOf(index) && (
-                          <>
+                          <FieldDescription>
+                            <span className="font-numeric">
+                              {t("bedPieces.photoSize", {
+                                size: photoSize(index),
+                              })}
+                            </span>
+                          </FieldDescription>
+                          {remarks(index).map((remark) => (
+                            <FieldDescription key={remark}>
+                              {remark}
+                            </FieldDescription>
+                          ))}
+                        </FieldContent>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          aria-label={t("bedPieces.removePiece", {
+                            number: numberOf(index),
+                          })}
+                          onClick={() => removePiece(index)}
+                        >
+                          {t("bedPieces.remove")}
+                        </Button>
+                      </Field>
+                      {choice.taken && (
+                        <div className="flex flex-col gap-3 pl-6">
+                          {options.length > 1 && (
                             <Field>
-                              <FieldLabel htmlFor={`${key}-material`}>
-                                {t("bedPieces.material")}
+                              <FieldLabel htmlFor={`${key}-onto`}>
+                                {t("bedPieces.use")}
                               </FieldLabel>
                               <Select
-                                items={MATERIAL_OPTIONS.map(
-                                  ({ value, label }) => ({
-                                    value,
-                                    label: shownText(label),
-                                  })
-                                )}
-                                value={choice.material}
-                                onValueChange={(material) => {
-                                  if (material !== null) change({ material })
+                                items={options.map(({ value, label }) => ({
+                                  value,
+                                  label: shownText(label),
+                                }))}
+                                value={choice.onto}
+                                onValueChange={(onto) => {
+                                  if (onto !== null) change({ onto })
                                 }}
                               >
                                 <SelectTrigger
-                                  id={`${key}-material`}
+                                  id={`${key}-onto`}
                                   className="w-full min-w-0"
                                 >
                                   <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
                                   <SelectGroup>
-                                    {MATERIAL_OPTIONS.map(
-                                      ({ value, label, color }) => (
-                                        <SelectItem key={value} value={value}>
-                                          <span className="flex items-center gap-2">
-                                            <StockSwatch
-                                              color={color}
-                                              className="size-4 rounded-sm"
-                                            />
-                                            {shownText(label)}
-                                          </span>
-                                        </SelectItem>
-                                      )
-                                    )}
+                                    {options.map(({ value, label }) => (
+                                      <SelectItem key={value} value={value}>
+                                        {shownText(label)}
+                                      </SelectItem>
+                                    ))}
                                   </SelectGroup>
                                 </SelectContent>
                               </Select>
                             </Field>
-                            {(
-                              [
-                                [
-                                  "width",
-                                  t("bedPieces.width"),
-                                  sizeOf(index).width,
-                                ],
-                                [
-                                  "depth",
-                                  t("bedPieces.depth"),
-                                  sizeOf(index).depth,
-                                ],
-                                [
-                                  "thickness",
-                                  t("bedPieces.thickness"),
-                                  choice.thickness,
-                                ],
-                              ] as const
-                            ).map(([dimension, label, value]) => (
-                              <Field key={dimension}>
-                                <FieldLabel htmlFor={`${key}-${dimension}`}>
-                                  {label}
+                          )}
+                          {!targetOf(index) && (
+                            <>
+                              <Field>
+                                <FieldLabel htmlFor={`${key}-material`}>
+                                  {t("bedPieces.material")}
                                 </FieldLabel>
-                                <Input
-                                  id={`${key}-${dimension}`}
-                                  type="number"
-                                  step="any"
-                                  min={0}
-                                  className="font-numeric"
-                                  value={Number.isNaN(value) ? "" : value}
-                                  onBlur={field.handleBlur}
-                                  onChange={(event) =>
-                                    change({
-                                      [dimension]:
-                                        event.currentTarget.valueAsNumber,
+                                <Select
+                                  items={MATERIAL_OPTIONS.map(
+                                    ({ value, label }) => ({
+                                      value,
+                                      label: shownText(label),
                                     })
-                                  }
-                                />
+                                  )}
+                                  value={choice.material}
+                                  onValueChange={(material) => {
+                                    if (material !== null) change({ material })
+                                  }}
+                                >
+                                  <SelectTrigger
+                                    id={`${key}-material`}
+                                    className="w-full min-w-0"
+                                  >
+                                    <SelectValue
+                                      placeholder={t(
+                                        "bedPieces.chooseMaterial"
+                                      )}
+                                    />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectGroup>
+                                      {MATERIAL_OPTIONS.map(
+                                        ({ value, label, color }) => (
+                                          <SelectItem key={value} value={value}>
+                                            <span className="flex items-center gap-2">
+                                              <StockSwatch
+                                                color={color}
+                                                className="size-4 rounded-sm"
+                                              />
+                                              {shownText(label)}
+                                            </span>
+                                          </SelectItem>
+                                        )
+                                      )}
+                                    </SelectGroup>
+                                  </SelectContent>
+                                </Select>
                               </Field>
-                            ))}
-                            {piece.cutouts.map(
-                              ({ key: cut, cutout, doubtful }) => (
-                                <Field key={cut} orientation="horizontal">
-                                  <Checkbox
-                                    id={`${key}-${cut}`}
-                                    checked={!choice.filled.includes(cut)}
-                                    onCheckedChange={(checked) =>
+                              {(
+                                [
+                                  [
+                                    "width",
+                                    t("bedPieces.width"),
+                                    sizeOf(index).width,
+                                  ],
+                                  [
+                                    "depth",
+                                    t("bedPieces.depth"),
+                                    sizeOf(index).depth,
+                                  ],
+                                  [
+                                    "thickness",
+                                    t("bedPieces.thickness"),
+                                    choice.thickness,
+                                  ],
+                                ] as const
+                              ).map(([dimension, label, value]) => (
+                                <Field key={dimension}>
+                                  <FieldLabel htmlFor={`${key}-${dimension}`}>
+                                    {label}
+                                  </FieldLabel>
+                                  <Input
+                                    id={`${key}-${dimension}`}
+                                    type="number"
+                                    step="any"
+                                    min={0}
+                                    className="font-numeric"
+                                    value={Number.isNaN(value) ? "" : value}
+                                    onBlur={field.handleBlur}
+                                    onChange={(event) =>
                                       change({
-                                        filled: checked
-                                          ? choice.filled.filter(
-                                              (other) => other !== cut
-                                            )
-                                          : [...choice.filled, cut],
+                                        [dimension]:
+                                          event.currentTarget.valueAsNumber,
                                       })
                                     }
                                   />
-                                  <FieldContent>
-                                    <FieldLabel htmlFor={`${key}-${cut}`}>
-                                      {t("bedPieces.cutout", {
-                                        name: names.get(cut),
-                                        size: size(cutout.width, cutout.depth),
-                                      })}
-                                    </FieldLabel>
-                                    {doubtful && (
-                                      <FieldDescription>
-                                        {t("bedPieces.doubtfulCutout")}
-                                      </FieldDescription>
-                                    )}
-                                  </FieldContent>
                                 </Field>
-                              )
-                            )}
-                          </>
-                        )}
-                      </div>
-                    )}
-                  </FieldGroup>
-                )
-              }}
-            </form.Field>
-          ))}
+                              ))}
+                              {piece.cutouts.map(
+                                ({ key: cut, cutout, doubtful }) => (
+                                  <Field key={cut} orientation="horizontal">
+                                    <Checkbox
+                                      id={`${key}-${cut}`}
+                                      checked={!choice.filled.includes(cut)}
+                                      onCheckedChange={(checked) =>
+                                        checked === true
+                                          ? unfill(index, cut)
+                                          : fill(index, cut)
+                                      }
+                                    />
+                                    <FieldContent>
+                                      <FieldLabel htmlFor={`${key}-${cut}`}>
+                                        {t("bedPieces.cutout", {
+                                          name: names.get(cut),
+                                          size: size(
+                                            cutout.width,
+                                            cutout.depth
+                                          ),
+                                        })}
+                                      </FieldLabel>
+                                      {doubtful && (
+                                        <FieldDescription>
+                                          {t("bedPieces.doubtfulCutout")}
+                                        </FieldDescription>
+                                      )}
+                                    </FieldContent>
+                                  </Field>
+                                )
+                              )}
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="self-start"
+                                onClick={() => addCut(index)}
+                              >
+                                {t("bedPieces.addCutout")}
+                              </Button>
+                            </>
+                          )}
+                        </div>
+                      )}
+                    </FieldGroup>
+                  )
+                }}
+              </form.Field>
+            )
+          )}
           {clamps.length > 0 && (
             <FieldSet>
               <FieldLegend>{t("bedPieces.clamps")}</FieldLegend>
@@ -745,7 +1001,7 @@ function PieceChoices({
                     <Field orientation="horizontal">
                       <Checkbox
                         id={screwId(index)}
-                        checked={field.state.value}
+                        checked={isScrew(index)}
                         onCheckedChange={(checked) =>
                           field.handleChange(checked)
                         }
@@ -762,11 +1018,7 @@ function PieceChoices({
                             })}
                           </span>
                         </FieldDescription>
-                        <FieldDescription>
-                          {hole.head
-                            ? t("bedPieces.screwSeen")
-                            : t("bedPieces.screwHidden")}
-                        </FieldDescription>
+                        <FieldDescription>{screwNote(hole)}</FieldDescription>
                       </FieldContent>
                     </Field>
                   )}
@@ -793,7 +1045,7 @@ export function BedPiecesDialog({ onClose }: { onClose: () => void }) {
   return <PieceChoices plate={plate} found={found} onClose={onClose} />
 }
 
-/** Opens the dialog on each photo taken while the caller is shown, when it has pieces to offer. */
+/** Opens the dialog on each photo taken while the caller is shown. */
 export function useOfferBedPieces() {
   const { found } = useBedPicture()
   const reason = useBedPiecesReason()
@@ -801,12 +1053,13 @@ export function useOfferBedPieces() {
   useEffect(() => {
     if (offered.current === found) return
     offered.current = found
-    if (found && reason === null && currentDialog() === null)
+    // With no piece found, it is for the user to open it and draw them.
+    if (found?.openings.length && reason === null && currentDialog() === null)
       openDialog({ kind: "bed-pieces" })
   }, [found, reason])
 }
 
-/** Why the photo has no piece to add to the selected plate's bed; null when it has. */
+/** Why no piece can be taken from a photo for the selected plate's bed; null when one can. */
 export function useBedPiecesReason(): string | null {
   const { t } = useTranslation("prepare")
   const plate = useSelectedPlate()
@@ -814,6 +1067,5 @@ export function useBedPiecesReason(): string | null {
   if (!found) return t("bedPhoto.placeNoPhoto")
   if (!plate) return t("bedPieces.noPlate")
   if (plate.setup.deviceId !== found.deviceId) return t("bedPhoto.otherDevice")
-  if (!found.openings.length) return t("bedPieces.none")
   return null
 }
