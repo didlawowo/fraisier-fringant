@@ -28,6 +28,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Separator } from "@/components/ui/separator"
+import { Spinner } from "@/components/ui/spinner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { FilePicker } from "@/components/file-picker"
 import { ToolbarButton } from "@/components/workspace/toolbar-button"
@@ -41,6 +42,8 @@ import {
   useOfferBedPieces,
 } from "@/features/bed-photo/bed-pieces-dialog"
 import { useFindObstacles } from "@/features/bed-photo/use-find-obstacles"
+import type { Shooting } from "@/features/bed-photo/bed-picture"
+import { photoStage } from "@/features/bed-photo/photo-time"
 import { usePhotographBed } from "@/features/bed-photo/use-photograph-bed"
 import { checkPlateDesignRules } from "@/features/design-rules/design-rule-check"
 import { openDialog } from "@/features/shell/dialogs"
@@ -50,13 +53,17 @@ import {
 } from "./add-operation/probing-picker"
 import { ArrangeTools } from "./arrange/arrange-tools"
 
-/** What photographing the bed is doing now: parking, one of its photos, or putting them together. */
-function photoStep(
-  { done, total }: { readonly done: number; readonly total: number },
-  t: TFunction<"prepare">
-): string {
-  if (done >= total) return t("toolbar.photoAssembling")
-  return t("toolbar.photoStep", { number: done + 1, total })
+/** What photographing the bed is doing now: one of its photos, parking, or putting them together. */
+function photoStep(shooting: Shooting, t: TFunction<"prepare">): string {
+  const { done, total } = shooting
+  switch (photoStage(shooting)) {
+    case "photo":
+      return t("toolbar.photoStep", { number: done + 1, total })
+    case "parking":
+      return t("bedPhoto.parking")
+    case "assembling":
+      return t("toolbar.photoAssembling")
+  }
 }
 
 /** A tool of a toolbar menu: its name over what it does, or over why it is unavailable. */
@@ -173,8 +180,19 @@ export function PrepareToolbar({
             >
               {(open) => (
                 <ToolbarMenu
-                  label={t("toolbar.photoMenu")}
-                  icon={<ChevronDown />}
+                  label={
+                    obstacles.searching
+                      ? t("bedObstacles.searching")
+                      : t("toolbar.photoMenu")
+                  }
+                  icon={
+                    obstacles.searching ? (
+                      <Spinner data-icon="inline-start" />
+                    ) : (
+                      <ChevronDown />
+                    )
+                  }
+                  named={obstacles.searching}
                 >
                   <DropdownMenuGroup>
                     <DropdownMenuItem

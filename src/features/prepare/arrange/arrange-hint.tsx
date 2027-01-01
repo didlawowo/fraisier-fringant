@@ -13,6 +13,9 @@ import type {
   ArrangeDrag,
   ArrangePick,
 } from "@/components/workspace/bed-viewer"
+import { clampHandle } from "@/components/workspace/viewer/clamp-interaction"
+import type { FixtureInstance } from "@/domain/fixtures/definitions"
+import type { Vec2 } from "@/domain/geometry/frame"
 import { MOVE_AXES_LABELS } from "@/domain/plate/setup-items"
 import type { SetupItem } from "@/domain/plate/setup-items"
 import { toMicrometre } from "@/domain/primitives"
@@ -36,6 +39,7 @@ import type {
   ArrangeTarget,
   OperationPicking,
 } from "./arrange-state"
+import { clampHolesOn } from "./clamp-holes"
 import { lockToggleCopy, toggleLock } from "./use-arrange-events"
 
 const signed = (value: number) => {
@@ -63,10 +67,22 @@ function dragText(
 
 /** What a screw does on the bed: a stop a piece rests against, or one that touches none. */
 export function screwRoleText(t: TFunction<"prepare">, role: ScrewRole) {
+  if (role.unidentified) return t(`arrange.smallObject.${role.kind}`)
   if (role.kind === "stop") return t("arrange.screw.stop")
   if (role.kind === "covered") return t("arrange.screw.covered")
   if (role.gap === null) return t("arrange.screw.alone")
   return t("arrange.screw.apart", { gap: shownNumber(role.gap, 1) })
+}
+
+/** How a free clamp moves: turned too, by the handle it has on a screw. */
+function clampText(
+  t: TFunction<"prepare">,
+  clamp: FixtureInstance,
+  holes: readonly Vec2[]
+) {
+  return clampHandle(clamp, holes)
+    ? t("arrange.hint.dragClamp")
+    : t("arrange.hint.looseClamp")
 }
 
 function hintText(
@@ -75,14 +91,15 @@ function hintText(
   state: ArrangeState,
   pick: ArrangePick,
   drag: ArrangeDrag | null,
-  clamp: boolean,
+  /** What a clamp can do; null for anything else. */
+  clamp: string | null,
   role: ScrewRole | null
 ) {
   if (item.fixed) return shownText(item.fixed)
   if (drag) return <span className="font-numeric">{dragText(t, drag)}</span>
   if (!state.moving) {
     if (role) return screwRoleText(t, role)
-    if (clamp) return t("arrange.hint.dragClamp")
+    if (clamp) return clamp
     return item.ref.kind === "stock" && !item.locked
       ? t("arrange.hint.dragStock")
       : t("arrange.hint.moveTool")
@@ -173,7 +190,14 @@ export function ArrangeHint({
     ref?.kind === "fixture"
       ? target?.plate.setup.fixtures.find(({ id }) => id === ref.id)
       : undefined
-  const clamp = fixture?.definition.kind === "clamp"
+  const clamp =
+    fixture?.definition.kind === "clamp" && target
+      ? clampText(
+          t,
+          fixture,
+          clampHolesOn(plates, oneBed, target.plate.id, fixture.id)?.holes ?? []
+        )
+      : null
   const role =
     fixture && target
       ? screwRole(fixture, oneBed ? plates : [target.plate])

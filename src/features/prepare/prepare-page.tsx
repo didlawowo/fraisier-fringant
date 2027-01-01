@@ -14,6 +14,7 @@ import {
   ResizablePanelGroup,
 } from "@/components/ui/resizable"
 import { VersionTimeline } from "@/features/history/version-timeline"
+import { useArrangeSelection } from "./arrange/arrange-state"
 import { PrepareInspector } from "./inspector/prepare-inspector"
 import { PlateTree } from "./plate-tree/plate-tree"
 import { PrepareViewer } from "./prepare-viewer"
@@ -26,10 +27,15 @@ function StartPanel() {
   const { t } = useTranslation("prepare")
   const { panel } = usePrepareSelection()
   const [open, setOpen] = useState(panel !== undefined)
-  // Selecting something of the plate's setup shows its settings.
+  const selected = useArrangeSelection()
+  // Selecting something of the plate's setup shows its settings, another thing of the same panel
+  // too. The machine's bed has none.
   useEffect(() => {
     if (panel) setOpen(true)
   }, [panel])
+  useEffect(() => {
+    if (selected && selected.item.kind !== "bed") setOpen(true)
+  }, [selected])
   return (
     <>
       <StartInvite />

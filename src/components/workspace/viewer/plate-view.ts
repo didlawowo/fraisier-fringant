@@ -101,6 +101,9 @@ const ANCHOR_DOT_RADIUS = 1.2
 /** How far, in millimetres, the probe's projection looks for what it meets. */
 const PROBE_REACH = 1000
 const caster = new THREE.Raycaster()
+/** What only the probe's projection meets: neither drawn nor picked. */
+const PROBE_LAYER = 1
+caster.layers.enable(PROBE_LAYER)
 
 /** Whether an object and every group it is in are drawn. */
 function drawn(object: THREE.Object3D) {
@@ -734,7 +737,10 @@ export class PlateView {
     return true
   }
 
-  /** What a probe meets first: the plate's bed, fixtures and stock as they are drawn. */
+  /**
+   * What a probe meets first: the plate's bed, fixtures and stock as they are drawn, but for a
+   * screw, met as the whole box it is kept clear of as.
+   */
   private readonly collide: Collide = (origin, direction) => {
     caster.set(origin, direction)
     caster.far = PROBE_REACH
@@ -744,6 +750,7 @@ export class PlateView {
     )
     for (const { object, face, point } of hits) {
       if (!(object instanceof THREE.Mesh) || !face || !drawn(object)) continue
+      if (object.userData.looksOnly) continue
       const normal = face.normal.clone().transformDirection(object.matrixWorld)
       if (normal.dot(direction) > 0) normal.negate()
       return { point, normal }
@@ -832,7 +839,8 @@ export class PlateView {
     template: THREE.Object3D | null
   ) {
     const missing = !template && model.source.kind === "library"
-    const screw = !template && stockStops([instance]).length > 0
+    const stop = template ? undefined : stockStops([instance]).at(0)
+    const screw = !!stop && !stop.unidentified
     const { metalness, roughness } = screw
       ? SURFACE_FINISHES.plastic
       : definitionFinish(instance.definition)
@@ -849,14 +857,19 @@ export class PlateView {
     let content: THREE.Object3D
     if (template) content = fixtureMesh(model, template, material)
     else {
-      // A screw looks like one; what the program keeps clear of is its whole box all the same.
-      const box = screw
-        ? new THREE.Mesh(screwShape(model.bounds), material)
-        : fixtureBox(model, material)
+      const box = fixtureBox(model, material)
       this.fixtureGeometries.push(box.geometry)
       content = box
     }
     const placed = placedFixture(instance, content)
+    if (screw) {
+      // A screw looks like one, but how high its head is is not known: a probe meets its box.
+      content.layers.set(PROBE_LAYER)
+      const looks = new THREE.Mesh(screwShape(model.bounds), material)
+      looks.userData.looksOnly = true
+      this.fixtureGeometries.push(looks.geometry)
+      placed.add(looks)
+    }
     placed.userData.setupItem = {
       kind: "fixture",
       id: instance.id,

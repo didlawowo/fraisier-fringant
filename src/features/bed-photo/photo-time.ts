@@ -1,4 +1,10 @@
-import type { PhotoTiming } from "./bed-picture"
+import type { PhotoTiming, Shooting } from "./bed-picture"
+
+/** What photographing the bed is at: a photo, parking the spindle after the last, or reading them. */
+export function photoStage({ done, total, assembling }: Shooting) {
+  if (assembling) return "assembling"
+  return done < total ? "photo" : "parking"
+}
 
 /**
  * About how many seconds the photos under way still take: each of those left like those taken, or

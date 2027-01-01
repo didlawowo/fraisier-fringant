@@ -19,7 +19,8 @@ import { Progress } from "@/components/ui/progress"
 import { SimulatedCamera } from "@/features/viewer/simulated-camera"
 import { useMachineSnapshot } from "@/platform/machine"
 import { requestStop, useBedPicture } from "./bed-picture"
-import { photoSecondsLeft } from "./photo-time"
+import type { Shooting } from "./bed-picture"
+import { photoSecondsLeft, photoStage } from "./photo-time"
 
 /** The time, every second while mounted. */
 function useSeconds() {
@@ -34,14 +35,10 @@ function useSeconds() {
 /** While the bed is photographed: what the camera sees, which photo it is at and the time left. */
 export function PhotoProgress() {
   const { shooting } = useBedPicture()
-  return shooting && <Shooting shooting={shooting} />
+  return shooting && <ShootingCard shooting={shooting} />
 }
 
-function Shooting({
-  shooting,
-}: {
-  shooting: { readonly done: number; readonly total: number }
-}) {
+function ShootingCard({ shooting }: { shooting: Shooting }) {
   const { t } = useTranslation("prepare")
   const now = useSeconds()
   const plate = useSelectedPlate()
@@ -49,14 +46,17 @@ function Shooting({
   const { connection, features } = useMachineSnapshot()
   const { timing, lastTook, stopRequested } = useBedPicture()
   const { done, total } = shooting
-  const reading = done >= total
+  const stage = photoStage(shooting)
   const left =
-    timing && !reading
+    timing && stage === "photo"
       ? photoSecondsLeft(shooting, timing, lastTook, now)
       : null
-  const step = reading
-    ? t("toolbar.photoAssembling")
-    : t("bedPhoto.step", { number: done + 1, total })
+  const steps = {
+    photo: t("bedPhoto.step", { number: done + 1, total }),
+    parking: t("bedPhoto.parking"),
+    assembling: t("toolbar.photoAssembling"),
+  }
+  const step = steps[stage]
   return (
     <Card
       size="sm"
@@ -75,7 +75,7 @@ function Shooting({
           <Button
             variant="outline"
             size="sm"
-            disabled={stopRequested || reading}
+            disabled={stopRequested}
             onClick={requestStop}
           >
             <CircleStop data-icon="inline-start" />

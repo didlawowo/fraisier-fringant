@@ -24,6 +24,13 @@ export type PhotoTiming = {
   readonly photoAt: number
 }
 
+/** How many photos are taken of how many, and whether the machine is done and they are read. */
+export type Shooting = {
+  readonly done: number
+  readonly total: number
+  readonly assembling?: boolean
+}
+
 type BedPictureState = {
   /** The last picture taken; kept until the next one, and saved with the project. */
   readonly picture: BedPicture | null
@@ -38,8 +45,8 @@ type BedPictureState = {
   readonly oneBed: boolean
   readonly recognition: BedPicture | null
   readonly inspecting: boolean
-  /** How many photos are taken of how many, while the machine takes them. */
-  readonly shooting: { readonly done: number; readonly total: number } | null
+  /** The photos under way, until their picture is drawn. */
+  readonly shooting: Shooting | null
   /** When the photos under way began and when the last was taken, in `Date.now()` ms. */
   readonly timing: PhotoTiming | null
   /** How long the last photos took in all, in ms, while the app is open. */

@@ -275,6 +275,21 @@ export function screwObstacles(
 }
 
 /**
+ * Whether a fixture is a screw in a hole (`screwFixture`), not something small a photo shows that
+ * nobody identified (`obstacleFixture`): a screw's box is always the same, square to the bed.
+ */
+export function isScrew({ definition }: FixtureInstance) {
+  const { model, kind, defaultRotation } = definition
+  if (kind !== "other" || model?.source.kind !== "box") return false
+  const { min, max } = model.bounds
+  return (
+    max[0] - min[0] === SCREW_HEAD &&
+    max[1] - min[1] === SCREW_HEAD &&
+    defaultRotation.every((angle) => angle === 0)
+  )
+}
+
+/**
  * A screw put in a hole by hand: exactly on it, and as high as a screw found on the bed's photo
  * can be, since nobody has measured it.
  */

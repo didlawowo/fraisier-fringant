@@ -48,6 +48,7 @@ import {
   useMachineSnapshot,
 } from "@/platform/machine"
 import {
+  currentBedPicture,
   requestStop,
   setBedPicture,
   setShooting,
@@ -186,6 +187,11 @@ export function usePhotographBed() {
       }
       keepGoing()
       await park()
+      setShooting({
+        done: photos.length,
+        total: stops.length,
+        assembling: true,
+      })
       const pictures = await Promise.all(
         photos.map(({ capture, spindleY }) => capture(spindleY))
       )
@@ -280,13 +286,14 @@ export function usePhotographBed() {
         log.error("Finding what lies on the bed failed", error)
       }
       keepGoing()
+      const picture: BedPicture = {
+        area,
+        columns: mosaic.columns,
+        rows: mosaic.rows,
+        pixels,
+      }
       setBedPicture(
-        {
-          area,
-          columns: mosaic.columns,
-          rows: mosaic.rows,
-          pixels,
-        },
+        picture,
         {
           evidence,
           deviceId: plate.setup.deviceId,
@@ -309,7 +316,11 @@ export function usePhotographBed() {
           duration: 15000,
           action: {
             label: t("bedPhoto.drawPieces"),
-            onClick: () => openDialog({ kind: "bed-pieces" }),
+            // The message outlasts the photo when another project is opened meanwhile.
+            onClick: () => {
+              if (currentBedPicture() === picture)
+                openDialog({ kind: "bed-pieces" })
+            },
           },
         })
     } catch (error) {

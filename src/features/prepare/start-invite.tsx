@@ -5,6 +5,8 @@ import {
   useSelectedPlate,
   useWorkspace,
 } from "@/app/workspace/workspace-context"
+import { isBedKind, isMatteKind } from "@/domain/fixtures/definitions"
+import type { FixtureInstance } from "@/domain/fixtures/definitions"
 import { Button } from "@/components/ui/button"
 import {
   Empty,
@@ -20,12 +22,19 @@ import { shownText } from "@/i18n/renderer"
 import { useMachineSnapshot } from "@/platform/machine"
 import { useAddPlate } from "./plate-tree/use-add-plate"
 
-/** Whether nothing was put on the bed yet: no stock, no operation and no photo of it. */
+/** Whether a fixture is the bed itself or a board on it, which a new project starts with. */
+const isBase = ({ definition: { kind } }: FixtureInstance) =>
+  isBedKind(kind) || isMatteKind(kind)
+
+/** Whether nothing was put on the bed yet: no stock, screw, clamp, operation or photo of it. */
 export function useEmptyBed() {
   const { picture } = useBedPicture()
   const untouched = useWorkspace((state) =>
     state.plates.every(
-      (plate) => isEmptyPlaceholder(plate) && plate.setup.stock === null
+      (plate) =>
+        isEmptyPlaceholder(plate) &&
+        plate.setup.stock === null &&
+        plate.setup.fixtures.every((item) => !item.enabled || isBase(item))
     )
   )
   return untouched && picture === null

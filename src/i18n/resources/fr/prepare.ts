@@ -207,6 +207,7 @@ export const frPrepare: UiResources["prepare"] = {
   bedPhoto: {
     step: "Photo {{number}} sur {{total}}",
     progress: "Photos du plateau",
+    parking: "La broche se gare…",
     stop: "Arrêter",
     nothingCut: "Rien n’est palpé ni usiné.",
     timeLeft_one: "Encore {{count}} seconde environ",
@@ -461,6 +462,12 @@ export const frPrepare: UiResources["prepare"] = {
       add: "Ajouter : {{name}}",
       screwName: "Vis",
     },
+    smallObject: {
+      stop: "Petit objet non identifié : une pièce semble s’y appuyer.",
+      covered:
+        "Petit objet non identifié : une pièce le recouvre, déplacez l’un des deux.",
+      apart: "Petit objet non identifié : il ne touche aucune pièce.",
+    },
     screw: {
       stop: "Une pièce s’appuie sur sa tige.",
       covered: "Une pièce recouvre cette vis : déplacez l’une des deux.",
@@ -474,6 +481,8 @@ export const frPrepare: UiResources["prepare"] = {
       dragStock: "Faites-la glisser, ou utilisez l'outil Déplacer (M).",
       dragClamp:
         "Faites-la glisser le long de sa vis (Alt pour la déplacer librement), ou tournez-la par sa poignée blanche.",
+      looseClamp:
+        "Sur aucune vis : faites-la glisser, ou utilisez l’outil Déplacer (M).",
       moveTool: "Déplacez-le avec l'outil Déplacer (M).",
       drag: "{{moved}} mm",
       dragSnapped: "{{moved}} mm, sur {{snappedTo}}",

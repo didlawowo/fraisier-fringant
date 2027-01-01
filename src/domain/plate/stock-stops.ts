@@ -3,18 +3,22 @@ import type { Vec2 } from "../geometry/frame"
 import { rectCorners } from "../geometry/rect"
 import { plateStockShape } from "./bed-conflicts"
 import type { BedPlate } from "./bed-conflicts"
+import { isScrew } from "../fixtures/bed-screws"
 import { fixtureBounds } from "../fixtures/definitions"
 import type { FixtureInstance } from "../fixtures/definitions"
+import { toMicrometre } from "../primitives"
 
 /** The radius of the shank of a screw in the bed. */
 export const STOCK_STOP_RADIUS = 2.5
 
-/** A screw whose shank can stop a stock edge. */
+/** A screw whose shank can stop a stock edge, or something as small a photo shows. */
 export type StockStop = {
   readonly id: string
   readonly name: string
   readonly center: Vec2
   readonly radius: number
+  /** Nobody said it is a screw: it is only as small as one. */
+  readonly unidentified?: boolean
 }
 
 /**
@@ -52,6 +56,7 @@ export function stockStops(fixtures: readonly FixtureInstance[]): StockStop[] {
           (bounds.min[1] + bounds.max[1]) / 2,
         ] as Vec2,
         radius: STOCK_STOP_RADIUS,
+        ...(!isScrew(fixture) && { unidentified: true }),
       },
     ]
   })
@@ -63,13 +68,15 @@ export const STOP_CONTACT = 0.5
 /**
  * What a screw does beside the pieces on its bed: a piece rests against its shank, or none does
  * and the nearest is about `gap` millimetres away (null without any piece). Null for a fixture
- * that is no screw.
+ * that is no screw, nor as small as one.
  */
-export type ScrewRole =
-  | { readonly kind: "stop" }
-  | { readonly kind: "apart"; readonly gap: number | null }
-  /** A piece lies over its hole: one of the two is misplaced. */
-  | { readonly kind: "covered" }
+export type ScrewRole = Pick<StockStop, "unidentified"> &
+  (
+    | { readonly kind: "stop" }
+    | { readonly kind: "apart"; readonly gap: number | null }
+    /** A piece lies over its hole: one of the two is misplaced. */
+    | { readonly kind: "covered" }
+  )
 
 /** Reads a screw's role from where the pieces of `plates`, which share its bed, are. */
 export function screwRole(
@@ -78,6 +85,7 @@ export function screwRole(
 ): ScrewRole | null {
   const stop = stockStops([fixture]).at(0)
   if (!stop) return null
+  const { unidentified } = stop
   const gaps = plates.flatMap((plate) => {
     const shape = plateStockShape(plate)
     if (!shape) return []
@@ -88,13 +96,16 @@ export function screwRole(
     )
     return [Math.min(...parts)]
   })
-  if (!gaps.length) return { kind: "apart", gap: null }
+  if (!gaps.length) return { kind: "apart", gap: null, unidentified }
   const gap = Math.min(...gaps)
-  if (gap < -STOP_CONTACT) return { kind: "covered" }
-  return gap <= STOP_CONTACT ? { kind: "stop" } : { kind: "apart", gap }
+  if (gap < -STOP_CONTACT) return { kind: "covered", unidentified }
+  return gap <= STOP_CONTACT
+    ? { kind: "stop", unidentified }
+    : { kind: "apart", gap, unidentified }
 }
 
 type Candidate = {
+  readonly stop: StockStop
   readonly side: number
   readonly gap: number
   readonly normal: Vec2
@@ -111,24 +122,15 @@ function safeDelta(delta: Vec2): Vec2 {
     : [0, 0]
 }
 
-/**
- * Corrects a requested stock displacement so nearby sides touch screw shanks. The contour is
- * ordered around the stock, as `stockCorners` returns it; the screw's centre must project onto
- * that side. The correction puts the screw outside the side, even when the requested move had
- * put it inside. Parallel sides compete by their gap, while two non-parallel sides are solved
- * together so a stock can settle into a corner.
- */
-export function snapStockToStops(
+/** The sides of a moved stock within a distance of a screw's shank, and what rests each on it. */
+function sidesNearStops(
   corners: readonly Vec2[],
   delta: Vec2,
   stops: readonly StockStop[],
-  snapDistance: number
-): Vec2 {
-  const requested = safeDelta(delta)
-  if (corners.length !== 4 || !stops.length || !(snapDistance >= 0))
-    return requested
+  distance: number
+): Candidate[] {
   const moved = corners.map(
-    (corner) => [corner[0] + requested[0], corner[1] + requested[1]] as Vec2
+    (corner) => [corner[0] + delta[0], corner[1] + delta[1]] as Vec2
   )
   const area =
     moved.reduce(
@@ -136,7 +138,7 @@ export function snapStockToStops(
         sum + cross(corner, moved[(index + 1) % moved.length]),
       0
     ) / 2
-  if (!Number.isFinite(area) || Math.abs(area) < 1e-12) return requested
+  if (!Number.isFinite(area) || Math.abs(area) < 1e-12) return []
   const orientation = area > 0 ? 1 : -1
   const candidates: Candidate[] = []
   for (let side = 0; side < moved.length; side++) {
@@ -159,8 +161,9 @@ export function snapStockToStops(
       if (!Number.isFinite(outside)) continue
       const amount = outside - stop.radius
       const gap = Math.abs(amount)
-      if (!Number.isFinite(gap) || gap > snapDistance) continue
+      if (!Number.isFinite(gap) || gap > distance) continue
       candidates.push({
+        stop,
         side,
         gap,
         normal,
@@ -168,6 +171,26 @@ export function snapStockToStops(
       })
     }
   }
+  return candidates
+}
+
+/**
+ * Corrects a requested stock displacement so nearby sides touch screw shanks. The contour is
+ * ordered around the stock, as `stockCorners` returns it; the screw's centre must project onto
+ * that side. The correction puts the screw outside the side, even when the requested move had
+ * put it inside. Parallel sides compete by their gap, while two non-parallel sides are solved
+ * together so a stock can settle into a corner.
+ */
+export function snapStockToStops(
+  corners: readonly Vec2[],
+  delta: Vec2,
+  stops: readonly StockStop[],
+  snapDistance: number
+): Vec2 {
+  const requested = safeDelta(delta)
+  if (corners.length !== 4 || !stops.length || !(snapDistance >= 0))
+    return requested
+  const candidates = sidesNearStops(corners, requested, stops, snapDistance)
   const nearest = new Map<number, Candidate>()
   for (const candidate of candidates) {
     const previous = nearest.get(candidate.side)
@@ -204,4 +227,33 @@ export function snapStockToStops(
   return Number.isFinite(result[0]) && Number.isFinite(result[1])
     ? result
     : requested
+}
+
+/** How near a shank a side is to touch it, in millimetres: moves are rounded to a micrometre. */
+const TOUCHING = 0.002
+/** How much of a side's normal is along an axis for a move along it to bring the side to a shank. */
+const FACING = 0.01
+
+/**
+ * The displacement along the free axes (`mask`, X and Y) that rests a stock against a screw's
+ * shank, and that screw. Null when none is near enough, or when the axes left out keep the stock
+ * from touching it: the move is then the one asked for.
+ */
+export function restOnStop(
+  corners: readonly Vec2[],
+  delta: Vec2,
+  stops: readonly StockStop[],
+  snapDistance: number,
+  mask: readonly boolean[]
+): { readonly delta: Vec2; readonly stop: StockStop } | null {
+  const corrected = snapStockToStops(corners, delta, stops, snapDistance)
+  const rested: Vec2 = [
+    mask[0] ? toMicrometre(corrected[0]) : delta[0],
+    mask[1] ? toMicrometre(corrected[1]) : delta[1],
+  ]
+  const touched = sidesNearStops(corners, rested, stops, TOUCHING).find(
+    ({ normal }) =>
+      normal.some((part, axis) => mask[axis] && Math.abs(part) > FACING)
+  )
+  return touched ? { delta: rested, stop: touched.stop } : null
 }

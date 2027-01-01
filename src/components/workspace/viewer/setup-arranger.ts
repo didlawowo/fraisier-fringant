@@ -14,11 +14,10 @@ import type {
 } from "@/domain/plate/setup-items"
 import { isBedKind } from "@/domain/fixtures/definitions"
 import type { FixtureInstance } from "@/domain/fixtures/definitions"
-import { snapStockToStops, stockStops } from "@/domain/plate/stock-stops"
+import { restOnStop, stockStops } from "@/domain/plate/stock-stops"
 import { stockCorners } from "@/domain/plate/stock-turn"
 import type { Point3 } from "@/domain/nc/gcode"
 import type { Vec2 } from "@/domain/geometry/frame"
-import { toMicrometre } from "@/domain/primitives"
 import { sameEdge } from "@/domain/plate/item-edges"
 import type { ItemEdge, ItemEdgeRef } from "@/domain/plate/item-edges"
 import type { PickTarget } from "@/domain/plate/pick-targets"
@@ -1752,8 +1751,14 @@ export class SetupArranger {
     return clampDelta(instance, raw, holes.holes, holes.free)
   }
 
-  /** The displacement that rests a stock against the shanks of the screws beside it. */
-  private screwSnapFor(drag: Drag, raw: Point3): Point3 | null {
+  /**
+   * The displacement that rests a stock against the shank of a screw beside it, and what it rests
+   * against; null when the axes it moves along do not bring it there.
+   */
+  private screwSnapFor(
+    drag: Drag,
+    raw: Point3
+  ): { delta: Point3; label: string } | null {
     if (!this.state.snap || drag.item.kind !== "stock" || drag.axes === "z")
       return null
     const view = this.host.view(drag.plateId)
@@ -1778,7 +1783,7 @@ export class SetupArranger {
           )
         : []
     )
-    const corrected = snapStockToStops(
+    const rested = restOnStop(
       stockCorners({
         stock: plate.stock,
         stockAnchor: plate.stockAnchor,
@@ -1786,15 +1791,15 @@ export class SetupArranger {
       }),
       [raw[0], raw[1]],
       stops,
-      SNAP_RADIUS / pixels
+      SNAP_RADIUS / pixels,
+      moveAxesMask(drag.axes)
     )
-    const mask = moveAxesMask(drag.axes)
-    if (corrected[0] === raw[0] && corrected[1] === raw[1]) return null
-    return [
-      toMicrometre(mask[0] ? corrected[0] : raw[0]),
-      toMicrometre(mask[1] ? corrected[1] : raw[1]),
-      raw[2],
-    ]
+    if (!rested) return null
+    const { delta, stop } = rested
+    return {
+      delta: [delta[0], delta[1], raw[2]],
+      label: stop.unidentified ? stop.name : SCREW_SHANK,
+    }
   }
 
   private dragTo(event: PointerEvent, drag: Drag) {
@@ -1824,7 +1829,7 @@ export class SetupArranger {
     drag.snapped = snapped
     drag.delta =
       clamp ??
-      screw ??
+      screw?.delta ??
       (snapped
         ? plus(
             raw,
@@ -1838,7 +1843,7 @@ export class SetupArranger {
     this.host.view(drag.plateId)?.setPreview(drag.item, drag.delta)
     this.events.drag({
       delta: drag.delta,
-      snappedTo: snapped?.target.label ?? (screw && SCREW_SHANK),
+      snappedTo: snapped?.target.label ?? screw?.label ?? null,
     })
     this.refresh()
   }

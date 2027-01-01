@@ -200,6 +200,7 @@ export const enPrepare = {
   bedPhoto: {
     step: "Photo {{number}} of {{total}}",
     progress: "Photos of the bed",
+    parking: "Parking the spindle…",
     stop: "Stop",
     nothingCut: "Nothing is probed or cut.",
     timeLeft_one: "About {{count}} second left",
@@ -442,6 +443,12 @@ export const enPrepare = {
       add: "Add: {{name}}",
       screwName: "Screw",
     },
+    smallObject: {
+      stop: "Small unidentified object: a piece seems to rest against it.",
+      covered:
+        "Small unidentified object: a piece lies over it, move one of them.",
+      apart: "Small unidentified object: it touches no piece.",
+    },
     screw: {
       stop: "A piece rests against its shank.",
       covered: "A piece lies over this screw: move one of them.",
@@ -455,6 +462,7 @@ export const enPrepare = {
       dragStock: "Drag it, or use the Move tool (M).",
       dragClamp:
         "Drag it along its screw (Alt to move it freely), or turn it by its white handle.",
+      looseClamp: "On no screw: drag it, or use the Move tool (M).",
       moveTool: "Move it with the move tool (M).",
       drag: "{{moved}} mm",
       dragSnapped: "{{moved}} mm, on {{snappedTo}}",
