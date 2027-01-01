@@ -14,6 +14,7 @@ import {
   missingRates,
   presetRates,
   reshape,
+  startingRates,
   startingTool,
 } from "./contour-setup"
 
@@ -211,4 +212,21 @@ test("a new contour starts with a tool that suits the stock", () => {
   expect(
     startingTool(tools, { ...thick, material: "Unknown" }, "circle")
   ).toBeNull()
+})
+
+test("rates come from the stock's own metal, never from another's", () => {
+  const [preset] = cutter("o-flute", 2, 20, "Aluminum").presets
+  const aluminium = { ...preset, stepdown: 0.2 }
+  const brass = { ...preset, name: "Brass", stepdown: 0.1 }
+  const mill = { ...createTool(), diameter: 2, presets: [aluminium, brass] }
+  const depth = (material: string, name = "Stock") =>
+    startingTool([mill], { ...stock, name, material }, "circle")?.values
+      .depthPerPass
+  expect(depth("Aluminum")).toBe(0.2)
+  expect(depth("Brass")).toBe(0.1)
+  expect(depth("Metal", "Brass")).toBe(0.1)
+  // An unnamed metal takes the gentlest.
+  expect(depth("Metal")).toBe(0.1)
+  expect(depth("Steel")).toBeUndefined()
+  expect(startingRates(mill, { ...stock, material: "Steel" })).toEqual({})
 })

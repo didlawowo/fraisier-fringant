@@ -6,6 +6,7 @@ import { DevicePage } from "./device-page"
 import {
   MACHINE_DRAWER_ID,
   closeMachineDrawer,
+  closeMachineDrawerOnEscape,
   followMachineDrawerUse,
   useMachineDrawerOpen,
 } from "./machine-drawer-state"
@@ -18,21 +19,13 @@ export function MachineDrawer() {
   const { t } = useTranslation("shell")
   const open = useMachineDrawerOpen()
   useEffect(() => (open ? followMachineDrawerUse() : undefined), [open])
+  useEffect(() => (open ? closeMachineDrawerOnEscape() : undefined), [open])
   if (!open) return null
   return (
     <aside
       id={MACHINE_DRAWER_ID}
       data-over-page
       tabIndex={-1}
-      onKeyDown={(event) => {
-        // A menu or a dialog opened from here closes alone: its keys only bubble through React.
-        if (
-          event.key === "Escape" &&
-          !event.defaultPrevented &&
-          event.currentTarget.contains(event.target as Node)
-        )
-          closeMachineDrawer()
-      }}
       aria-label={t("tabs.device")}
       className="absolute inset-y-0 right-0 z-40 flex w-[32rem] max-w-[60%] flex-col border-l bg-background shadow-lg outline-none"
     >

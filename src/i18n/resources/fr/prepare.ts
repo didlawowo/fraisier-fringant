@@ -138,6 +138,8 @@ export const frPrepare: UiResources["prepare"] = {
       nowhere:
         "Aucune place libre à cette taille : réduisez la forme ou déplacez ce qui gêne.",
       searching: "Recherche d’une place…",
+      unread:
+        "Aucune place conseillée : on ne sait pas où coupe un autre programme de la plaque. Vérifiez sa fraise et son contenu.",
       notFound:
         "Aucune place trouvée : déplacez la forme, réduisez-la ou écartez ce qui gêne.",
       details: "Détails ({{count}})",

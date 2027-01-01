@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { useWorkspace } from "@/app/workspace/workspace-context"
+import { log } from "@/app/errors/log"
 import { placeSearch } from "@/domain/cutting/suggested-place"
 import type { PlaceFound } from "@/domain/cutting/suggested-place"
 import { kitForPlate } from "@/domain/fixtures/catalog"
@@ -34,10 +35,17 @@ export function useSuggestedPlace(
       kitForPlate(plate),
       plates
     )
+    const end = (found: PlaceFound) =>
+      setLast({ operation, plates, tools, found })
     const advance = () => {
-      const step = search.next()
-      if (step.done) setLast({ operation, plates, tools, found: step.value })
-      else timer = setTimeout(advance)
+      try {
+        const step = search.next()
+        if (step.done) end(step.value)
+        else timer = setTimeout(advance)
+      } catch (error) {
+        log.error("Looking for a contour's place failed", error)
+        end({ place: null, complete: false })
+      }
     }
     let timer = setTimeout(advance, SETTLED)
     return () => clearTimeout(timer)

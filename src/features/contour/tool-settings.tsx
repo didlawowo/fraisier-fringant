@@ -1,7 +1,10 @@
 import { useId, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useForm } from "@tanstack/react-form"
-import { useWorkspace } from "@/app/workspace/workspace-context"
+import {
+  useSelectedPlate,
+  useWorkspace,
+} from "@/app/workspace/workspace-context"
 import { OptionSelect } from "@/components/option-select"
 import { Button } from "@/components/ui/button"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
@@ -9,8 +12,8 @@ import { Input } from "@/components/ui/input"
 import {
   cutters,
   missingRates,
-  presetRates,
   rates,
+  startingRates,
 } from "@/domain/cutting/contour-setup"
 import type { Rates } from "@/domain/cutting/contour-setup"
 import type { Tool } from "@/domain/tools/tool"
@@ -94,6 +97,7 @@ export function ToolSettings({
   apply: Apply
 }) {
   const { t } = useTranslation("prepare")
+  const stock = useSelectedPlate()?.setup.stock
   const tools = cutters(useWorkspace((state) => state.tools))
   const [choice, choose] = useState(current?.id)
   const tool = tools.find((item) => item.id === choice) ?? tools.at(0)
@@ -101,7 +105,7 @@ export function ToolSettings({
   const initial =
     tool.id === current?.id && values
       ? Object.fromEntries(rates.map((key) => [key, values[key]]))
-      : presetRates(tool)
+      : startingRates(tool, stock)
   return (
     <FieldGroup>
       <Field>

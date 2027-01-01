@@ -80,8 +80,8 @@ function plateOf(
   }
 }
 
-function search(plate: Plate) {
-  const steps = placeSearch(plate, cut, [tool], kitForPlate(plate), [plate])
+function search(plate: Plate, cutter = tool) {
+  const steps = placeSearch(plate, cut, [cutter], kitForPlate(plate), [plate])
   let checks = 0
   for (;;) {
     const step = steps.next()
@@ -134,6 +134,34 @@ test("suggests nothing when where an imported program cuts is unknown", () => {
   expect(search(plateOf(held, [imported("G90 G21\nM5")]))).toEqual({
     place: null,
     complete: false,
+    unread: true,
     checks: 0,
   })
+})
+
+test("finds a place between two imported programs in opposite corners", () => {
+  const square = (x: number, y: number) =>
+    `G90 G21\nG0 X${x} Y${y} Z5\nG1 Z-1 F100\nG1 X${x + 4} Y${y + 4} F300\nG0 Z5`
+  const programs = [imported(square(2, 90)), imported(square(92, 2))]
+  expect(search(plateOf(held, programs)).place).not.toBeNull()
+})
+
+test("does not claim there is no room where an import may leave some", () => {
+  const nc =
+    "G90 G21\nG0 X1 Y1 Z5\nG1 Z-1 F100\nG1 X99 Y1 F300\nG1 X99 Y99\nG0 Z5"
+  expect(search(plateOf(held, [imported(nc)]))).toMatchObject({
+    place: null,
+    complete: false,
+  })
+})
+
+test("still finds a place for a tool whose flutes are too short", () => {
+  const short = {
+    ...tool,
+    geometry: { ...tool.geometry, fluteLength: 3, shankDiameter: 6 },
+  }
+  const reference = search(plateOf(held))
+  expect(search(plateOf(held), short).place?.shape).toEqual(
+    reference.place?.shape
+  )
 })

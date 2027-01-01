@@ -133,6 +133,8 @@ export const enPrepare = {
       nowhere:
         "No free place at this size: make the shape smaller or move what is in the way.",
       searching: "Looking for a place…",
+      unread:
+        "No place suggested: where another program of the plate cuts is not known. Check its tool and its content.",
       notFound:
         "No place found: move the shape, make it smaller or move what is in the way.",
       details: "Details ({{count}})",

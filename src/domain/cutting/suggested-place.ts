@@ -69,8 +69,8 @@ function clears(path: Shape, outline: readonly Vec2[], clear: number) {
 }
 
 /**
- * What the plate's programs that keep their NC (imported files, PCB) cut, on the stock, as one
- * rectangle grown by the widest of their tools. Null when where they cut is not known.
+ * What the plate's programs that keep their NC (imported files, PCB) cut, on the stock, each as
+ * the rectangle around it, grown by the widest of its tools. Null when where one cuts is not known.
  */
 function importedCuts(
   plate: Plate,
@@ -78,37 +78,42 @@ function importedCuts(
   kit: FixtureKit,
   frame: ReturnType<typeof contourFrame>
 ): readonly Vec2[][] | null {
-  const operations = plate.operations.filter(
-    ({ suppressed, source }) =>
-      !suppressed && source.kind !== "contour" && source.kind !== "part"
-  )
-  const programs = machiningPrograms({ ...plate, operations }, kit)
-  if (!programs.length) return []
-  const cut = programs.includes(null) ? null : toolpathBoundsOf(programs)
-  if (!cut?.ok) return null
-  let radius = 0
-  for (const operation of operations) {
-    if (operation.source.kind === "probing") continue
+  const outlines: Vec2[][] = []
+  for (const operation of plate.operations) {
+    const { suppressed, source } = operation
+    if (suppressed || source.kind === "contour" || source.kind === "part")
+      continue
+    const programs = machiningPrograms(
+      { ...plate, operations: [operation] },
+      kit
+    )
+    if (!programs.length) continue
+    const cut = programs.includes(null) ? null : toolpathBoundsOf(programs)
+    if (!cut?.ok) return null
+    let radius = 0
     for (const { local } of operation.tools) {
       const tool =
         local === null ? null : boundTool(operation, local, plate, tools)
       if (!tool?.diameter) return null
       radius = Math.max(radius, tool.diameter / 2)
     }
+    const [x, y] = plate.setup.workOrigin
+    const { min, max } = cut.bounds
+    const grown = {
+      min: [min[0] - radius + x, min[1] - radius + y] as const,
+      max: [max[0] + radius + x, max[1] + radius + y] as const,
+    }
+    outlines.push(rectCorners(grown).map(frame.local))
   }
-  const [x, y] = plate.setup.workOrigin
-  const { min, max } = cut.bounds
-  const grown = {
-    min: [min[0] - radius + x, min[1] - radius + y] as const,
-    max: [max[0] + radius + x, max[1] + radius + y] as const,
-  }
-  return [rectCorners(grown).map(frame.local)]
+  return outlines
 }
 
 export type PlaceFound = {
   readonly place: ContourSource | null
   /** Whether every place was looked at; without it, one may still exist. */
   readonly complete: boolean
+  /** Set when where another program of the plate cuts is not known, so no place was looked for. */
+  readonly unread?: true
 }
 
 /**
@@ -140,7 +145,7 @@ export function* placeSearch(
   // No place holds a stock that nothing clamps.
   if (!own.clampContacts.length && !others.clampContacts.length) return none
   const imported = importedCuts(plate, tools, kit, frame)
-  if (!imported) return { place: null, complete: false }
+  if (!imported) return { place: null, complete: false, unread: true }
   const outlines = [...own.obstacles, ...others.obstacles]
     .filter((solid) => solid.heightUnknown || solid.max[2] >= frame.bottomZ)
     .map((solid) => solidOutline(solid))
@@ -154,16 +159,21 @@ export function* placeSearch(
   const side = source.keep === "inside" ? radius : -radius
   const clear = radius + source.margin + COMFORT
   // Refuses most places at once; those it lets through still get every check.
+  let besideImport = true
   const plausible = (shape: Shape) => {
     const path = reshape(shape, {
       width: width + 2 * side,
       height: height + 2 * side,
     })
-    return (
-      outlines.every((outline) => clears(path, outline, clear)) &&
-      imported.every((outline) => clears(path, outline, clear)) &&
-      holes.every((hole) => clears(path, hole, radius))
+    if (
+      !outlines.every((outline) => clears(path, outline, clear)) ||
+      !holes.every((hole) => clears(path, hole, radius))
     )
+      return false
+    if (imported.every((outline) => clears(path, outline, clear))) return true
+    // The rectangle around a program covers more than it cuts: there may be room in it.
+    besideImport = false
+    return false
   }
 
   const free = (shape: Shape) => {
@@ -183,11 +193,20 @@ export function* placeSearch(
       ...(resolved.ok ? [] : [resolved.error]),
     ].filter(({ severity }) => severity === "error")
     // Another plate's clamp can hold this stock, which only the neighbour check knows.
-    if (problems.some(({ code }) => code !== "contour-stock-not-held"))
+    // Flutes too short are so anywhere: the contour reports them wherever it is.
+    if (
+      problems.some(
+        ({ code }) =>
+          code !== "contour-stock-not-held" &&
+          code !== "contour-flutes-too-short"
+      )
+    )
       return false
+    const unheld = problems.some(
+      ({ code }) => code === "contour-stock-not-held"
+    )
     const neighbours = checkNeighbours(placed, plates, tools, kit)
-    if (problems.length && !neighbours.holdingOverrides[operation.id])
-      return false
+    if (unheld && !neighbours.holdingOverrides[operation.id]) return false
     if (
       neighbours.diagnostics.some(
         (problem) => diagnosticOperation(problem) === operation.id
@@ -222,5 +241,5 @@ export function* placeSearch(
     yield
     if (free(shape)) return { place: { ...source, shape }, complete: true }
   }
-  return none
+  return { place: null, complete: besideImport }
 }

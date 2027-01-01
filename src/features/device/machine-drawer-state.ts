@@ -9,7 +9,8 @@ export const useMachineDrawerOpen = () => useSelector(openAtom)
 
 export const MACHINE_DRAWER_ID = "machine-drawer"
 
-let inUse = false
+/** Marks the drawer while it is in use, for what listens to the whole window (`keyForViewer`). */
+const IN_USE = "data-in-use"
 
 /** What opens over the page or the drawer, which does not tell which of them is in use. */
 const ABOVE = "[role=menu], [role=dialog], [role=alertdialog], [role=listbox]"
@@ -21,16 +22,37 @@ const ABOVE = "[role=menu], [role=dialog], [role=alertdialog], [role=listbox]"
 export function followMachineDrawerUse() {
   const follow = ({ target }: Event) => {
     if (!(target instanceof Element) || target.closest(ABOVE)) return
-    inUse = !!target.closest(`#${MACHINE_DRAWER_ID}`)
+    const drawer = document.getElementById(MACHINE_DRAWER_ID)
+    drawer?.toggleAttribute(IN_USE, drawer.contains(target))
   }
   document.addEventListener("pointerdown", follow, true)
   document.addEventListener("focusin", follow, true)
   return () => {
-    inUse = false
     document.removeEventListener("pointerdown", follow, true)
     document.removeEventListener("focusin", follow, true)
   }
 }
 
 /** Whether the drawer is in use rather than the page under it. */
-export const machineDrawerInUse = () => inUse
+export const machineDrawerInUse = () =>
+  !!document.getElementById(MACHINE_DRAWER_ID)?.hasAttribute(IN_USE)
+
+/**
+ * Closes the drawer on Escape while it is in use, even once its focused button is gone and keys go
+ * to the page. A field keeps Escape, which cancels what is typed in it. Returns how to stop.
+ */
+export function closeMachineDrawerOnEscape() {
+  const close = (event: KeyboardEvent) => {
+    const { target } = event
+    if (event.key !== "Escape" || event.defaultPrevented) return
+    if (!(target instanceof Element)) return
+    if (target.closest("input, textarea, [role=textbox]")) return
+    const drawer = document.getElementById(MACHINE_DRAWER_ID)
+    const lost = target === document.body && machineDrawerInUse()
+    if (!lost && !drawer?.contains(target)) return
+    event.preventDefault()
+    closeMachineDrawer()
+  }
+  document.addEventListener("keydown", close)
+  return () => document.removeEventListener("keydown", close)
+}

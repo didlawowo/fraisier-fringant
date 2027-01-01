@@ -7,7 +7,11 @@ import {
 } from "@/app/workspace/workspace-context"
 import { Button } from "@/components/ui/button"
 import { createOperation } from "@/domain/operations/operation"
-import { initialContour, startingTool } from "@/domain/cutting/contour-setup"
+import {
+  fittingTools,
+  initialContour,
+  startingTool,
+} from "@/domain/cutting/contour-setup"
 import type { Rates } from "@/domain/cutting/contour-setup"
 import type { Tool } from "@/domain/tools/tool"
 import { SourceItem } from "@/features/prepare/add-operation/source-item"
@@ -56,7 +60,10 @@ export function AddContour({
         {t("probing.allSources")}
       </Button>
       {kind ? (
-        <ToolSettings apply={(tool, values) => place(kind, tool, values)} />
+        <ToolSettings
+          current={fittingTools(tools, stock, kind).at(0)}
+          apply={(tool, values) => place(kind, tool, values)}
+        />
       ) : (
         <>
           <SourceItem

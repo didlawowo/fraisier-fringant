@@ -63,6 +63,70 @@ export function missingRates(values: Partial<Rates>) {
     (key) => !values[key] || values[key] <= 0 || !Number.isFinite(values[key])
   )
 }
+/** Materials of one family that do not cut alike, by the words that name them. */
+const METALS = [
+  /alumin/i,
+  /brass/i,
+  /copper/i,
+  /bronze/i,
+  /titan/i,
+  /stainless/i,
+  /steel/i,
+  /iron/i,
+]
+const OTHERS = [
+  /soft ?wood|pine/i,
+  /hard ?wood|oak|beech|walnut|maple/i,
+  /mdf/i,
+  /acryl|pmma/i,
+]
+
+const familyOf = (name: string) =>
+  surfaceMaterialOf(name) ?? (/\bpcb\b/i.test(name) ? "pcb" : null)
+
+/** How much a preset removes, to compare those of one tool. */
+const removal = ({ stepdown, feedRate, plungeFeed }: Tool["presets"][number]) =>
+  (stepdown ?? 0) * ((feedRate ?? 0) + (plungeFeed ?? 0))
+
+/**
+ * The rates of a tool for a stock: those named for its very material, else the gentlest of its
+ * family. Rates named for another metal never stand in for a metal's own: they may break the tool.
+ */
+function suitedRates(tool: Tool, stock: Stock): Rates | null {
+  const family = familyOf(stock.material)
+  if (!family) return null
+  const suited = tool.presets
+    .filter(
+      (preset) =>
+        familyOf(preset.name) === family &&
+        !missingRates(presetRates(tool, preset)).length
+    )
+    .sort((a, b) => removal(a) - removal(b))
+  const named = (words: readonly RegExp[]) =>
+    words.find((word) => word.test(stock.material)) ??
+    words.find((word) => word.test(stock.name))
+  const metal = family === "metal" ? named(METALS) : undefined
+  const exact = metal ?? named(OTHERS)
+  const preset =
+    suited.find(({ name }) => exact?.test(name)) ??
+    suited.find(
+      ({ name }) => !metal || !METALS.some((other) => other.test(name))
+    )
+  return preset ? (presetRates(tool, preset) as Rates) : null
+}
+
+/** What a tool's settings start from for a stock: rates that suit it, or those meant for any. */
+export function startingRates(
+  tool: Tool,
+  stock: Stock | null | undefined
+): Partial<Rates> {
+  if (!stock) return presetRates(tool)
+  const suited = suitedRates(tool, stock)
+  if (suited) return suited
+  const general = tool.presets.find(({ name }) => !familyOf(name))
+  return general ? presetRates(tool, general) : {}
+}
+
 /** How much narrower than the shape a tool is, to turn easily in it. */
 const TURNS = 8
 /** How far below the stock a new contour cuts, in millimetres. */
@@ -77,10 +141,24 @@ function initialShape(stock: Stock, kind: Shape["kind"]): Shape {
     : { kind, min: [x / 2, y / 2], max: [1.5 * x, 1.5 * y] }
 }
 
+/** The tools whose flutes reach through the stock and that turn easily in the shape, widest first. */
+export function fittingTools(
+  tools: readonly Tool[],
+  stock: Stock,
+  kind: Shape["kind"]
+) {
+  const { width, height } = dimensions(initialShape(stock, kind))
+  const widest = Math.min(width, height) / TURNS
+  return cutters(tools).filter(
+    ({ diameter, geometry: { fluteLength } }) =>
+      diameter <= widest &&
+      (fluteLength == null || fluteLength >= stock.height + OVERCUT)
+  )
+}
+
 /**
- * The tool a new contour starts with, and its rates: the widest whose flutes reach through the
- * stock, that turns easily in the shape and has every rate for the stock's material. The contour
- * is placed first and its settings are reviewed afterwards. Null when no tool is known to suit,
+ * The tool a new contour starts with, and its rates: the widest fitting one that has every rate
+ * for the stock's material. The contour is placed first and its settings are reviewed afterwards. Null when no tool is known to suit,
  * which leaves the choice to the user.
  */
 export function startingTool(
@@ -88,19 +166,9 @@ export function startingTool(
   stock: Stock,
   kind: Shape["kind"]
 ): { tool: Tool; values: Rates } | null {
-  const material = surfaceMaterialOf(stock.material)
-  if (!material) return null
-  const { width, height } = dimensions(initialShape(stock, kind))
-  const widest = Math.min(width, height) / TURNS
-  for (const tool of cutters(tools)) {
-    const { fluteLength } = tool.geometry
-    if (tool.diameter > widest) continue
-    if (fluteLength != null && fluteLength < stock.height + OVERCUT) continue
-    for (const preset of tool.presets) {
-      if (surfaceMaterialOf(preset.name) !== material) continue
-      const values = presetRates(tool, preset)
-      if (!missingRates(values).length) return { tool, values: values as Rates }
-    }
+  for (const tool of fittingTools(tools, stock, kind)) {
+    const values = suitedRates(tool, stock)
+    if (values) return { tool, values }
   }
   return null
 }

@@ -8,6 +8,7 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible"
 import { isPlaceProblem } from "@/domain/cutting/suggested-place"
+import type { PlaceFound } from "@/domain/cutting/suggested-place"
 import { dimensions } from "@/domain/cutting/contour-setup"
 import type { KeyedDiagnostic } from "@/domain/diagnostics"
 import type { Plate } from "@/domain/plate/plate"
@@ -30,6 +31,11 @@ const REASONS = {
 
 const reasonOf = (code: string) =>
   code in REASONS ? REASONS[code as keyof typeof REASONS] : null
+
+function noPlace({ complete, unread }: PlaceFound) {
+  if (unread) return "cut.blocked.unread"
+  return complete ? "cut.blocked.nowhere" : "cut.blocked.notFound"
+}
 
 /**
  * What is wrong with a contour: one message when it cannot be cut, every problem behind its
@@ -84,11 +90,7 @@ export function ContourProblems({
       <AlertDescription className="flex flex-col gap-2 [&_p:not(:last-child)]:mb-0">
         <p>{reason ? t(reason) : shownText(main.message)}</p>
         {misplaced && !found && <p>{t("cut.blocked.searching")}</p>}
-        {found && !place && !unheld && (
-          <p>
-            {t(found.complete ? "cut.blocked.nowhere" : "cut.blocked.notFound")}
-          </p>
-        )}
+        {found && !place && !unheld && <p>{t(noPlace(found))}</p>}
         {place && to && (
           <Button variant="warning" onClick={() => contour.commit(place)}>
             {t("cut.blocked.place", {
