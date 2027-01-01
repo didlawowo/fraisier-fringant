@@ -58,6 +58,8 @@ import type {
 } from "@/domain/fixtures/definitions"
 import { shownText } from "@/i18n/renderer"
 import { selectSetupItem, useArrangeSelection } from "../arrange/arrange-state"
+import { screwRole } from "@/domain/plate/stock-stops"
+import { screwRoleText } from "../arrange/arrange-hint"
 import { lockToggleCopy, toggleLock } from "../arrange/use-arrange-events"
 import { addFixtureToPlate, usePlateBedSetup } from "../fixtures/plate-fixtures"
 import { AnchorPlacementFields } from "./anchor-placement-fields"
@@ -294,6 +296,7 @@ export function PlateFixturesPanel({ plate }: { plate: Plate }) {
         const bed = isBedKind(instance.definition.kind)
         const item = { kind: "fixture", id: instance.id } as const
         const lock = lockToggleCopy(t, locked)
+        const role = screwRole(instance, oneBed ? plates : [plate])
         return (
           <BedRow
             key={instance.id}
@@ -334,6 +337,9 @@ export function PlateFixturesPanel({ plate }: { plate: Plate }) {
             }
           >
             <FieldGroup>
+              {role && (
+                <FieldDescription>{screwRoleText(t, role)}</FieldDescription>
+              )}
               <ModelNote definition={instance.definition} library={library} />
               <FixturePlacementFields
                 name={name}

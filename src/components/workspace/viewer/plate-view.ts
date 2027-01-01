@@ -11,6 +11,7 @@ import type { SurfaceFinish } from "@/domain/materials/surface-material"
 import type { MachineBed } from "@/domain/fixtures/machine-bed"
 import { setupItemKey } from "@/domain/plate/setup-items"
 import type { SetupItemRef, SetupPoint } from "@/domain/plate/setup-items"
+import { stockStops } from "@/domain/plate/stock-stops"
 import type {
   FixtureInstance,
   FixtureModel,
@@ -55,6 +56,7 @@ import {
 import type { FieldEquality } from "./plate-identity"
 import { EdgeHighlights } from "./edge-highlights"
 import type { EdgeHighlight } from "./edge-highlights"
+import { screwShape } from "./screw-shape"
 import { ProblemView } from "./problem-view"
 import { SelectionTint } from "./selection-tint"
 import { SetupMarkers } from "./setup-markers"
@@ -294,6 +296,9 @@ function selectionOutline(color: THREE.Color, { bounds }: MachineBed) {
  * its sides and underneath.
  */
 const PCB_LAMINATE = "#cfc68f"
+
+/** A screw of the bed is drawn in steel. */
+const SCREW_COLOR = "#7d858d"
 
 /** How a stock's face is drawn: its colour and finish. */
 type StockFace = SurfaceFinish & { readonly color: THREE.Color }
@@ -551,7 +556,12 @@ export class PlateView {
   private readonly machineOrigin: THREE.Group
   private selectedItem: SetupItemRef | null = null
   /** An item drawn moved by a delta, while it is dragged or until its move arrives. */
-  private preview: { item: SetupItemRef; delta: Point3 } | null = null
+  private preview: {
+    item: SetupItemRef
+    delta: Point3
+    /** A turned fixture's angle about Z, in degrees; undefined leaves it. */
+    angle?: number
+  } | null = null
   /** A cutout drawn at its dragged position, without a workspace edit yet. */
   private cutoutPreview: CutoutPreview | null = null
 
@@ -700,8 +710,8 @@ export class PlateView {
    * Draws an item moved by `delta` without changing the plate: the stock carries the design,
    * as its move does. Null draws it where the plate has it.
    */
-  setPreview(item: SetupItemRef, delta: Point3 | null) {
-    this.preview = delta ? { item, delta } : null
+  setPreview(item: SetupItemRef, delta: Point3 | null, angle?: number) {
+    this.preview = delta ? { item, delta, angle } : null
     this.applyPreview()
   }
 
@@ -822,11 +832,15 @@ export class PlateView {
     template: THREE.Object3D | null
   ) {
     const missing = !template && model.source.kind === "library"
-    const { metalness, roughness } = definitionFinish(instance.definition)
+    const screw = !template && stockStops([instance]).length > 0
+    const { metalness, roughness } = screw
+      ? SURFACE_FINISHES.plastic
+      : definitionFinish(instance.definition)
     const material = new THREE.MeshStandardMaterial({
-      color: instance.definition.color,
+      color: screw ? SCREW_COLOR : instance.definition.color,
       metalness,
       roughness,
+      vertexColors: screw,
       transparent: missing,
       opacity: missing ? 0.35 : 1,
       depthWrite: !missing,
@@ -835,7 +849,10 @@ export class PlateView {
     let content: THREE.Object3D
     if (template) content = fixtureMesh(model, template, material)
     else {
-      const box = fixtureBox(model, material)
+      // A screw looks like one; what the program keeps clear of is its whole box all the same.
+      const box = screw
+        ? new THREE.Mesh(screwShape(model.bounds), material)
+        : fixtureBox(model, material)
       this.fixtureGeometries.push(box.geometry)
       content = box
     }
@@ -923,6 +940,11 @@ export class PlateView {
       const group = this.fixtureGroups.get(instance.id)
       const shift = instance.id === fixtureId ? delta : ZERO
       group?.position.set(...plus(instance.position, shift))
+      const angle = instance.id === fixtureId ? preview?.angle : undefined
+      if (group)
+        group.rotation.z = THREE.MathUtils.degToRad(
+          angle ?? instance.rotation[2]
+        )
     }
     this.stock.position.set(...(moving === "stock" ? delta : ZERO))
     // The design moves with the stock it is machined into.

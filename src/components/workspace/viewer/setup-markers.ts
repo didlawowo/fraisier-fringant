@@ -12,8 +12,8 @@ import {
 import { PointsNodeMaterial } from "three/webgpu"
 import type { Point3 } from "@/domain/nc/gcode"
 
-/** How a point shows: on the item being moved, on something else, or a device anchor. */
-export type MarkerStyle = "own" | "target" | "anchor"
+/** How a point shows: on the item being moved, on something else, a device anchor, or a handle. */
+export type MarkerStyle = "own" | "target" | "anchor" | "handle"
 
 export type Marker = {
   readonly position: Point3
@@ -23,7 +23,12 @@ export type Marker = {
 }
 
 /** Diameters in CSS pixels; markers keep their size at every zoom. */
-const DOT_SIZE: Record<MarkerStyle, number> = { own: 11, target: 8, anchor: 10 }
+const DOT_SIZE: Record<MarkerStyle, number> = {
+  own: 11,
+  target: 8,
+  anchor: 10,
+  handle: 13,
+}
 const RING_SIZE = 22
 
 /** One marker's attributes, a buffer of each, for `capacity` markers. */
@@ -97,6 +102,7 @@ export class SetupMarkers {
       own: primary,
       target: new THREE.Color(0x3d444d),
       anchor: new THREE.Color(0xf58b24),
+      handle: new THREE.Color(0xffffff),
     }
     this.object = new THREE.Sprite(markerMaterial(this.buffers))
     this.object.renderOrder = 12

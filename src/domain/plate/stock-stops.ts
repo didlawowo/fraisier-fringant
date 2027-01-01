@@ -1,4 +1,8 @@
+import { gapBetween } from "../geometry/convex"
 import type { Vec2 } from "../geometry/frame"
+import { rectCorners } from "../geometry/rect"
+import { plateStockShape } from "./bed-conflicts"
+import type { BedPlate } from "./bed-conflicts"
 import { fixtureBounds } from "../fixtures/definitions"
 import type { FixtureInstance } from "../fixtures/definitions"
 
@@ -51,6 +55,43 @@ export function stockStops(fixtures: readonly FixtureInstance[]): StockStop[] {
       },
     ]
   })
+}
+
+/** How far a piece may be from a screw's shank and still rest against it, in millimetres. */
+export const STOP_CONTACT = 0.5
+
+/**
+ * What a screw does beside the pieces on its bed: a piece rests against its shank, or none does
+ * and the nearest is about `gap` millimetres away (null without any piece). Null for a fixture
+ * that is no screw.
+ */
+export type ScrewRole =
+  | { readonly kind: "stop" }
+  | { readonly kind: "apart"; readonly gap: number | null }
+  /** A piece lies over its hole: one of the two is misplaced. */
+  | { readonly kind: "covered" }
+
+/** Reads a screw's role from where the pieces of `plates`, which share its bed, are. */
+export function screwRole(
+  fixture: FixtureInstance,
+  plates: readonly BedPlate[]
+): ScrewRole | null {
+  const stop = stockStops([fixture]).at(0)
+  if (!stop) return null
+  const gaps = plates.flatMap((plate) => {
+    const shape = plateStockShape(plate)
+    if (!shape) return []
+    const parts = (shape.parts ?? [shape]).map(
+      (part) =>
+        gapBetween([stop.center], part.footprint ?? rectCorners(part)) -
+        stop.radius
+    )
+    return [Math.min(...parts)]
+  })
+  if (!gaps.length) return { kind: "apart", gap: null }
+  const gap = Math.min(...gaps)
+  if (gap < -STOP_CONTACT) return { kind: "covered" }
+  return gap <= STOP_CONTACT ? { kind: "stop" } : { kind: "apart", gap }
 }
 
 type Candidate = {
