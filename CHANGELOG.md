@@ -4,6 +4,12 @@ Every notable change to OpenSpindle, newest first. The project follows
 [semantic versioning](https://semver.org/) and
 [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [0.37.2] — 2027-01-01
+
+### Fixes
+
+- *(tools)* La fraise SpeTool de 6 mm ne descend plus dix fois trop vite (#211)
+
 ## [0.37.1] — 2027-01-01
 
 ### Fixes
