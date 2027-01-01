@@ -86,7 +86,7 @@ export function JobCamera({
           large
             ? "aspect-auto size-full rounded-none"
             : cn(
-                "absolute top-4 right-4 z-10 max-w-[calc(100%-6rem)] shadow-lg",
+                "absolute top-4 right-18 z-10 max-w-[calc(100%-6rem)] shadow-lg",
                 zoomed ? "w-160" : "w-80"
               )
         }

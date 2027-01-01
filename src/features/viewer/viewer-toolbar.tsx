@@ -111,7 +111,7 @@ export function ViewerToolbar({ camera }: { camera: ViewerCamera }) {
     : t("toolbar.oneBed")
   return (
     <Card
-      className="absolute top-1/2 left-4 z-10 -translate-y-1/2 gap-1 p-1"
+      className="absolute top-1/2 right-4 z-10 -translate-y-1/2 gap-1 p-1"
       role="toolbar"
       aria-label={t("toolbar.region")}
       aria-orientation="vertical"
@@ -130,10 +130,15 @@ export function ViewerToolbar({ camera }: { camera: ViewerCamera }) {
         <ToggleGroupItem
           value="perspective"
           aria-label={t("toolbar.perspective")}
+          title={t("toolbar.perspective")}
         >
           <MousePointer2 />
         </ToggleGroupItem>
-        <ToggleGroupItem value="top" aria-label={t("toolbar.top")}>
+        <ToggleGroupItem
+          value="top"
+          aria-label={t("toolbar.top")}
+          title={t("toolbar.top")}
+        >
           <Layers3 />
         </ToggleGroupItem>
       </ToggleGroup>
@@ -239,7 +244,7 @@ function VisualStyleMenu() {
       >
         {style === "edges" ? <Cuboid /> : <Cylinder />}
       </DropdownMenuTrigger>
-      <DropdownMenuContent side="right" className="w-56">
+      <DropdownMenuContent side="left" className="w-56">
         <DropdownMenuGroup>
           <DropdownMenuLabel>{t("toolbar.style")}</DropdownMenuLabel>
           <DropdownMenuRadioGroup
