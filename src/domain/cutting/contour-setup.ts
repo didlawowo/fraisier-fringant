@@ -63,20 +63,20 @@ export function missingRates(values: Partial<Rates>) {
     (key) => !values[key] || values[key] <= 0 || !Number.isFinite(values[key])
   )
 }
-/** Materials of one family that do not cut alike, by the words that name them. */
+/** Materials of one family that do not cut alike, by the words that name them, as typed too. */
 const METALS = [
   /alumin/i,
-  /brass/i,
-  /copper/i,
+  /brass|laiton/i,
+  /copper|cuivre/i,
   /bronze/i,
   /titan/i,
-  /stainless/i,
-  /steel/i,
-  /iron/i,
+  /stainless|inox/i,
+  /steel|acier/i,
+  /iron|fonte/i,
 ]
 const OTHERS = [
-  /soft ?wood|pine/i,
-  /hard ?wood|oak|beech|walnut|maple/i,
+  /soft ?wood|pine\b|bois tendre|résineux|sapin/i,
+  /hard ?wood|oak|beech|walnut|maple|bois dur|chêne|hêtre|noyer|érable/i,
   /mdf/i,
   /acryl|pmma/i,
 ]
@@ -115,7 +115,10 @@ function suitedRates(tool: Tool, stock: Stock): Rates | null {
   return preset ? (presetRates(tool, preset) as Rates) : null
 }
 
-/** What a tool's settings start from for a stock: rates that suit it, or those meant for any. */
+/**
+ * What a tool's settings start from for a stock: rates that suit it, or, in wood and plastic, those
+ * its maker gives for no material. In a metal or an unknown material those could break the tool.
+ */
 export function startingRates(
   tool: Tool,
   stock: Stock | null | undefined
@@ -123,7 +126,11 @@ export function startingRates(
   if (!stock) return presetRates(tool)
   const suited = suitedRates(tool, stock)
   if (suited) return suited
-  const general = tool.presets.find(({ name }) => !familyOf(name))
+  const family = familyOf(stock.material)
+  if (family !== "wood" && family !== "plastic") return {}
+  const general = tool.presets.find(({ name }) =>
+    /default|recommended/i.test(name)
+  )
   return general ? presetRates(tool, general) : {}
 }
 

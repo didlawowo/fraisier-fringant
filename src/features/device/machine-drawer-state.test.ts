@@ -42,6 +42,13 @@ test("the drawer keeps the keys once its focused button is gone", () => {
   expect(press("Escape")).toEqual({ viewer: false, drawer: true })
 })
 
+test("Escape is a dialog's while one is open above the drawer", () => {
+  element("own").focus()
+  element("own").remove()
+  document.body.insertAdjacentHTML("beforeend", `<div role="dialog"></div>`)
+  expect(press("Escape").drawer).toBe(false)
+})
+
 test("the page keeps its keys while it is in use", () => {
   element("own").focus()
   element("page").focus()

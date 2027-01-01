@@ -4,9 +4,13 @@ import { Field, FieldLabel } from "@/components/ui/field"
 import { BoundedMeasurementInput } from "@/components/workspace/coordinate-input"
 import { DIMENSION_AXES } from "@/components/workspace/measurement-input"
 import { kitForSetup } from "@/domain/fixtures/catalog"
+import { PHOTO_MATERIALS } from "@/domain/plate/photo-plates"
 import type { PlateSetup } from "@/domain/plate/plate"
-import { STOCK_MATERIALS, UNSPECIFIED_STOCK_NAME } from "@/domain/stock/stock"
+import { UNSPECIFIED_STOCK_NAME } from "@/domain/stock/stock"
 import type { Stock } from "@/domain/stock/stock"
+
+/** The stock's own name or material, when it is none of those offered. */
+const OWN = "own"
 
 /** The stock's size, each at most the machine's work area along its axis. */
 const DIMENSIONS = [
@@ -53,7 +57,10 @@ export function StockSizeFields({
   ))
 }
 
-/** The stock's material. A stock still called for its unknown material takes the material's name. */
+/**
+ * What the stock is made of, by the materials tools have rates for. It takes the material's name
+ * with it, as that is what tells brass from aluminium, and its colour.
+ */
 export function StockMaterialSelect({
   id,
   stock,
@@ -66,28 +73,30 @@ export function StockMaterialSelect({
   onChange: (stock: Stock) => void
 }) {
   const { t } = useTranslation("prepare")
-  const known = STOCK_MATERIALS.some((material) => material === stock.material)
-  const options = [
-    ...(known ? [] : [{ value: stock.material, label: stock.material }]),
-    ...STOCK_MATERIALS.map((material) => ({
-      value: material,
-      label: material,
-    })),
-  ]
+  const known = PHOTO_MATERIALS.find(
+    ({ name, material }) => name === stock.name && material === stock.material
+  )
+  const own =
+    stock.name === UNSPECIFIED_STOCK_NAME ? stock.material : stock.name
   return (
     <OptionSelect
       id={id}
       aria-label={t("stock.materialField")}
-      options={options}
-      value={stock.material}
+      options={[
+        ...(known ? [] : [{ value: OWN, label: own }]),
+        ...PHOTO_MATERIALS.map(({ id: value, name }) => ({
+          value,
+          label: name,
+        })),
+      ]}
+      value={known?.id ?? OWN}
       disabled={disabled}
-      onValueChange={(material) =>
-        onChange({
-          ...stock,
-          material,
-          name: stock.name === UNSPECIFIED_STOCK_NAME ? material : stock.name,
-        })
-      }
+      onValueChange={(value) => {
+        const chosen = PHOTO_MATERIALS.find((item) => item.id === value)
+        if (!chosen) return
+        const { name, material, color } = chosen
+        onChange({ ...stock, name, material, color })
+      }}
       className="w-full"
     />
   )

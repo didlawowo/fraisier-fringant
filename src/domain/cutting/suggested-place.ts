@@ -14,6 +14,7 @@ import { obstaclePointGap } from "./clearance"
 import { contourFrame } from "./contour-frame"
 import { contourArea, contourObstacles } from "./contour-obstacles"
 import { boundTool, contourKind } from "./contour-operation"
+import { boundTools } from "../tools/tool-table"
 import { dimensions, reshape } from "./contour-setup"
 import { dryRun } from "./dry-run"
 import { checkNeighbours, neighbourObstacles } from "./neighbours"
@@ -91,9 +92,9 @@ function importedCuts(
     const cut = programs.includes(null) ? null : toolpathBoundsOf(programs)
     if (!cut?.ok) return null
     let radius = 0
+    const bound = boundTools(plate, operation)
     for (const { local } of operation.tools) {
-      const tool =
-        local === null ? null : boundTool(operation, local, plate, tools)
+      const tool = tools.find(({ id }) => id === bound.get(local))
       if (!tool?.diameter) return null
       radius = Math.max(radius, tool.diameter / 2)
     }

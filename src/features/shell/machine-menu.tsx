@@ -12,7 +12,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { openMachineDrawer } from "@/features/device/machine-drawer-state"
+import {
+  MACHINE_DRAWER_ID,
+  openMachineDrawer,
+} from "@/features/device/machine-drawer-state"
 import { useMachineHeadline } from "@/features/device/use-machine-headline"
 import { isSimulator } from "@/machine/contract"
 import { useMachineSnapshot } from "@/platform/machine"
@@ -62,7 +65,12 @@ export function MachineMenu() {
           </Button>
         }
       />
-      <DropdownMenuContent align="end" className="w-auto">
+      <DropdownMenuContent
+        align="end"
+        className="w-auto"
+        // The drawer takes the keys once opened, so that Escape closes it.
+        finalFocus={() => document.getElementById(MACHINE_DRAWER_ID) ?? true}
+      >
         <DropdownMenuGroup>
           {device && (
             <DropdownMenuLabel>

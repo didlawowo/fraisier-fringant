@@ -225,8 +225,21 @@ test("rates come from the stock's own metal, never from another's", () => {
   expect(depth("Aluminum")).toBe(0.2)
   expect(depth("Brass")).toBe(0.1)
   expect(depth("Metal", "Brass")).toBe(0.1)
+  expect(depth("Metal", "Aluminium 6061")).toBe(0.2)
+  expect(depth("Metal", "Chute de laiton")).toBe(0.1)
+  expect(depth("Metal", "Acier")).toBeUndefined()
   // An unnamed metal takes the gentlest.
   expect(depth("Metal")).toBe(0.1)
   expect(depth("Steel")).toBeUndefined()
   expect(startingRates(mill, { ...stock, material: "Steel" })).toEqual({})
+  // Rates for no material would break it in a metal; those for carbon are not for any.
+  const given = (name: string, material: string) =>
+    startingRates(
+      { ...mill, presets: [{ ...preset, name }] },
+      { ...stock, material }
+    ).depthPerPass
+  expect(given("Default", "Wood")).toBe(0.2)
+  for (const material of ["Metal", "Unspecified", "PCB"])
+    expect(given("Default", material)).toBeUndefined()
+  expect(given("Carbon Fiber", "Wood")).toBeUndefined()
 })

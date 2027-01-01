@@ -139,6 +139,22 @@ test("suggests nothing when where an imported program cuts is unknown", () => {
   })
 })
 
+test("reads an imported program that names no tool by the one it is given", () => {
+  const nc = "G90 G21\nG0 X2 Y90 Z5\nG1 Z-1 F100\nG1 X6 Y94 F300\nG0 Z5"
+  const operation = createOperation(
+    "Import",
+    { kind: "file", nc, park: false },
+    { id: "import", tools: [{ local: null, plate: null }] }
+  )
+  const plate = plateOf(held, [operation])
+  expect(search(plate).unread).toBe(true)
+  const given = {
+    ...plate,
+    tools: [...plate.tools, { number: null, toolId: tool.id }],
+  }
+  expect(search(given).place).not.toBeNull()
+})
+
 test("finds a place between two imported programs in opposite corners", () => {
   const square = (x: number, y: number) =>
     `G90 G21\nG0 X${x} Y${y} Z5\nG1 Z-1 F100\nG1 X${x + 4} Y${y + 4} F300\nG0 Z5`

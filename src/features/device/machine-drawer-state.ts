@@ -39,7 +39,8 @@ export const machineDrawerInUse = () =>
 
 /**
  * Closes the drawer on Escape while it is in use, even once its focused button is gone and keys go
- * to the page. A field keeps Escape, which cancels what is typed in it. Returns how to stop.
+ * to the page. A field keeps Escape, which cancels what is typed in it, and so does what is open
+ * above the drawer, such as a dialog. Returns how to stop.
  */
 export function closeMachineDrawerOnEscape() {
   const close = (event: KeyboardEvent) => {
@@ -48,7 +49,10 @@ export function closeMachineDrawerOnEscape() {
     if (!(target instanceof Element)) return
     if (target.closest("input, textarea, [role=textbox]")) return
     const drawer = document.getElementById(MACHINE_DRAWER_ID)
-    const lost = target === document.body && machineDrawerInUse()
+    const lost =
+      target === document.body &&
+      machineDrawerInUse() &&
+      !document.querySelector(ABOVE)
     if (!lost && !drawer?.contains(target)) return
     event.preventDefault()
     closeMachineDrawer()
