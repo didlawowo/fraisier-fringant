@@ -120,6 +120,8 @@ type SeenPiece = {
   readonly corner: readonly [number, number]
   readonly width: number
   readonly depth: number
+  /** Whether the photos end on it. */
+  readonly cropped?: boolean
   readonly cutouts: readonly { readonly cutout: StockCutout }[]
 }
 
@@ -154,6 +156,7 @@ const NEAR_WAY = 10
  * Whether a hole that may hold a screw is where the probe goes, so that its screw counts until the
  * user says the hole is empty: near a piece, or between two. Any other is only proposed: a screw
  * is on the bed to stop a piece, and what looks like one far from them all is mostly an empty hole.
+ * A piece the photos end on may go on where they show nothing: a hidden hole in line with it counts.
  */
 export function countsAsScrew(hole: BedHole, pieces: readonly SeenPiece[]) {
   if (!mayHoldScrew(hole)) return false
@@ -166,6 +169,12 @@ export function countsAsScrew(hole: BedHole, pieces: readonly SeenPiece[]) {
   const near = (outline: readonly Vec2[], room: number) =>
     gapBetween([hole.at], outline) <= room
   if (outlines.some((outline) => near(outline, NEAR_PIECE))) return true
+  const [x, y] = hole.at
+  const inLine = ({ corner, width, depth }: SeenPiece) =>
+    (x > corner[0] - NEAR_PIECE && x < corner[0] + width + NEAR_PIECE) ||
+    (y > corner[1] - NEAR_PIECE && y < corner[1] + depth + NEAR_PIECE)
+  if (hole.hidden && pieces.some((piece) => piece.cropped && inLine(piece)))
+    return true
   return outlines.length > 1 && near(convexHull(outlines.flat()), NEAR_WAY)
 }
 

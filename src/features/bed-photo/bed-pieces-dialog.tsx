@@ -36,16 +36,12 @@ import {
 } from "@/domain/fixtures/bed-pieces"
 import type { BedPiece } from "@/domain/fixtures/bed-pieces"
 import {
-  drawnFrom,
   drawnPieces,
+  frameOf,
+  isWithin,
   middleFrame,
 } from "@/domain/fixtures/drawn-pieces"
-import type {
-  DrawnCut,
-  DrawnPiece,
-  PhotoFrame,
-  PieceEdit,
-} from "@/domain/fixtures/drawn-pieces"
+import type { PhotoFrame, PieceEdit } from "@/domain/fixtures/drawn-pieces"
 import type { PlanePoint } from "@/domain/fixtures/bed-photo"
 import {
   headArea,
@@ -204,7 +200,8 @@ function PieceChoices({
         pieces: seen.map(({ square, doubtful }, index): PieceChoice => ({
           taken: square && !doubtful && !already(index),
           onto: candidates[index].at(0)?.plate.id ?? NEW_PLATE,
-          drawn: null,
+          frame: null,
+          cuts: [],
           removed: false,
           material: null,
           width: null,
@@ -317,16 +314,17 @@ function PieceChoices({
     if (setup?.stock) return setup.stockAnchor[2] + setup.stock.height
     return support + (thickness > 0 ? thickness : 0)
   })
+  // Deliberately not every dependency: the heights and the user alone move pieces
+  const standing = useMemo(() => bedPieces(found, tops), [found, tops.join()])
   const pieces = useMemo(
-    () => drawnPieces(found, bedPieces(found, tops), choices, tops),
-    // Deliberately not every dependency: the heights and the user alone move pieces
-    [found, tops.join(), choices]
+    () => drawnPieces(found, standing, choices, tops),
+    [standing, choices]
   )
   /** The plate whose stock a piece is chosen to be; undefined for a new plate. */
   const targetOf = (index: number): Candidate | undefined => {
     const target = chosen(index)
     const stock = target?.plate.setup.stock
-    if (!target || !stock || !choices[index].drawn) return target
+    if (!target || !stock || !choices[index].frame) return target
     // Where the user put the frame, not where the photo was read to show that stock.
     const { corner, width, depth } = pieces[index]
     return {
@@ -346,18 +344,63 @@ function PieceChoices({
     ({ doubtful }, index) =>
       !choices[index].removed && (!doubtful || choices[index].taken)
   )
+  /**
+   * A new plate's stock size: what was typed, or else what the photo proposes, which follows the
+   * thickness as a thicker piece looks larger.
+   */
+  const sizeOf = (index: number) => {
+    const { width, depth, cropped } = pieces[index]
+    const choice = choices[index]
+    return {
+      width: choice.width ?? proposedSize(width, cropped),
+      depth: choice.depth ?? proposedSize(depth, cropped),
+    }
+  }
+  /** The same where their stock goes, which may be larger than the photo shows. */
+  const placed = there.map((piece): BedPiece => {
+    const index = pieces.indexOf(piece)
+    const target = targetOf(index)
+    const { width, depth } = target?.plate.setup.stock ?? sizeOf(index)
+    if (!(width > 0 && depth > 0)) return piece
+    const { corner } = piece
+    const [x, y] = target?.place ?? [
+      corner[0] + (piece.width - width) / 2,
+      corner[1] + (piece.depth - depth) / 2,
+    ]
+    return {
+      ...piece,
+      corner: [x, y],
+      width,
+      depth,
+      cutouts: piece.cutouts.map(({ key, cutout }) => ({
+        key,
+        cutout: {
+          ...cutout,
+          x: cutout.x + corner[0] - x,
+          y: cutout.y + corner[1] - y,
+        },
+      })),
+    }
+  })
+  const around = [...there, ...placed]
   const isScrew = (index: number) =>
-    screwChoices[index] ?? countsAsScrew(holes[index], there)
-  /** The holes a screw can be in: not those under a piece or a clamp there is. */
-  const open: SeenHole[] = openHoles(
-    holes,
-    there,
-    clamps.flatMap(({ fixture }, index) => {
-      const { taken, turned } = clampChoices[index]
-      if (!taken) return []
-      return [turned ? endForEnd(fixture) : fixture]
-    })
-  ).map((hole) => ({ hole, index: holes.indexOf(hole) }))
+    screwChoices[index] ?? countsAsScrew(holes[index], around)
+  /** Those not under a piece or a clamp there is. */
+  const clear = new Set(
+    openHoles(
+      holes,
+      around,
+      clamps.flatMap(({ fixture }, index) => {
+        const { taken, turned } = clampChoices[index]
+        if (!taken) return []
+        return [turned ? endForEnd(fixture) : fixture]
+      })
+    )
+  )
+  /** The holes a screw can be in, and those the user put one in, whatever covers it since. */
+  const open = holes.flatMap((hole, index): SeenHole[] =>
+    clear.has(hole) || screwChoices[index] ? [{ hole, index }] : []
+  )
   /** Those that may hold one by the photo, or do by the user. */
   const screws = open.filter(
     ({ hole, index }) => mayHoldScrew(hole) || isScrew(index)
@@ -370,24 +413,32 @@ function PieceChoices({
     readonly piece: number
     readonly cut: string | null
   } | null>(null)
-  const redraw = (
-    index: number,
-    change: (drawn: DrawnPiece) => Partial<DrawnPiece>,
-    patch: Partial<PieceChoice> = {}
-  ) =>
-    form.setFieldValue(`pieces[${index}]`, (choice) => {
-      // As it is shown: a cut-out that follows another piece starts from where it is.
-      const drawn = choice.drawn ?? drawnFrom(shown[index])
-      return { ...choice, ...patch, drawn: { ...drawn, ...change(drawn) } }
-    })
+  const drawCut = (index: number, key: string, frame: PhotoFrame) =>
+    form.setFieldValue(`pieces[${index}]`, (choice) => ({
+      ...choice,
+      cuts: [
+        ...choice.cuts.filter(({ key: other }) => other !== key),
+        { key, frame },
+      ],
+    }))
   const shape = (index: number, cut: string | null, frame: PhotoFrame) => {
-    // The frame gives the size again, whatever was typed.
-    if (cut === null)
-      return redraw(index, () => ({ frame }), { width: null, depth: null })
-    redraw(index, ({ cuts }) => ({
-      cuts: cuts.map((entry): DrawnCut =>
-        entry.key === cut ? { key: cut, frame, byHand: true } : entry
-      ),
+    const before = frameOf(shown[index])
+    if (cut !== null) {
+      // One pulled off its piece would be lost: it stays at its edge.
+      if (isWithin(before, frame)) drawCut(index, cut, frame)
+      return
+    }
+    // A side pulled gives its size again, whatever was typed; a move changes none.
+    const isPulled = (axis: 0 | 1) =>
+      Math.abs(
+        frame.max[axis] - frame.min[axis] - before.max[axis] + before.min[axis]
+      ) > 0.01
+    const [wider, deeper] = [isPulled(0), isPulled(1)]
+    form.setFieldValue(`pieces[${index}]`, (choice) => ({
+      ...choice,
+      frame,
+      width: wider ? null : choice.width,
+      depth: deeper ? null : choice.depth,
     }))
   }
   const fill = (index: number, cut: string) =>
@@ -407,11 +458,8 @@ function PieceChoices({
     form.pushFieldValue("pieces", {
       taken: true,
       removed: false,
-      drawn: {
-        frame: middleFrame(found.plane.area, ADDED_SHARE),
-        cuts: [],
-        square: true,
-      },
+      frame: middleFrame(found.plane.area, ADDED_SHARE),
+      cuts: [],
       onto: NEW_PLATE,
       material: null,
       width: null,
@@ -423,30 +471,13 @@ function PieceChoices({
   const addCut = (index: number) => {
     const taken = new Set([
       ...choices[index].filled,
-      ...(choices[index].drawn?.cuts ?? []).map(({ key }) => key),
+      ...choices[index].cuts.map(({ key }) => key),
     ])
     let number = 0
     while (taken.has(`drawn-${number}`)) number++
     const key = `drawn-${number}`
-    redraw(index, ({ frame, cuts }) => ({
-      cuts: [
-        ...cuts,
-        { key, frame: middleFrame(frame, ADDED_SHARE), byHand: true },
-      ],
-    }))
+    drawCut(index, key, middleFrame(frameOf(shown[index]), ADDED_SHARE))
     setSelected({ piece: index, cut: key })
-  }
-  /**
-   * A new plate's stock size: what was typed, or else what the photo proposes, which follows the
-   * thickness as a thicker piece looks larger.
-   */
-  const sizeOf = (index: number) => {
-    const { width, depth, cropped } = pieces[index]
-    const choice = choices[index]
-    return {
-      width: choice.width ?? proposedSize(width, cropped),
-      depth: choice.depth ?? proposedSize(depth, cropped),
-    }
   }
   const lens = found.camera.position[2]
   const takenCount = choices.filter((_, index) => isTaken(index)).length
@@ -532,7 +563,9 @@ function PieceChoices({
   const pieceId = (index: number) => `${id}-piece-${index}`
   const clampId = (index: number) => `${id}-clamp-${index}`
   const screwId = (index: number) => `${id}-screw-${index}`
-  const screwNote = ({ head, hidden }: BedHole) => {
+  const screwNote = (hole: BedHole) => {
+    const { head, hidden } = hole
+    if (!clear.has(hole)) return t("bedPieces.screwCovered")
     if (head) return t("bedPieces.screwSeen")
     return hidden ? t("bedPieces.screwHidden") : t("bedPieces.screwAdded")
   }
@@ -1004,7 +1037,8 @@ export function useOfferBedPieces() {
   useEffect(() => {
     if (offered.current === found) return
     offered.current = found
-    if (found && reason === null && currentDialog() === null)
+    // With no piece found, it is for the user to open it and draw them.
+    if (found?.openings.length && reason === null && currentDialog() === null)
       openDialog({ kind: "bed-pieces" })
   }, [found, reason])
 }

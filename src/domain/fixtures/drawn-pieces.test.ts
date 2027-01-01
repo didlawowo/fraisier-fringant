@@ -1,6 +1,5 @@
 import { describe, expect, test } from "vitest"
 import {
-  drawnFrom,
   drawnPieces,
   movedFrame,
   pulledFrame,
@@ -34,7 +33,12 @@ const piece = (
   cutouts,
 })
 
-const asFound: PieceEdit = { drawn: null, removed: false }
+const asFound: PieceEdit = { frame: null, cuts: [], removed: false }
+
+const drawnAt = (
+  min: readonly [number, number],
+  max: readonly [number, number]
+): PieceEdit => ({ ...asFound, frame: { min, max } })
 
 /** A large piece whose corner the second one takes. */
 const large = piece([0, 0], 100, [
@@ -72,87 +76,124 @@ describe("drawnPieces", () => {
     ).toEqual([large, small])
   })
 
-  test("a removed piece no longer cuts the others, whose own openings stay", () => {
+  test("the opening a removed piece lay in stays, to be checked", () => {
     const [kept] = drawnPieces(
       findings,
       [large, small],
-      [asFound, { drawn: null, removed: true }],
+      [asFound, { ...asFound, removed: true }],
       []
     )
-    expect(kept.cutouts.map(({ key }) => key)).toEqual(["opening-0"])
+    expect(kept.cutouts).toEqual([
+      { ...large.cutouts[0], doubtful: true },
+      large.cutouts[1],
+    ])
   })
 
-  test("a cut-out follows the piece that takes its place, unless drawn by hand", () => {
-    const moved: PieceEdit = {
-      removed: false,
-      drawn: {
-        frame: { min: [41, 71], max: [91, 121] },
-        cuts: [],
-        square: true,
-      },
-    }
-    const [follows] = drawnPieces(
+  test("a piece drawn over another takes its place in the larger one", () => {
+    const plain = piece([0, 0], 100)
+    const [over, added] = drawnPieces(
       findings,
-      [large, small],
-      [asFound, moved],
+      [plain],
+      [asFound, drawnAt([20, 30], [60, 60])],
       []
     )
-    expect(follows.cutouts[0].cutout).toEqual({
-      x: 40,
-      y: 70,
-      width: 52,
-      depth: 30,
-    })
-
-    const byHand = drawnFrom(large)
-    const held: PieceEdit = {
-      removed: false,
-      drawn: {
-        ...byHand,
-        cuts: byHand.cuts.map((cut) => ({ ...cut, byHand: true })),
+    expect(over.cutouts).toEqual([
+      {
+        key: "piece-1",
+        doubtful: true,
+        cutout: { x: 19, y: 29, width: 42, depth: 32 },
       },
-    }
-    const [stays] = drawnPieces(findings, [large, small], [held, moved], [])
-    expect(stays.cutouts[0].cutout).toEqual(large.cutouts[0].cutout)
+    ])
+    expect(added.cutouts).toEqual([])
   })
 
-  test("a corrected piece is brought back for its height, its cut-outs with it", () => {
+  test("a cut-out follows the piece that takes its place, away and back, whichever is redrawn", () => {
+    const cutsWith = (own: PieceEdit, other: PieceEdit) =>
+      drawnPieces(findings, [large, small], [own, other], [])[0].cutouts.find(
+        ({ key }) => key === "piece-1"
+      )?.cutout
+    const moved = drawnAt([41, 71], [91, 121])
+    const place = { x: 40, y: 70, width: 52, depth: 30 }
+    expect(cutsWith(asFound, moved)).toEqual(place)
+    expect(cutsWith(drawnAt([0, 0], [100, 100]), moved)).toEqual(place)
+    expect(cutsWith(asFound, drawnAt([120, 120], [170, 170]))).toBeUndefined()
+    expect(cutsWith(drawnAt([0, 0], [120, 100]), asFound)).toEqual({
+      x: 60,
+      y: 60,
+      width: 52,
+      depth: 40,
+    })
+  })
+
+  test("the place of a piece is at its own height, not that of the piece it is in", () => {
+    const [flat] = drawnPieces(
+      findings,
+      [piece([0, 0], 100), piece([50, 50], 20)],
+      [drawnAt([0, 0], [100, 100]), drawnAt([50, 50], [70, 70])],
+      [0, 20]
+    )
+    expect(flat.cutouts[0].cutout).toEqual({
+      x: 54,
+      y: 54,
+      width: 20,
+      depth: 20,
+    })
+  })
+
+  test("the bed seen beside a piece stays missing when that piece is moved", () => {
+    const beside = { min: [40, 60], max: [100, 100] } as const
+    const opened = piece([0, 0], 100, [
+      {
+        key: "piece-1",
+        cutout: { x: 40, y: 60, width: 60, depth: 40 },
+        beside,
+      },
+    ])
+    const cuts = (min: [number, number], max: [number, number]) =>
+      drawnPieces(
+        findings,
+        [opened, small],
+        [asFound, drawnAt(min, max)],
+        []
+      )[0].cutouts.map(({ cutout }) => cutout)
+    const opening = { x: 40, y: 60, width: 60, depth: 40 }
+    expect(cuts([62, 61], [112, 111])).toEqual([opening])
+    expect(cuts([130, 130], [180, 180])).toEqual([opening])
+  })
+
+  test("a cut-out drawn by hand stays, for good or until its piece is off it", () => {
+    const held: PieceEdit = {
+      ...asFound,
+      cuts: [{ key: "piece-1", frame: { min: [60, 60], max: [100, 100] } }],
+    }
+    const moved = drawnAt([0, 0], [30, 30])
+    const [stays] = drawnPieces(findings, [large, small], [held, moved], [])
+    expect(stays.cutouts[0]).toEqual({
+      key: "piece-1",
+      cutout: large.cutouts[0].cutout,
+    })
+    const [off] = drawnPieces(
+      findings,
+      [large],
+      [{ ...held, frame: { min: [0, 0], max: [50, 50] } }],
+      []
+    )
+    expect(off.cutouts.map(({ key }) => key)).toEqual(["opening-0"])
+  })
+
+  test("a redrawn piece is brought back for its height, and may still go on past the photo", () => {
     const [raised] = drawnPieces(
       findings,
       [large],
-      [{ drawn: drawnFrom(large), removed: false }],
+      [drawnAt([0, 0], [100, 100])],
       [20]
     )
     // A tenth of the way up to the lens: a tenth nearer the point under it.
-    expect(raised).toMatchObject({ corner: [10, 10], width: 90, depth: 90 })
-    expect(raised.cropped).toBe(false)
-    expect(raised.cutouts[1].cutout).toEqual({
-      x: 9,
-      y: 9,
-      width: 18,
-      depth: 18,
+    expect(raised).toMatchObject({
+      corner: [10, 10],
+      width: 90,
+      depth: 90,
+      cropped: true,
     })
-  })
-
-  test("keeps within a piece only what its cut-outs take of it", () => {
-    const drawn = drawnFrom(large)
-    const [shorter] = drawnPieces(
-      findings,
-      [large],
-      [
-        {
-          removed: false,
-          drawn: { ...drawn, frame: { min: [20, 0], max: [55, 100] } },
-        },
-      ],
-      []
-    )
-    expect(shorter.cutouts).toEqual([
-      {
-        key: "opening-0",
-        doubtful: undefined,
-        cutout: { x: 0, y: 10, width: 10, depth: 20 },
-      },
-    ])
   })
 })

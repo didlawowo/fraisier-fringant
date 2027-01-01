@@ -230,6 +230,8 @@ export const enPrepare = {
     screwName: "Screw",
     screwPlace: "X {{x}} Y {{y}}",
     screwSeen: "Something light shows in this hole of the bed: check it.",
+    screwCovered:
+      "A piece or a clamp covers this hole: take the screw out, or move what covers it.",
     screwHidden:
       "The photo does not show this hole: look on the machine if it holds a screw.",
     askew: "Turned on the bed: set it square to use it.",

@@ -251,6 +251,14 @@ describe("countsAsScrew", () => {
     expect(countsAsScrew(at(100, 90), pieces)).toBe(false)
     expect(countsAsScrew({ ...at(69, 25), head: false }, pieces)).toBe(false)
   })
+
+  test("counts a hidden hole in line with a piece the photos end on", () => {
+    const hidden = { at: [120, 25] as const, head: false, hidden: true }
+    expect(countsAsScrew(hidden, [piece(0, 0)])).toBe(false)
+    const cropped = { ...piece(0, 0), cropped: true }
+    expect(countsAsScrew(hidden, [cropped])).toBe(true)
+    expect(countsAsScrew({ ...hidden, at: [120, 120] }, [cropped])).toBe(false)
+  })
 })
 
 describe("openHoles", () => {

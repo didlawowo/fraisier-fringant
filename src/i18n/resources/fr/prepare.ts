@@ -238,6 +238,8 @@ export const frPrepare: UiResources["prepare"] = {
     screwPlace: "X {{x}} Y {{y}}",
     screwSeen:
       "Quelque chose de clair se voit dans ce trou du plateau : à vérifier.",
+    screwCovered:
+      "Une pièce ou une bride recouvre ce trou : retirez la vis, ou déplacez ce qui la recouvre.",
     screwHidden:
       "La photo ne montre pas ce trou : regardez sur la machine s’il porte une vis.",
     askew: "De travers sur le plateau : redressez-la pour l’utiliser.",

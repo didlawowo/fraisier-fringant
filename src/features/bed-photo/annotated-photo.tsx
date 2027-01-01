@@ -1,10 +1,16 @@
-import type { PointerEvent, ReactNode } from "react"
+import { useEffect, useRef } from "react"
+import type { PointerEvent } from "react"
 import { cn } from "cn"
 import type { BedClamp, BedPiece } from "@/domain/fixtures/bed-pieces"
 import { turnedCorners } from "@/domain/fixtures/bed-obstacles"
 import type { TurnedArea } from "@/domain/fixtures/bed-obstacles"
 import type { BedPicture, PlanePoint } from "@/domain/fixtures/bed-photo"
-import { movedFrame, pulledFrame } from "@/domain/fixtures/drawn-pieces"
+import {
+  cutFrameOf,
+  frameOf,
+  movedFrame,
+  pulledFrame,
+} from "@/domain/fixtures/drawn-pieces"
 import type { PhotoFrame, PulledSides } from "@/domain/fixtures/drawn-pieces"
 import { shownText } from "@/i18n/renderer"
 
@@ -54,63 +60,111 @@ const HANDLES: readonly { sides: PulledSides; cursor: string }[] = [
   { sides: [-1, -1], cursor: "cursor-nesw-resize" },
 ]
 
-/** A frame on the photo that is dragged, pulled by its handles once selected, and removed. */
+type Area = BedPicture["area"]
+
+/** Gives what pulls a frame once the mouse is pressed: `shape` is the frame for a distance. */
+type Pull = (
+  shape: (by: PlanePoint) => PhotoFrame,
+  onShape: (frame: PhotoFrame) => void,
+  /** The press, and a click that moved nothing. */
+  onPress?: () => void,
+  onPick?: () => void
+) => (event: PointerEvent<SVGElement>) => void
+
+/** Follows the mouse on the window: the frames may be redrawn in another order meanwhile. */
+function usePull(area: Area): Pull {
+  const stop = useRef<(() => void) | null>(null)
+  useEffect(() => () => stop.current?.(), [])
+  return (shape, onShape, onPress, onPick) => (event) => {
+    const box = event.currentTarget.ownerSVGElement?.getBoundingClientRect()
+    if (event.button !== 0 || !box || stop.current) return
+    const scale = (area.max[0] - area.min[0]) / box.width
+    const { clientX: fromX, clientY: fromY, pointerId } = event
+    let moved = false
+    const move = (to: globalThis.PointerEvent) => {
+      if (to.pointerId !== pointerId) return
+      const by: PlanePoint = [
+        (to.clientX - fromX) * scale,
+        (fromY - to.clientY) * scale,
+      ]
+      if (!moved && Math.hypot(...by) < PULL) return
+      moved = true
+      onShape(shape(by))
+    }
+    const end = (to: globalThis.PointerEvent) => {
+      if (to.pointerId !== pointerId) return
+      stop.current?.()
+      if (!moved && to.type === "pointerup") onPick?.()
+    }
+    stop.current = () => {
+      stop.current = null
+      window.removeEventListener("pointermove", move)
+      window.removeEventListener("pointerup", end)
+      window.removeEventListener("pointercancel", end)
+    }
+    window.addEventListener("pointermove", move)
+    window.addEventListener("pointerup", end)
+    window.addEventListener("pointercancel", end)
+    onPress?.()
+  }
+}
+
+/** Where a frame is on the drawing, whose axis runs down from the photo's back. */
+const drawnAt = ({ min, max }: PhotoFrame, area: Area) => ({
+  x: min[0] - area.min[0],
+  y: area.max[1] - max[1],
+  width: max[0] - min[0],
+  height: max[1] - min[1],
+})
+
+/** A frame on the photo that is dragged. */
 function EditedFrame({
   frame,
   area,
   selected,
   color,
   dashed = false,
-  onSelect,
-  onPick,
-  onShape,
-  onRemove,
-  children,
+  onPointerDown,
 }: {
   frame: PhotoFrame
-  area: BedPicture["area"]
+  area: Area
   selected: boolean
   color?: string
   dashed?: boolean
-  onSelect: () => void
-  /** A click that moved nothing. */
-  onPick?: () => void
+  onPointerDown: (event: PointerEvent<SVGElement>) => void
+}) {
+  return (
+    <rect
+      {...drawnAt(frame, area)}
+      strokeWidth={selected ? 3 : 2}
+      strokeDasharray={dashed ? "6 4" : undefined}
+      vectorEffect="non-scaling-stroke"
+      fill={color}
+      fillOpacity={color && 0.35}
+      className={cn(
+        "cursor-move touch-none stroke-primary",
+        !color && (dashed ? "fill-transparent" : "fill-primary/15")
+      )}
+      onPointerDown={onPointerDown}
+    />
+  )
+}
+
+/** The handles and the cross of the selected frame, over all the rest. */
+function FrameHandles({
+  frame,
+  area,
+  pull,
+  onShape,
+  onRemove,
+}: {
+  frame: PhotoFrame
+  area: Area
+  pull: Pull
   onShape: (frame: PhotoFrame) => void
   onRemove: () => void
-  children?: ReactNode
 }) {
-  /** Follows the mouse on the window: the frames may be redrawn in another order meanwhile. */
-  const pulling =
-    (shape: (by: PlanePoint) => PhotoFrame) =>
-    (event: PointerEvent<SVGElement>) => {
-      const box = event.currentTarget.ownerSVGElement?.getBoundingClientRect()
-      if (event.button !== 0 || !box) return
-      const scale = (area.max[0] - area.min[0]) / box.width
-      const [fromX, fromY] = [event.clientX, event.clientY]
-      let moved = false
-      const move = ({ clientX, clientY }: globalThis.PointerEvent) => {
-        const by: PlanePoint = [
-          (clientX - fromX) * scale,
-          (fromY - clientY) * scale,
-        ]
-        if (!moved && Math.hypot(...by) < PULL) return
-        moved = true
-        onShape(shape(by))
-      }
-      const end = () => {
-        window.removeEventListener("pointermove", move)
-        window.removeEventListener("pointerup", end)
-        window.removeEventListener("pointercancel", end)
-        if (!moved) onPick?.()
-      }
-      window.addEventListener("pointermove", move)
-      window.addEventListener("pointerup", end)
-      window.addEventListener("pointercancel", end)
-      onSelect()
-    }
-  const [x, y] = [frame.min[0] - area.min[0], area.max[1] - frame.max[1]]
-  const width = frame.max[0] - frame.min[0]
-  const height = frame.max[1] - frame.min[1]
+  const { x, y, width, height } = drawnAt(frame, area)
   // Beside a frame too small to hold it, on the side where the photo goes on.
   const small = Math.min(width, height) < HANDLE * 7
   const fits = x + width + HANDLE * 3 < area.max[0] - area.min[0]
@@ -119,59 +173,36 @@ function EditedFrame({
   const crossY = small ? y + height / 2 : y + HANDLE * 1.8
   return (
     <>
-      <rect
-        x={x}
-        y={y}
-        width={width}
-        height={height}
-        strokeWidth={selected ? 3 : 2}
-        strokeDasharray={dashed ? "6 4" : undefined}
-        vectorEffect="non-scaling-stroke"
-        fill={color}
-        fillOpacity={color && 0.35}
-        className={cn(
-          "cursor-move touch-none stroke-primary",
-          !color && (dashed ? "fill-transparent" : "fill-primary/15")
-        )}
-        onPointerDown={pulling((by) => movedFrame(frame, by, area))}
-      />
-      {children}
-      {selected && (
-        <>
-          {HANDLES.map(({ sides, cursor }) => (
-            <rect
-              key={sides.join()}
-              x={x + ((sides[0] + 1) / 2) * width - HANDLE / 2}
-              y={y + ((1 - sides[1]) / 2) * height - HANDLE / 2}
-              width={HANDLE}
-              height={HANDLE}
-              strokeWidth={2}
-              vectorEffect="non-scaling-stroke"
-              className={cn(
-                "touch-none fill-background stroke-primary",
-                cursor
-              )}
-              onPointerDown={pulling((by) =>
-                pulledFrame(frame, sides, by, area)
-              )}
-            />
-          ))}
-          <g className="cursor-pointer" onClick={onRemove}>
-            <circle
-              cx={crossX}
-              cy={crossY}
-              r={HANDLE * 0.8}
-              className="fill-destructive"
-            />
-            <path
-              d={`M${crossX - 1.5} ${crossY - 1.5}l3 3m0 -3l-3 3`}
-              strokeWidth={2}
-              vectorEffect="non-scaling-stroke"
-              className="stroke-background"
-            />
-          </g>
-        </>
-      )}
+      {HANDLES.map(({ sides, cursor }) => (
+        <rect
+          key={sides.join()}
+          x={x + ((sides[0] + 1) / 2) * width - HANDLE / 2}
+          y={y + ((1 - sides[1]) / 2) * height - HANDLE / 2}
+          width={HANDLE}
+          height={HANDLE}
+          strokeWidth={2}
+          vectorEffect="non-scaling-stroke"
+          className={cn("touch-none fill-background stroke-primary", cursor)}
+          onPointerDown={pull(
+            (by) => pulledFrame(frame, sides, by, area),
+            onShape
+          )}
+        />
+      ))}
+      <g className="cursor-pointer" onClick={onRemove}>
+        <circle
+          cx={crossX}
+          cy={crossY}
+          r={HANDLE * 0.8}
+          className="fill-destructive"
+        />
+        <path
+          d={`M${crossX - 1.5} ${crossY - 1.5}l3 3m0 -3l-3 3`}
+          strokeWidth={2}
+          vectorEffect="non-scaling-stroke"
+          className="stroke-background"
+        />
+      </g>
     </>
   )
 }
@@ -244,6 +275,7 @@ export function AnnotatedPhoto({
   onAdd?: (point: PlanePoint) => void
 }) {
   const { area, columns, rows, pixels } = plane
+  const pull = usePull(area)
   const [width, height] = [area.max[0] - area.min[0], area.max[1] - area.min[1]]
   const cell = width / columns
   const draw = (canvas: HTMLCanvasElement | null) =>
@@ -284,11 +316,7 @@ export function AnnotatedPhoto({
         }}
       >
         {drawn.map(({ item, name, taken, cutouts, edit, onPick }) => {
-          const [x, y] = item.corner
-          const frame: PhotoFrame = {
-            min: [x, y],
-            max: [x + item.width, y + item.depth],
-          }
+          const frame = frameOf(item)
           return (
             <g key={name} className={cn(!taken && FAINT)}>
               <EditedFrame
@@ -296,42 +324,44 @@ export function AnnotatedPhoto({
                 area={area}
                 color={edit.color}
                 selected={edit.selected === null}
-                onSelect={() => edit.onSelect(null)}
-                onPick={onPick}
-                onShape={(shape) => edit.onShape(null, shape)}
-                onRemove={() => edit.onRemove(null)}
-              >
-                {item.cutouts.map(({ key, cutout }) => {
-                  const cutName = cutouts.get(key)
-                  if (!cutName) return null
-                  const cut: PhotoFrame = {
-                    min: [x + cutout.x, y + cutout.y],
-                    max: [
-                      x + cutout.x + cutout.width,
-                      y + cutout.y + cutout.depth,
-                    ],
-                  }
-                  return (
+                onPointerDown={pull(
+                  (by) => movedFrame(frame, by, area),
+                  (shape) => edit.onShape(null, shape),
+                  () => edit.onSelect(null),
+                  onPick
+                )}
+              />
+              {item.cutouts.map((cutout) => {
+                const { key } = cutout
+                const cutName = cutouts.get(key)
+                if (!cutName) return null
+                const cut = cutFrameOf(item, cutout)
+                return (
+                  <g key={key}>
                     <EditedFrame
-                      key={key}
                       frame={cut}
                       area={area}
                       dashed
                       selected={edit.selected === key}
-                      onSelect={() => edit.onSelect(key)}
-                      onShape={(shape) => edit.onShape(key, shape)}
-                      onRemove={() => edit.onRemove(key)}
-                    >
-                      <Name
-                        x={left((cut.min[0] + cut.max[0]) / 2)}
-                        y={top((cut.min[1] + cut.max[1]) / 2)}
-                        name={cutName}
-                      />
-                    </EditedFrame>
-                  )
-                })}
-                <Name x={left(x) + NAME} y={top(y) - NAME} name={name} />
-              </EditedFrame>
+                      onPointerDown={pull(
+                        (by) => movedFrame(cut, by, area),
+                        (shape) => edit.onShape(key, shape),
+                        () => edit.onSelect(key)
+                      )}
+                    />
+                    <Name
+                      x={left((cut.min[0] + cut.max[0]) / 2)}
+                      y={top((cut.min[1] + cut.max[1]) / 2)}
+                      name={cutName}
+                    />
+                  </g>
+                )
+              })}
+              <Name
+                x={left(frame.min[0]) + NAME}
+                y={top(frame.min[1]) - NAME}
+                name={name}
+              />
             </g>
           )
         })}
@@ -389,6 +419,23 @@ export function AnnotatedPhoto({
                 clamp
               />
             </g>
+          )
+        })}
+        {pieces.map(({ item, name, cutouts, edit }) => {
+          const { selected } = edit
+          if (selected === undefined) return null
+          const cutout = item.cutouts.find(({ key }) => key === selected)
+          if (selected !== null && !(cutout && cutouts.get(selected)))
+            return null
+          return (
+            <FrameHandles
+              key={name}
+              frame={cutout ? cutFrameOf(item, cutout) : frameOf(item)}
+              area={area}
+              pull={pull}
+              onShape={(shape) => edit.onShape(selected, shape)}
+              onRemove={() => edit.onRemove(selected)}
+            />
           )
         })}
       </svg>
