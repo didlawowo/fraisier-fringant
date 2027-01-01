@@ -14,16 +14,16 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { ColorField } from "@/components/color-field"
-import { OptionSelect } from "@/components/option-select"
 import { BoundedMeasurementInput } from "@/components/workspace/coordinate-input"
-import { DIMENSION_AXES } from "@/components/workspace/measurement-input"
-import { kitForSetup } from "@/domain/fixtures/catalog"
 import type { PlateSetup } from "@/domain/plate/plate"
 import { STOCK_TURN_LIMIT } from "@/domain/plate/stock-turn"
-import { STOCK_MATERIALS, UNSPECIFIED_STOCK_NAME } from "@/domain/stock/stock"
 import type { Stock } from "@/domain/stock/stock"
 import { openDialog } from "@/features/shell/dialogs"
 import { stockLabel } from "../stock/stock-label"
+import {
+  StockMaterialSelect,
+  StockSizeFields,
+} from "../stock/stock-size-fields"
 import { StockSwatch } from "../stock/stock-swatch"
 import { CutoutFields } from "../stock/cutout-fields"
 import {
@@ -32,23 +32,13 @@ import {
   useCutoutSelection,
 } from "../arrange/arrange-state"
 
-/** The stock's size, each at most the machine's work area along its axis. */
-const DIMENSIONS = [
-  { key: "width", labelKey: "stock.width", axis: 0 },
-  { key: "depth", labelKey: "stock.depth", axis: 1 },
-  { key: "height", labelKey: "stock.height", axis: 2 },
-] as const
-
 /** A colour as the colour picker takes it: #rrggbb, a three-digit colour spelt out. */
 const fullHex = (color: string) =>
   /^#[\da-f]{3}$/i.test(color)
     ? `#${[...color.slice(1)].map((digit) => digit + digit).join("")}`
     : color
 
-/**
- * The stock's material and colour, from its swatch: its block stays as it is. A stock still
- * called for its unknown material takes the material's name.
- */
+/** The stock's material and colour, from its swatch: its block stays as it is. */
 function StockMaterial({
   stock,
   disabled,
@@ -59,14 +49,6 @@ function StockMaterial({
   onChange: (stock: Stock) => void
 }) {
   const { t } = useTranslation("prepare")
-  const known = STOCK_MATERIALS.some((material) => material === stock.material)
-  const options = [
-    ...(known ? [] : [{ value: stock.material, label: stock.material }]),
-    ...STOCK_MATERIALS.map((material) => ({
-      value: material,
-      label: material,
-    })),
-  ]
   return (
     <Popover>
       <PopoverTrigger
@@ -88,22 +70,10 @@ function StockMaterial({
             <FieldLabel htmlFor="stock-swatch-material">
               {t("stock.material")}
             </FieldLabel>
-            <OptionSelect
+            <StockMaterialSelect
               id="stock-swatch-material"
-              aria-label={t("stock.materialField")}
-              options={options}
-              value={stock.material}
-              onValueChange={(material) =>
-                onChange({
-                  ...stock,
-                  material,
-                  name:
-                    stock.name === UNSPECIFIED_STOCK_NAME
-                      ? material
-                      : stock.name,
-                })
-              }
-              className="w-full"
+              stock={stock}
+              onChange={onChange}
             />
           </Field>
           <ColorField
@@ -135,7 +105,6 @@ export function StockFields({
   const cutout = useCutoutSelection()
   const dragged = useCutoutDrag()
   const selectedIndex = cutout?.plateId === plateId ? cutout.index : null
-  const { workArea } = kitForSetup(setup)
   return (
     <FieldSet aria-label={t("inspector.tabStock")}>
       <FieldLegend className="w-full">
@@ -182,29 +151,15 @@ export function StockFields({
       </FieldLegend>
       {stock && (
         <FieldGroup>
-          {DIMENSIONS.map(({ key, labelKey, axis }) => (
-            <Field key={key} orientation="horizontal">
-              <FieldLabel htmlFor={`stock-${key}`} className="w-20 shrink-0">
-                {t(labelKey)}
-              </FieldLabel>
-              <BoundedMeasurementInput
-                id={`stock-${key}`}
-                axis={DIMENSION_AXES[key]}
-                unit="mm"
-                label={t("stock.dimensionAria", { dimension: t(labelKey) })}
-                min={0.01}
-                max={workArea[axis]}
-                disabled={disabled}
-                value={stock[key]}
-                onCommit={(value) =>
-                  onChange({
-                    stock: { ...stock, [key]: value },
-                    stockSource: "assigned",
-                  })
-                }
-              />
-            </Field>
-          ))}
+          <StockSizeFields
+            id="stock"
+            setup={setup}
+            stock={stock}
+            disabled={disabled}
+            onChange={(next) =>
+              onChange({ stock: next, stockSource: "assigned" })
+            }
+          />
           <Field orientation="horizontal">
             <FieldLabel htmlFor="stock-turn" className="w-20 shrink-0">
               {t("stock.turn")}
