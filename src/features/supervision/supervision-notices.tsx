@@ -9,25 +9,17 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { openDialog } from "@/features/shell/dialogs"
+import { alertName } from "@/platform/contract/supervision"
 import type {
   SupervisionAlert,
   SupervisionSnapshot,
 } from "@/platform/contract/supervision"
 import { useAcknowledgeAlert, useSupervision } from "@/platform/supervision"
 
-const NAMED_ALERTS = [
-  "part-moved",
-  "camera-silent",
-  "machine-frozen",
-  "tool-lost",
-] as const
-
-const alertName = (kind: string) =>
-  NAMED_ALERTS.find((name) => name === kind) ?? "other"
-
-/** Why the job under way is not watched; null while it is, or without a job. */
+/** Why the job is not watched; null while it is, or without a job. */
 function gapOf({ link, monitoring }: SupervisionSnapshot) {
-  if (link === "lost" || link === "refused") return link
+  if (link === "lost" || link === "refused" || link === "disconnected")
+    return link
   if (link !== "watched") return null
   return monitoring === "blind" || monitoring === "off" ? monitoring : null
 }
@@ -70,7 +62,7 @@ function AlertNotice({ alert }: { alert: SupervisionAlert }) {
           size="sm"
           variant="outline"
           disabled={acknowledge.isPending}
-          onClick={() => acknowledge.mutate(alert.id)}
+          onClick={() => acknowledge.mutate(alert)}
         >
           {t("supervision.acknowledge")}
         </Button>
@@ -89,7 +81,7 @@ export function SupervisionNotices() {
   return (
     <div className="flex max-h-48 shrink-0 flex-col gap-2 overflow-y-auto border-t p-2">
       {supervision.alerts.map((alert) => (
-        <AlertNotice key={alert.id} alert={alert} />
+        <AlertNotice key={`${alert.jobId} ${alert.id}`} alert={alert} />
       ))}
       {gap && (
         <Alert variant="warning">

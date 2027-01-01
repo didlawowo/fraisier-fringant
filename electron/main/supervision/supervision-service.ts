@@ -10,6 +10,7 @@ import type { TokenStatus } from "../../../src/platform/contract/machine-power"
 import type { CameraEvent } from "../../../src/platform/contract/machine-rpc"
 import { reportAddress } from "../../../src/platform/contract/supervision"
 import type {
+  AlertReference,
   SupervisionAlert,
   SupervisionSetup,
   SupervisionSnapshot,
@@ -17,7 +18,7 @@ import type {
 import { log } from "../diagnostics/log"
 import type { SettingsFile } from "../power/settings-file"
 import type { SecretStore } from "../services/encrypted-secret"
-import { readAnswer, reportText, withNewAlerts } from "./report"
+import { alertKey, readAnswer, reportText, withNewAlerts } from "./report"
 import type { CameraFrame, CameraStatus } from "./report"
 import type { ReportSender, ReportTarget } from "./report-client"
 
@@ -26,6 +27,8 @@ const REPORT_EVERY_MS = 1_000
 const REFUSED_EVERY_MS = 10_000
 /** Without an answer for this long, nobody watches the job any more. */
 const LOST_AFTER_MS = 6_000
+/** Without an image sent for this long, the server sees nothing, whatever it says. */
+const BLIND_AFTER_MS = 10_000
 /** The report that a job ended is sent until it is answered, this many times at most. */
 const END_ATTEMPTS = 5
 const END_RETRY_MS = 2_000
@@ -41,6 +44,9 @@ type Stored = z.infer<typeof StoredSchema>
 /** The token is kept with the server it was given for, and goes to no other. */
 const SecretSchema = z.object({ origin: z.string(), token: AccessTokenSchema })
 type Secret = z.infer<typeof SecretSchema>
+
+/** For waits: the computer's clock may be set back meanwhile. */
+const elapsed = () => performance.now()
 
 const originOf = (address: string) => new URL(address).origin
 
@@ -76,6 +82,9 @@ export class SupervisionService {
   private stored: Stored | null
   private token: TokenStatus
   private secret: Secret | null = null
+  private loading: Promise<Secret | null> | null = null
+  /** Counts the tokens given and forgotten: one still being read then is not kept. */
+  private secretVersion = 0
   private configuring = false
   private status: Pick<SupervisionSnapshot, "link" | "monitoring"> = {
     link: "idle",
@@ -87,6 +96,7 @@ export class SupervisionService {
   /** The reports of one job follow those of the one before: never two requests at once. */
   private reporting: Promise<void> = Promise.resolve()
   private lastFailure: string | null = null
+  private imageTooLarge = false
   private readonly listeners = new Set<
     (snapshot: SupervisionSnapshot) => void
   >()
@@ -117,12 +127,27 @@ export class SupervisionService {
   machineChanged(snapshot: MachineSnapshot) {
     const { job } = snapshot
     const watch = this.watch
+    const wasActive = watch !== null && isJobActive(watch.job)
     if (watch && job?.id === watch.job.id) watch.job = job
-    else if (watch && isJobActive(watch.job))
+    else if (watch && wasActive)
       // The connection or the machine process went away with the job.
       watch.job = { ...watch.job, phase: "lost", endedAt: this.now() }
-    if (watch && !isJobActive(watch.job)) watch.wake()
-    if (job && isJobActive(job) && watch?.job.id !== job.id) this.begin(job)
+    // Only as it ends: later snapshots must not hurry the report of its end.
+    if (watch && wasActive && !isJobActive(watch.job)) {
+      const lost = watch.job.phase === "lost"
+      this.update(lost ? "disconnected" : "idle", null)
+      watch.wake()
+    }
+    if (job && isJobActive(job)) {
+      if (watch?.job.id !== job.id) this.begin(job)
+      return
+    }
+    if (snapshot.connection.status !== "connected") return
+    if (this.status.link === "disconnected" && isAtRest(snapshot))
+      this.update("idle", null)
+    // Before a job rather than as it starts: the system may ask the user, which holds up the
+    // main process until they answer.
+    if (this.stored) void this.readSecret()
   }
 
   async configure(setup: SupervisionSetup): Promise<SupervisionSnapshot> {
@@ -157,6 +182,7 @@ export class SupervisionService {
       await this.options.settings.clear()
       this.stored = null
       this.secret = null
+      this.secretVersion++
       this.token = "missing"
       log.info("Supervision: server removed")
       this.restart()
@@ -164,9 +190,10 @@ export class SupervisionService {
   }
 
   /** The user has seen it: it does not come back, and the server is not told. */
-  acknowledge(id: string): SupervisionSnapshot {
-    this.acknowledged.add(id)
-    this.alerts = this.alerts.filter((alert) => alert.id !== id)
+  acknowledge(seen: AlertReference): SupervisionSnapshot {
+    const key = alertKey(seen)
+    this.acknowledged.add(key)
+    this.alerts = this.alerts.filter((alert) => alertKey(alert) !== key)
     this.emit()
     return this.snapshot()
   }
@@ -186,11 +213,13 @@ export class SupervisionService {
     for (const listener of [...this.listeners]) listener(snapshot)
   }
 
-  private update(status: SupervisionSnapshot["link"], answer = this.status) {
-    const { monitoring } = answer
-    if (status === this.status.link && monitoring === this.status.monitoring)
+  private update(
+    link: SupervisionSnapshot["link"],
+    monitoring = this.status.monitoring
+  ) {
+    if (link === this.status.link && monitoring === this.status.monitoring)
       return
-    this.status = { link: status, monitoring }
+    this.status = { link, monitoring }
     this.emit()
   }
 
@@ -226,7 +255,7 @@ export class SupervisionService {
       .finally(() => {
         if (this.watch !== watch) return
         this.watch = null
-        this.update("idle", { link: "idle", monitoring: null })
+        if (this.status.link !== "disconnected") this.update("idle", null)
       })
   }
 
@@ -234,51 +263,59 @@ export class SupervisionService {
     const { signal } = watch.abort
     const stopped = () => signal.aborted
     if (stopped()) return
-    this.update("waiting", { link: "waiting", monitoring: null })
+    if (isJobActive(watch.job)) this.update("waiting", null)
     const secret = await this.readSecret()
     if (stopped()) return
     if (secret?.origin !== originOf(address)) {
-      this.update("refused")
       log.warn("Supervision: no access token for the server")
-      if (isJobActive(watch.job))
-        await new Promise<void>((resolve) => {
-          watch.wake = resolve
-        })
+      if (!isJobActive(watch.job)) return
+      this.update("refused")
+      await new Promise<void>((resolve) => {
+        watch.wake = resolve
+      })
       return
     }
     const target: ReportTarget = { address, token: secret.token }
     log.info("Supervision: reporting a job")
     const camera = this.openCamera()
-    let answeredAt = this.now()
+    let answeredAt = elapsed()
+    let imageAt = elapsed()
     let attempts = 0
     try {
-      for (;;) {
+      while (!stopped()) {
         const { job } = watch
         const ended = !isJobActive(job)
-        const startedAt = this.now()
-        const result = await this.options.send(
-          target,
-          reportText({
-            now: startedAt,
-            appVersion: this.options.appVersion,
-            snapshot: this.options.machine(),
-            job,
-            ...camera.take(),
-          }),
-          signal
-        )
+        const startedAt = elapsed()
+        const taken = camera.take()
+        const { text, hasImage } = reportText({
+          now: this.now(),
+          appVersion: this.options.appVersion,
+          snapshot: this.options.machine(),
+          job,
+          ...taken,
+        })
+        if (taken.frame) this.logImageSize(hasImage)
+        const result = await this.options.send(target, text, signal)
         if (stopped()) return
         const answer =
           result.kind === "answered" ? readAnswer(result.text, job) : null
         if (answer) {
-          answeredAt = this.now()
+          answeredAt = elapsed()
+          if (hasImage) imageAt = answeredAt
           this.lastFailure = null
           this.receive(answer.alerts)
-          this.update("watched", { link: "watched", ...answer })
+          const blind =
+            answer.monitoring !== "off" &&
+            answeredAt - imageAt >= BLIND_AFTER_MS
+          if (isJobActive(watch.job))
+            this.update("watched", blind ? "blind" : answer.monitoring)
         } else {
           this.logFailure(failureOf(result))
-          if (result.kind === "refused") this.update("refused")
-          else if (this.now() - answeredAt >= LOST_AFTER_MS) this.update("lost")
+          if (isJobActive(watch.job)) {
+            if (result.kind === "refused") this.update("refused")
+            else if (elapsed() - answeredAt >= LOST_AFTER_MS)
+              this.update("lost")
+          }
         }
         if (ended) {
           attempts++
@@ -286,7 +323,11 @@ export class SupervisionService {
             log.info("Supervision: the end of the job was reported")
             return
           }
-          if (attempts >= END_ATTEMPTS || watch.superseded) {
+          if (
+            attempts >= END_ATTEMPTS ||
+            watch.superseded ||
+            result.kind === "refused"
+          ) {
             log.warn("Supervision: the end of the job was not reported")
             return
           }
@@ -295,7 +336,9 @@ export class SupervisionService {
         }
         const every =
           result.kind === "refused" ? REFUSED_EVERY_MS : REPORT_EVERY_MS
-        await this.pause(watch, every - (this.now() - startedAt))
+        // It may have ended while the server was answering: that is told at once.
+        if (isJobActive(watch.job))
+          await this.pause(watch, every - (elapsed() - startedAt))
       }
     } finally {
       camera.close()
@@ -372,6 +415,13 @@ export class SupervisionService {
     this.lastFailure = failure
   }
 
+  /** Once when images become too large to send, and not again until one fits. */
+  private logImageSize(fits: boolean) {
+    if (!fits && !this.imageTooLarge)
+      log.warn("Supervision: the camera's images are too large to send")
+    this.imageTooLarge = !fits
+  }
+
   private async changeConfiguration(change: () => Promise<void>) {
     if (this.configuring)
       throw new RpcError("BUSY", "The settings are being saved.")
@@ -390,18 +440,30 @@ export class SupervisionService {
     const kept = await this.options.secret.save(JSON.stringify(secret))
     if (!kept) await this.options.secret.clear()
     this.secret = secret
+    this.secretVersion++
     this.token = kept ? "kept" : "session"
   }
 
   /** Read when first needed: nothing asks for the key store until a server is set up. */
   private async readSecret(): Promise<Secret | null> {
     if (this.secret || this.token === "missing") return this.secret
+    this.loading ??= this.loadSecret().finally(() => {
+      this.loading = null
+    })
+    return this.loading
+  }
+
+  private async loadSecret(): Promise<Secret | null> {
+    const version = this.secretVersion
+    let read: Secret | null = null
     try {
       const text = await this.options.secret.load()
-      if (text) this.secret = SecretSchema.parse(JSON.parse(text))
+      if (text) read = SecretSchema.parse(JSON.parse(text))
     } catch {
       log.warn("Supervision: the access token could not be read")
     }
+    if (version !== this.secretVersion) return this.secret
+    this.secret = read
     if (!this.secret) {
       this.token = "missing"
       this.emit()
@@ -424,6 +486,10 @@ export class SupervisionService {
     }
   }
 }
+
+/** Whether the machine says it runs no program: not known until it reports. */
+const isAtRest = ({ telemetry }: MachineSnapshot) =>
+  telemetry !== null && ["Idle", "Alarm", "Sleep"].includes(telemetry.state)
 
 function failureOf(result: Awaited<ReturnType<ReportSender>>): string {
   if (result.kind === "refused") return "access token refused"

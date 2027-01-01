@@ -255,6 +255,9 @@ export const frShell: UiResources["shell"] = {
     look: "Regardez la machine. OpenSpindle ne l’a pas arrêtée.",
     lost: "Le travail n’est plus surveillé",
     lostDetail: "Le serveur de surveillance ne répond pas.",
+    disconnected: "Le travail n’est plus surveillé",
+    disconnectedDetail:
+      "La connexion à la machine est perdue. Son programme continue peut-être.",
     refused: "Le travail n’est pas surveillé",
     refusedDetail:
       "Le serveur de surveillance refuse le jeton d’accès, ou celui-ci manque.",

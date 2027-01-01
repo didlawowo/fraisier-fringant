@@ -17,7 +17,7 @@ Reports go out from the job's start to its end, pauses and tool changes included
 The header shows **Watched**, or **Supervision starting** until the server says it has what it compares the images with. On every tab, at the bottom of the window:
 
 - an alert stays until you choose **Seen**, even after the job. The system also shows a notification. **Seen** hides it here; the server is not told.
-- **The job is no longer watched** means that the server has not answered for about 6 s. **The job is not watched** means that it refuses the token, or that its supervision is off; **The supervision sees nothing**, that it gets no usable image. The job goes on in every case.
+- **The job is no longer watched** means that the server has not answered for about 6 s, or that the connection to the machine was lost: its program may go on, unreported. That one stays until the machine is connected again and its program is over, or another job starts. **The job is not watched** means that it refuses the token, or that its supervision is off; **The supervision sees nothing**, that it gets no usable image, or that none could be sent for about 10 s: the camera fails, or its images are too large. The job goes on in every case.
 
 Alerts are kept until OpenSpindle quits. Quitting, or a computer that sleeps, ends the reports while the machine goes on with its program.
 
@@ -61,7 +61,7 @@ One `POST` a second, never two at once, with `Authorization: Bearer <token>` and
 - `camera` is `connecting`, `live`, `error` or `none`. An image goes once: `frame` is `null` when none came since the report before, or when it would make the report exceed 90 KB.
 - All times come from one clock. Compare them with `sentAt`, not with the server's.
 
-A report without an answer within 3 s is dropped, not repeated: the next one replaces it. Only the last, whose `phase` says how the job ended, is tried up to five times. After a refused token (401 or 403), one goes every 10 s. Redirections are not followed.
+A report without an answer within 3 s is dropped, not repeated: the next one replaces it. Only the last, whose `phase` says how the job ended, is tried up to five times. After a refused token (401 or 403), one goes every 10 s, and the last is not tried again. Redirections are not followed.
 
 The server answers 200 with:
 
@@ -81,7 +81,7 @@ The server answers 200 with:
 }
 ```
 
-- `alerts` holds the job's active alerts, in every answer; one is shown once per `id`. OpenSpindle names the kinds `part-moved`, `camera-silent`, `machine-frozen` and `tool-lost`; any other reads as a problem, with its `message`.
+- `alerts` holds the job's active alerts, in every answer; one is shown once per `jobId` and `id`. OpenSpindle names the kinds `part-moved`, `camera-silent`, `machine-frozen` and `tool-lost`; any other reads as a problem, with its `message`.
 - `monitoring`, optional, is `waiting-reference`, `watching`, `blind` or `off`.
 - Fields OpenSpindle does not know are ignored.
 

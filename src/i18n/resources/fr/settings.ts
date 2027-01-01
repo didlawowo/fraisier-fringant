@@ -94,7 +94,7 @@ export const frSettings: UiResources["settings"] = {
     token: "Jeton d’accès",
     tokenHint:
       "Créé sur le serveur. Il est chiffré sur cet ordinateur et n’est envoyé qu’à ce serveur.",
-    saved: "Enregistré. Le prochain travail est surveillé, ou celui en cours.",
+    saved: "Enregistré. Le travail en cours, ou le prochain, sera surveillé.",
   },
   pcb: {
     executable: "Exécutable pcb2gcode",

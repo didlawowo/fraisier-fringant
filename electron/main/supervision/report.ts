@@ -54,8 +54,11 @@ function machineOf({ connection, telemetry }: MachineSnapshot) {
   }
 }
 
-/** One report (docs/supervision.md, What is sent), as the text to post. */
-export function reportText(input: ReportInput): string {
+/** One report (docs/supervision.md, What is sent), as the text to post, and whether its image fitted. */
+export function reportText(input: ReportInput): {
+  readonly text: string
+  readonly hasImage: boolean
+} {
   const { now, appVersion, snapshot, job, camera, frame } = input
   const report = {
     version: 1,
@@ -76,7 +79,7 @@ export function reportText(input: ReportInput): string {
     frame: null,
   }
   const text = JSON.stringify(report)
-  if (!frame) return text
+  if (!frame) return { text, hasImage: false }
   const withFrame = JSON.stringify({
     ...report,
     frame: {
@@ -84,7 +87,9 @@ export function reportText(input: ReportInput): string {
       jpeg: Buffer.from(frame.jpeg).toString("base64"),
     },
   })
-  return Buffer.byteLength(withFrame) <= REPORT_MAX_BYTES ? withFrame : text
+  return Buffer.byteLength(withFrame) <= REPORT_MAX_BYTES
+    ? { text: withFrame, hasImage: true }
+    : { text, hasImage: false }
 }
 
 const AnswerSchema = z.object({
@@ -128,16 +133,24 @@ export function readAnswer(
   return { monitoring: answer.data.monitoring, alerts }
 }
 
+/** What tells an alert from the others: a server may number those of each job from one. */
+export const alertKey = ({
+  jobId,
+  id,
+}: Pick<SupervisionAlert, "jobId" | "id">) => `${jobId} ${id}`
+
 /** The alerts to show once an answer came: each once, and none the user has acknowledged. */
 export function withNewAlerts(
   shown: readonly SupervisionAlert[],
   answered: readonly SupervisionAlert[],
+  /** Their `alertKey`s. */
   acknowledged: ReadonlySet<string>
 ): readonly SupervisionAlert[] {
-  const known = new Set([...shown.map(({ id }) => id), ...acknowledged])
-  const added = answered.filter(({ id }) => {
-    if (known.has(id)) return false
-    known.add(id)
+  const known = new Set([...shown.map(alertKey), ...acknowledged])
+  const added = answered.filter((alert) => {
+    const key = alertKey(alert)
+    if (known.has(key)) return false
+    known.add(key)
     return true
   })
   return added.length ? [...shown, ...added].slice(0, MAX_ALERTS) : shown

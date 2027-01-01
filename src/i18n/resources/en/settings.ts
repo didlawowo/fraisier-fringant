@@ -89,7 +89,7 @@ export const enSettings = {
     token: "Access token",
     tokenHint:
       "Created on the server. It is encrypted on this computer and sent only to this server.",
-    saved: "Saved. The next job is watched, or the one under way.",
+    saved: "Saved. The job under way, or the next one, will be watched.",
   },
   pcb: {
     executable: "pcb2gcode executable",

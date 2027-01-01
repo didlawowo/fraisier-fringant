@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import {
   REPORT_MAX_BYTES,
+  alertKey,
   readAnswer,
   reportText,
   withNewAlerts,
@@ -69,7 +70,7 @@ function setup(send: SupervisionOptions["send"]) {
   let secret: string | null = null
   let machine = withJob(null)
   const stopCamera = vi.fn()
-  const watchCamera = vi.fn(() => stopCamera)
+  const watchCamera = vi.fn<SupervisionOptions["watchCamera"]>(() => stopCamera)
   const onAlert = vi.fn()
   const service = new SupervisionService({
     settings: memoryFile(),
@@ -108,11 +109,14 @@ describe("a report", () => {
   it("leaves out an image that would make it too large, and only that", () => {
     const small = { jpeg: new Uint8Array(9_000), receivedAt: 1_900 }
     const large = { jpeg: new Uint8Array(80_000), receivedAt: 1_900 }
-    expect(JSON.parse(reportText({ ...input, frame: small })).frame).toEqual({
+    expect(
+      JSON.parse(reportText({ ...input, frame: small }).text).frame
+    ).toEqual({
       receivedAt: "1970-01-01T00:00:01.900Z",
       jpeg: Buffer.from(small.jpeg).toString("base64"),
     })
-    const text = reportText({ ...input, frame: large })
+    const { text, hasImage } = reportText({ ...input, frame: large })
+    expect(hasImage).toBe(false)
     expect(Buffer.byteLength(text)).toBeLessThanOrEqual(REPORT_MAX_BYTES)
     expect(JSON.parse(text)).toMatchObject({
       frame: null,
@@ -148,7 +152,13 @@ describe("an answer", () => {
     const a = { ...alert(), jobName: "x" }
     expect(withNewAlerts([], [a, a], new Set())).toEqual([a])
     expect(withNewAlerts([a], [a], new Set())).toEqual([a])
-    expect(withNewAlerts([], [a], new Set(["a1"]))).toEqual([])
+    expect(withNewAlerts([], [a], new Set([alertKey(a)]))).toEqual([])
+    // A server may number the alerts of each job from one.
+    const other = { ...a, jobId: "job-2" }
+    expect(withNewAlerts([a], [other], new Set([alertKey(a)]))).toEqual([
+      a,
+      other,
+    ])
   })
 })
 
@@ -224,7 +234,7 @@ describe("the service", () => {
     // The alert outlives the job, until the user has seen it.
     expect(service.snapshot()).toMatchObject({ link: "idle" })
     expect(service.snapshot().alerts).toHaveLength(1)
-    expect(service.acknowledge("a1").alerts).toEqual([])
+    expect(service.acknowledge(alert()).alerts).toEqual([])
   })
 
   it("says that nobody watches once the server is silent, and that it is back", async () => {
@@ -257,9 +267,99 @@ describe("the service", () => {
     show(job())
     await vi.advanceTimersByTimeAsync(100)
     show(null)
+    // The machine goes on telling its state: the end is not sent any faster.
+    for (let count = 0; count < 10; count++) {
+      await vi.advanceTimersByTimeAsync(100)
+      show(null)
+    }
+    expect(phases).toEqual(["running", "lost"])
     await vi.advanceTimersByTimeAsync(60_000)
     expect(phases).toEqual(["running", ...Array(5).fill("lost")])
+    // Its program may go on: the user is told until the machine is seen at rest.
+    expect(service.snapshot().link).toBe("disconnected")
+    const seen = (state: string) =>
+      service.machineChanged({
+        ...withJob(null),
+        connection: { ...withJob(null).connection, status: "connected" },
+        telemetry: { state },
+      } as MachineSnapshot)
+    seen("Run")
+    expect(service.snapshot().link).toBe("disconnected")
+    seen("Idle")
     expect(service.snapshot().link).toBe("idle")
+  })
+
+  it("says that the supervision sees nothing when no image can be sent", async () => {
+    const { service, show, watchCamera } = setup(async () => ({
+      kind: "answered",
+      text: answer(),
+    }))
+    await service.configure({ address: ADDRESS, token: TOKEN })
+    show(job())
+    await vi.advanceTimersByTimeAsync(8_000)
+    expect(service.snapshot().monitoring).toBe("watching")
+    const image = (size: number) =>
+      watchCamera.mock.calls[0]?.[0]({
+        kind: "frame",
+        jpeg: new Uint8Array(size),
+        receivedAt: 1,
+      })
+    image(80_000)
+    await vi.advanceTimersByTimeAsync(4_000)
+    expect(service.snapshot()).toMatchObject({
+      link: "watched",
+      monitoring: "blind",
+    })
+    image(9_000)
+    await vi.advanceTimersByTimeAsync(1_500)
+    expect(service.snapshot().monitoring).toBe("watching")
+  })
+
+  it("never has two requests under way, and follows one job with the next", async () => {
+    const jobs: string[] = []
+    let under = 0
+    let most = 0
+    const { service, show, watchCamera, stopCamera } = setup(
+      async (_target, body) => {
+        most = Math.max(most, ++under)
+        await new Promise((resolve) => setTimeout(resolve, 1_500))
+        under--
+        const { id, phase } = JSON.parse(body).job
+        jobs.push(`${id} ${phase}`)
+        return { kind: "answered", text: answer() }
+      }
+    )
+    await service.configure({ address: ADDRESS, token: TOKEN })
+    show(job())
+    await vi.advanceTimersByTimeAsync(500)
+    show(job({ phase: "completed", endedAt: 2_000 }))
+    show(job({ id: "job-2" }))
+    await vi.advanceTimersByTimeAsync(3_000)
+    expect(most).toBe(1)
+    expect(jobs).toEqual(["job-1 running", "job-1 completed"])
+    await vi.advanceTimersByTimeAsync(1_500)
+    expect(jobs[2]).toBe("job-2 running")
+    expect(watchCamera).toHaveBeenCalledTimes(2)
+    expect(stopCamera).toHaveBeenCalledTimes(1)
+  })
+
+  it("asks a server that refuses the token less often, and stops once removed", async () => {
+    const send = vi.fn<SupervisionOptions["send"]>(async () => ({
+      kind: "refused",
+    }))
+    const { service, show } = setup(send)
+    await service.configure({ address: ADDRESS, token: TOKEN })
+    show(job())
+    await vi.advanceTimersByTimeAsync(10_500)
+    expect(send).toHaveBeenCalledTimes(2)
+    expect(service.snapshot().link).toBe("refused")
+    await service.forget()
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(send).toHaveBeenCalledTimes(2)
+    expect(service.snapshot()).toMatchObject({
+      configuration: null,
+      link: "idle",
+    })
   })
 
   it("gives the token kept to no other server", async () => {

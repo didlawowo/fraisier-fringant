@@ -1,6 +1,6 @@
 import { useEffect } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import type { SupervisionSetup } from "./contract/supervision"
+import type { AlertReference, SupervisionSetup } from "./contract/supervision"
 import { useHost } from "./host-context"
 
 const supervisionKeys = { snapshot: ["supervision", "snapshot"] as const }
@@ -47,7 +47,8 @@ export function useForgetSupervision() {
 export function useAcknowledgeAlert() {
   const supervision = useHost().supervision
   return useMutation({
-    mutationFn: (id: string) => supervision.acknowledge(id),
+    mutationFn: ({ id, jobId }: AlertReference) =>
+      supervision.acknowledge({ id, jobId }),
     retry: false,
   })
 }

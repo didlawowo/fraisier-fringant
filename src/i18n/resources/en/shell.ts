@@ -249,6 +249,9 @@ export const enShell = {
     look: "Look at the machine. OpenSpindle did not stop it.",
     lost: "The job is no longer watched",
     lostDetail: "The supervision server does not answer.",
+    disconnected: "The job is no longer watched",
+    disconnectedDetail:
+      "The connection to the machine is lost. Its program may be going on.",
     refused: "The job is not watched",
     refusedDetail:
       "The supervision server refuses the access token, or it is missing.",

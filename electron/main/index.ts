@@ -27,7 +27,12 @@ import { FileService } from "./services/file-service"
 import { storedFusionCredentials } from "./services/fusion-credentials"
 import { FusionService } from "./services/fusion-service"
 import { KeptWorkspace } from "./services/kept-workspace"
-import { nativeMessage, nativeText, setNativeLanguage } from "./native-text"
+import {
+  alertTitle,
+  nativeMessage,
+  nativeText,
+  setNativeLanguage,
+} from "./native-text"
 import { LanguageService } from "./services/language-service"
 import { MenuBus } from "./services/menu-bus"
 import { OpenedFileBus } from "./services/opened-files"
@@ -178,11 +183,13 @@ function start(diagnostics: Diagnostics, openedFiles: OpenedFileBus) {
     watchCamera: (listener) => machine.watchCamera(listener),
     machine: () => machine.snapshot,
     appVersion: app.getVersion(),
-    onAlert: ({ jobName, message }) => {
+    onAlert: ({ kind, jobName, message }) => {
       if (!Notification.isSupported()) return
       alertNotification = new Notification({
         title: nativeText("supervision.alert", { job: jobName }),
-        body: message ?? nativeText("supervision.look"),
+        body: [alertTitle(kind), message, nativeText("supervision.look")]
+          .filter(Boolean)
+          .join("\n"),
       })
       alertNotification.on("click", () => {
         const window = currentWindow()

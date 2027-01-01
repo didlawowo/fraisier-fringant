@@ -54,6 +54,7 @@ import type {
   PowerForget,
 } from "./contract/machine-power"
 import type {
+  AlertReference,
   SupervisionSetup,
   SupervisionSnapshot,
 } from "./contract/supervision"
@@ -161,7 +162,7 @@ export interface SupervisionHost {
   subscribe: (listener: (snapshot: SupervisionSnapshot) => void) => () => void
   configure: (setup: SupervisionSetup) => Promise<SupervisionSnapshot>
   forget: () => Promise<SupervisionSnapshot>
-  acknowledge: (id: string) => Promise<SupervisionSnapshot>
+  acknowledge: (alert: AlertReference) => Promise<SupervisionSnapshot>
 }
 
 /** Discover live NC programs in Fusion; reading posts the selected program for import. */

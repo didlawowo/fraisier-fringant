@@ -28,6 +28,16 @@ export const MonitoringSchema = z.enum([
 ])
 export type Monitoring = z.infer<typeof MonitoringSchema>
 
+/** The alerts the app names itself; any other reads as a problem. */
+const NAMED_ALERTS = [
+  "part-moved",
+  "camera-silent",
+  "machine-frozen",
+  "tool-lost",
+] as const
+export const alertName = (kind: string) =>
+  NAMED_ALERTS.find((name) => name === kind) ?? "other"
+
 export const SupervisionAlertSchema = z.strictObject({
   id: z.string().min(1).max(200),
   jobId: z.string().min(1).max(200),
@@ -42,6 +52,7 @@ export type SupervisionAlert = z.infer<typeof SupervisionAlertSchema>
 /**
  * `idle`: no job runs, so nothing is sent. `waiting`: no answer yet, but not for long. `watched`:
  * the server answers. `lost`: it has not for several seconds. `refused`: it refuses the token.
+ * `disconnected`: the machine went away during the job, which may go on without being reported.
  */
 export const SupervisionLinkSchema = z.enum([
   "idle",
@@ -49,6 +60,7 @@ export const SupervisionLinkSchema = z.enum([
   "watched",
   "lost",
   "refused",
+  "disconnected",
 ])
 export type SupervisionLink = z.infer<typeof SupervisionLinkSchema>
 
@@ -62,6 +74,8 @@ export const SupervisionSnapshotSchema = z.strictObject({
   alerts: z.array(SupervisionAlertSchema),
 })
 export type SupervisionSnapshot = z.infer<typeof SupervisionSnapshotSchema>
+
+export type AlertReference = Pick<SupervisionAlert, "id" | "jobId">
 
 export const SupervisionSetupSchema = z.strictObject({
   address: z.string().max(2048),
@@ -88,7 +102,7 @@ export const supervisionMethods = {
     timeoutMs: 15_000,
   },
   "supervision.acknowledge": {
-    params: z.strictObject({ id: z.string().max(200) }),
+    params: SupervisionAlertSchema.pick({ id: true, jobId: true }),
     result: SupervisionSnapshotSchema,
     timeoutMs: 15_000,
   },

@@ -106,7 +106,7 @@ export function createHostHandlers(
       "supervision.snapshot": () => supervision.snapshot(),
       "supervision.configure": (setup) => supervision.configure(setup),
       "supervision.forget": () => supervision.forget(),
-      "supervision.acknowledge": ({ id }) => supervision.acknowledge(id),
+      "supervision.acknowledge": (alert) => supervision.acknowledge(alert),
       "simulator.status": () => services.simulator.status(),
       "simulator.update": (patch) => services.simulator.update(patch),
       "app.setLanguage": ({ preference }) => {
