@@ -47,7 +47,7 @@ export type WorkspaceDialog =
   | {
       readonly kind: "add-operation"
       /** Opens the PCB importer directly. */
-      readonly preset?: "pcb"
+      readonly preset?: "pcb" | "contour"
     }
   /** The pieces and clamps the bed's photo shows, chosen for new plates. */
   | { readonly kind: "bed-pieces" }

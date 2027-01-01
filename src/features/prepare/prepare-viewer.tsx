@@ -1,4 +1,5 @@
-import { useContour } from "@/features/contour/use-contour"
+import { contourMarkers } from "@/features/contour/shown-problems"
+import { contourExtraKey, useContour } from "@/features/contour/use-contour"
 import { usePart } from "@/features/part/use-part"
 import { SurveyView } from "./survey-view"
 import {
@@ -371,7 +372,7 @@ export function PrepareViewer() {
     contour.extra.forEach((item, index) => {
       const marker = viewerProblem(
         contour.plate.id,
-        "contour-extra-" + index,
+        contourExtraKey(index),
         item
       )
       if (marker) {
@@ -379,8 +380,22 @@ export function PrepareViewer() {
         diagnostics.set(problemMarkerId(marker), item)
       }
     })
-    return { problems, diagnostics }
-  }, [contour, baseProblems])
+    const own = problems.filter((problem) => {
+      const found = diagnostics.get(problemMarkerId(problem))
+      return (
+        problem.plateId === contour.plate.id &&
+        found &&
+        diagnosticOperation(found) === contour.operation.id
+      )
+    })
+    return {
+      problems: [
+        ...problems.filter((problem) => !own.includes(problem)),
+        ...contourMarkers(contour.plate, contour.source, own, focus),
+      ],
+      diagnostics,
+    }
+  }, [contour, baseProblems, focus])
   const results = useDesignRuleResults()
   const showProblem = useShowProblem()
   // A design rule violation is marked while it is shown.

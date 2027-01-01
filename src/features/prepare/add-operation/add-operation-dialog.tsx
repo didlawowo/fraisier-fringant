@@ -25,7 +25,7 @@ export function AddOperationDialog({
   preset,
   onClose,
 }: {
-  preset?: "pcb"
+  preset?: "pcb" | "contour"
   onClose: () => void
 }) {
   const { t } = useTranslation("prepare")

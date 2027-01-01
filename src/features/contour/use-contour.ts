@@ -18,6 +18,9 @@ import {
 } from "@/domain/diagnostics"
 import type { Plate } from "@/domain/plate/plate"
 
+/** The key of one of a contour's own problems (`extra`), in lists and in the 3D view. */
+export const contourExtraKey = (index: number) => `contour-extra-${index}`
+
 export function useContour(plate: Plate | null, id: string | null) {
   const tools = useWorkspace((state) => state.tools)
   const plates = useWorkspace((state) => state.plates)

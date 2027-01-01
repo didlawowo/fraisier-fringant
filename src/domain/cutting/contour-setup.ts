@@ -60,6 +60,19 @@ export function missingRates(values: Partial<Rates>) {
     (key) => !values[key] || values[key] <= 0 || !Number.isFinite(values[key])
   )
 }
+/**
+ * The tool a new contour starts with, the widest that has all its rates, with them: the contour is
+ * placed first and its settings are reviewed afterwards. Null when every tool lacks a rate.
+ */
+export function startingTool(
+  tools: readonly Tool[]
+): { tool: Tool; values: Rates } | null {
+  for (const tool of cutters(tools)) {
+    const values = presetRates(tool)
+    if (!missingRates(values).length) return { tool, values: values as Rates }
+  }
+  return null
+}
 export const loosePartRisk = (count: number) => count < 2
 export const cutDepth = (stock: Stock, overcut: number) =>
   stock.height + overcut
