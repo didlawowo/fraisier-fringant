@@ -36,6 +36,7 @@ import {
 } from "@/domain/fixtures/bed-pieces"
 import type { BedPiece } from "@/domain/fixtures/bed-pieces"
 import {
+  cutoutKeys,
   drawnPieces,
   frameOf,
   isWithin,
@@ -207,7 +208,9 @@ function PieceChoices({
           width: null,
           depth: null,
           thickness: NaN,
-          filled: doubtfulPieceCutouts(seen),
+          filled: doubtfulPieceCutouts(seen).flatMap((key) =>
+            cutoutKeys(key, [])
+          ),
         })),
         clamps: clamps.map((): ClampChoice => ({ taken: true, turned: false })),
         /** Null while the user has said nothing of the hole. */
@@ -317,8 +320,8 @@ function PieceChoices({
   // Deliberately not every dependency: the heights and the user alone move pieces
   const standing = useMemo(() => bedPieces(found, tops), [found, tops.join()])
   const pieces = useMemo(
-    () => drawnPieces(found, standing, choices, tops),
-    [standing, choices]
+    () => drawnPieces(found, standing, choices, tops, seen),
+    [standing, choices, seen]
   )
   /** The plate whose stock a piece is chosen to be; undefined for a new plate. */
   const targetOf = (index: number): Candidate | undefined => {
@@ -389,12 +392,13 @@ function PieceChoices({
   const clear = new Set(
     openHoles(
       holes,
-      around,
+      there,
       clamps.flatMap(({ fixture }, index) => {
         const { taken, turned } = clampChoices[index]
         if (!taken) return []
         return [turned ? endForEnd(fixture) : fixture]
-      })
+      }),
+      placed
     )
   )
   /** The holes a screw can be in, and those the user put one in, whatever covers it since. */
@@ -444,8 +448,20 @@ function PieceChoices({
   const fill = (index: number, cut: string) =>
     form.setFieldValue(`pieces[${index}]`, (choice) => ({
       ...choice,
-      filled: [...new Set([...choice.filled, cut])],
+      filled: [
+        ...new Set([
+          ...choice.filled,
+          ...cutoutKeys(cut, shown[index].cutouts),
+        ]),
+      ],
     }))
+  const unfill = (index: number, cut: string) => {
+    const keys = cutoutKeys(cut, shown[index].cutouts)
+    form.setFieldValue(`pieces[${index}]`, (choice) => ({
+      ...choice,
+      filled: choice.filled.filter((key) => !keys.includes(key)),
+    }))
+  }
   const removePiece = (index: number) => {
     setSelected(null)
     form.setFieldValue(`pieces[${index}]`, (choice) => ({
@@ -872,13 +888,9 @@ function PieceChoices({
                                       id={`${key}-${cut}`}
                                       checked={!choice.filled.includes(cut)}
                                       onCheckedChange={(checked) =>
-                                        change({
-                                          filled: checked
-                                            ? choice.filled.filter(
-                                                (other) => other !== cut
-                                              )
-                                            : [...choice.filled, cut],
-                                        })
+                                        checked === true
+                                          ? unfill(index, cut)
+                                          : fill(index, cut)
                                       }
                                     />
                                     <FieldContent>

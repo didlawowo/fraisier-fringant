@@ -165,34 +165,65 @@ const areaOf = (frame: PhotoFrame) => {
   return width * depth
 }
 
+/** The bed seen along a piece, missing from the one under it apart from that piece's own place. */
+const besideKey = (index: number) => `beside-${index}`
+
+/**
+ * The keys a cut-out is left out or taken back with: that of a piece's place stands for the bed
+ * seen along it too, until the two are apart.
+ */
+export function cutoutKeys(key: string, cutouts: readonly BedCutout[]) {
+  const index = /^piece-(\d+)$/.exec(key)?.[1]
+  if (index === undefined) return [key]
+  const beside = besideKey(Number(index))
+  return cutouts.some((cut) => cut.key === beside) ? [key] : [key, beside]
+}
+
+/** Whether a frame holds all of another one. */
+const holds = (frame: PhotoFrame, inner: PhotoFrame) =>
+  areaOf(around(frame, inner)) <= areaOf(frame) + 0.01
+
+/** The place a piece takes in the one under it, with the gap around it. */
+const placeIn = ({ min, max }: PhotoFrame): PhotoFrame => ({
+  min: [min[0] - NOTCH_GAP, min[1] - NOTCH_GAP],
+  max: [max[0] + NOTCH_GAP, max[1] + NOTCH_GAP],
+})
+
+const isNotch = (a: PhotoFrame, b: PhotoFrame) =>
+  Math.min(...sizesOf(overlap(a, b))) >= LEAST_NOTCH
+
 /**
  * The pieces as corrected, in the order of `edits`: those of `found` (`bedPieces` at `tops`)
  * first, then those added. A removed one stays in its place, and takes none in the others, where
  * the opening it lay in stays to be checked. As soon as one of two pieces is redrawn, the place one
  * takes in the other follows from where both are: in the one it was found in, or else in the larger.
+ * `seen` is the pieces where the photo shows them: which piece is cut out, and the cut-outs' keys,
+ * are told there, so that they stay those the user sees whatever the heights.
  */
 export function drawnPieces(
   findings: BedFindings,
   found: readonly BedPiece[],
   edits: readonly PieceEdit[],
-  tops: readonly number[]
+  tops: readonly number[],
+  seen: readonly BedPiece[] = found
 ): BedPiece[] {
   const frames = edits.map(({ frame }, index) =>
     frame ? atHeight(findings, frame, tops[index] ?? 0) : frameOf(found[index])
   )
-  const cutFor = (index: number, other: number) =>
-    found.at(index)?.cutouts.find(({ key }) => key === pieceKey(other))
+  const shown = edits.map(({ frame }, index) => frame ?? frameOf(seen[index]))
+  const cutFor = (pieces: readonly BedPiece[], index: number, other: number) =>
+    pieces.at(index)?.cutouts.find(({ key }) => key === pieceKey(other))
   /** Whether the first of two pieces is the one cut out for the other. */
   const givesWay = (index: number, other: number) => {
-    if (cutFor(index, other)) return true
-    if (cutFor(other, index)) return false
-    const [own, others] = [areaOf(frames[index]), areaOf(frames[other])]
+    if (cutFor(seen, index, other)) return true
+    if (cutFor(seen, other, index)) return false
+    const [own, others] = [areaOf(shown[index]), areaOf(shown[other])]
     return own === others ? index < other : own > others
   }
   /** What a piece takes out of another one. */
   const placeOf = (index: number, other: number): Taken[] => {
     const key = pieceKey(other)
-    const first = cutFor(index, other)
+    const first = cutFor(found, index, other)
     const asFound = !edits[index].frame && !edits[other].frame
     if (edits[other].removed || asFound) {
       if (!first) return []
@@ -201,22 +232,40 @@ export function drawnPieces(
         { ...first, frame, ...(edits[other].removed && { doubtful: true }) },
       ]
     }
-    const shared = overlap(frames[index], frames[other])
-    const beside = first?.beside
-    const seen: Taken[] = beside
-      ? [{ key: `beside-${other}`, frame: beside, doubtful: true }]
-      : []
-    if (Math.min(...sizesOf(shared)) < LEAST_NOTCH) return seen
-    if (!givesWay(index, other)) return []
-    const { min, max } = frames[other]
-    const frame: PhotoFrame = {
-      min: [min[0] - NOTCH_GAP, min[1] - NOTCH_GAP],
-      max: [max[0] + NOTCH_GAP, max[1] + NOTCH_GAP],
+    const isCut =
+      givesWay(index, other) && isNotch(frames[index], frames[other])
+    const place: Taken = {
+      key,
+      frame: placeIn(frames[other]),
+      doubtful: true,
     }
-    // The bed seen along that piece is part of its place, unless it was moved away from there.
-    if (beside && Math.min(...sizesOf(overlap(frame, beside))) >= 0)
-      return [{ key, frame: around(frame, beside), doubtful: true }]
-    return [{ key, frame, doubtful: true }, ...seen]
+    const beside = first?.beside
+    if (!beside) return isCut ? [place] : []
+    const isShownCut =
+      givesWay(index, other) && isNotch(shown[index], shown[other])
+    // Only the bed seen along that piece shows on the photo: it keeps the name it was found with.
+    if (!isShownCut)
+      return [
+        { key, frame: beside, doubtful: true },
+        ...(isCut ? [{ ...place, key: `over-${other}` }] : []),
+      ]
+    const shownBeside = cutFor(seen, index, other)?.beside ?? beside
+    const shownPlace = overlap(placeIn(shown[other]), shown[index])
+    // One holding the other is one opening; any other two would take material between them.
+    if (holds(shownBeside, shownPlace) || holds(shownPlace, shownBeside))
+      return [
+        {
+          key,
+          frame: isCut
+            ? around(overlap(place.frame, frames[index]), beside)
+            : beside,
+          doubtful: true,
+        },
+      ]
+    return [
+      ...(isCut ? [place] : []),
+      { key: besideKey(other), frame: beside, doubtful: true },
+    ]
   }
   return edits.map(({ frame: redrawn, cuts }, index): BedPiece => {
     const frame = frames[index]

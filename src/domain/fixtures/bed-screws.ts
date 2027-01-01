@@ -178,15 +178,24 @@ export function countsAsScrew(hole: BedHole, pieces: readonly SeenPiece[]) {
   return outlines.length > 1 && near(convexHull(outlines.flat()), NEAR_WAY)
 }
 
-/** The bed's holes a screw can stand in beside the pieces and clamps: neither under one of the pieces nor that of a clamp's own screw. */
+/**
+ * The bed's holes a screw can stand in beside the pieces and clamps: neither under one of the
+ * pieces nor that of a clamp's own screw. With `placed`, where those pieces' stock goes, a hole is
+ * under one only if it is so both ways: a screw seen beside a piece stays whatever size is typed.
+ */
 export function openHoles(
   holes: readonly BedHole[],
   pieces: readonly SeenPiece[],
-  clamps: readonly FixtureInstance[]
+  clamps: readonly FixtureInstance[],
+  placed: readonly SeenPiece[] = pieces
 ): BedHole[] {
   const isHeld = heldBy(clamps)
   return holes.filter(
-    ({ at }) => !pieces.some((piece) => liesOver(piece, at)) && !isHeld(at)
+    ({ at }) =>
+      !isHeld(at) &&
+      ![pieces, placed].every((each) =>
+        each.some((piece) => liesOver(piece, at))
+      )
   )
 }
 

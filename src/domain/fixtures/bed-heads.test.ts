@@ -290,6 +290,19 @@ describe("openHoles", () => {
     ])
   })
 
+  test("keeps a screw seen against a piece whose typed size goes over it", () => {
+    const seen = {
+      corner: [100, 0],
+      width: 100,
+      depth: 80,
+      cutouts: [],
+    } as const
+    const typed = { ...seen, corner: [50, 0], width: 200 } as const
+    const stop = { at: [92, 40], head: true, hidden: false } as const
+    const under = { at: [150, 40], head: true, hidden: false } as const
+    expect(openHoles([stop, under], [seen], [], [typed])).toEqual([stop])
+  })
+
   test("leaves out the clamp's own screw only", () => {
     const clamp = clampAt(0, 0)
     const slot = clampSlot(clamp)

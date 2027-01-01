@@ -161,6 +161,37 @@ describe("drawnPieces", () => {
     expect(cuts([130, 130], [180, 180])).toEqual([opening])
   })
 
+  test("a piece moved off the bed seen beside it takes no material between the two", () => {
+    const opened = piece([0, 0], 100, [
+      {
+        key: "piece-1",
+        cutout: { x: 40, y: 60, width: 20, depth: 40 },
+        beside: { min: [40, 60], max: [60, 100] },
+      },
+    ])
+    const [under] = drawnPieces(
+      findings,
+      [opened, small],
+      [asFound, drawnAt([56, 11], [106, 61])],
+      []
+    )
+    expect(under.cutouts.map(({ key, cutout }) => [key, cutout])).toEqual([
+      ["piece-1", { x: 55, y: 10, width: 45, depth: 52 }],
+      ["beside-1", { x: 40, y: 60, width: 20, depth: 40 }],
+    ])
+  })
+
+  test("which piece is cut out and the cut-outs' keys stay those of the photo at any height", () => {
+    const pieces = [piece([0, 0], 80), piece([60, 0], 78)]
+    const edits = [drawnAt([0, 0], [80, 80]), drawnAt([60, 0], [138, 78])]
+    const keys = (tops: number[]) =>
+      drawnPieces(findings, pieces, edits, tops).map(({ cutouts }) =>
+        cutouts.map(({ key }) => key)
+      )
+    expect(keys([])).toEqual([["piece-1"], []])
+    expect(keys([20, 0])).toEqual([["piece-1"], []])
+  })
+
   test("a cut-out drawn by hand stays, for good or until its piece is off it", () => {
     const held: PieceEdit = {
       ...asFound,
