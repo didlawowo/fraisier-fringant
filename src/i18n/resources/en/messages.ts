@@ -1534,6 +1534,10 @@ export const enMessages = {
   powerRestartNotRecorded:
     "OpenSpindle could not write to this computer's disk, which a restart needs in case it is cut short. Free some space, or turn the machine off, then on.",
   powerBusy: "The outlet is being changed. Wait until it is done.",
+  supervisionAddress:
+    "Enter the supervision server's full address, starting with http:// or https://.",
+  supervisionToken: "Enter the supervision server's access token.",
+  supervisionBusy: "The settings are being saved.",
   powerNotConfigured: "Choose the machine's outlet in Settings › Power.",
   postProcessor: "Post processor",
   prepare: "Prepare {{p0}}",

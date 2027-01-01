@@ -53,6 +53,10 @@ import type {
   PowerSetup,
   PowerForget,
 } from "./contract/machine-power"
+import type {
+  SupervisionSetup,
+  SupervisionSnapshot,
+} from "./contract/supervision"
 import type { MenuCommand } from "./contract/menu"
 import type {
   FusionConnectionSnapshot,
@@ -149,6 +153,15 @@ export interface MachinePowerHost {
   refresh: () => Promise<MachinePowerSnapshot>
   /** One command the user confirmed, sent once; what the outlet reports then tells how it went. */
   run: (request: PowerRun) => Promise<PowerOutcome>
+}
+
+/** The server that watches the machine during a job, and its alerts. Never acts on the machine. */
+export interface SupervisionHost {
+  snapshot: () => Promise<SupervisionSnapshot>
+  subscribe: (listener: (snapshot: SupervisionSnapshot) => void) => () => void
+  configure: (setup: SupervisionSetup) => Promise<SupervisionSnapshot>
+  forget: () => Promise<SupervisionSnapshot>
+  acknowledge: (id: string) => Promise<SupervisionSnapshot>
 }
 
 /** Discover live NC programs in Fusion; reading posts the selected program for import. */
@@ -250,6 +263,7 @@ export interface Host {
   readonly files: FileHost
   readonly fusion: FusionHost
   readonly power: MachinePowerHost
+  readonly supervision: SupervisionHost
   readonly storage: StoragePort
   readonly models: ModelStore
   readonly menu: MenuHost

@@ -1,7 +1,7 @@
 import { useRef, useState } from "react"
 import type { CSSProperties } from "react"
 import { useTranslation } from "react-i18next"
-import { CircuitBoard, Lock, Power, SlidersHorizontal } from "lucide-react"
+import { CircuitBoard, Eye, Lock, Power, SlidersHorizontal } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import {
@@ -19,17 +19,24 @@ import { GeneralSettings } from "./general-settings"
 import { PrivacySettings } from "./privacy-settings"
 import { MachinePowerSettings } from "@/features/machine-power/machine-power-settings"
 import { PcbSettings } from "@/features/pcb/pcb-settings"
+import { SupervisionSettings } from "@/features/supervision/supervision-settings"
 
-export type SettingsSection = "general" | "power" | "pcb" | "privacy"
+export type SettingsSection =
+  "general" | "power" | "supervision" | "pcb" | "privacy"
 
 const SECTIONS: ReadonlyArray<{
   id: SettingsSection
   labelKey:
-    "sections.general" | "sections.power" | "sections.pcb" | "sections.privacy"
+    | "sections.general"
+    | "sections.power"
+    | "sections.supervision"
+    | "sections.pcb"
+    | "sections.privacy"
   icon: LucideIcon
 }> = [
   { id: "general", labelKey: "sections.general", icon: SlidersHorizontal },
   { id: "power", labelKey: "sections.power", icon: Power },
+  { id: "supervision", labelKey: "sections.supervision", icon: Eye },
   { id: "pcb", labelKey: "sections.pcb", icon: CircuitBoard },
   { id: "privacy", labelKey: "sections.privacy", icon: Lock },
 ]
@@ -40,6 +47,8 @@ function SectionContent({ section }: { section: SettingsSection }) {
       return <GeneralSettings />
     case "power":
       return <MachinePowerSettings />
+    case "supervision":
+      return <SupervisionSettings />
     case "pcb":
       return <PcbSettings />
     case "privacy":

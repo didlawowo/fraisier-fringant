@@ -112,6 +112,10 @@ model {
         description 'Lit, allume et éteint la prise de la machine ; refuse de couper pendant un travail, ne réessaie jamais seul'
         metadata { source 'electron/main/power' }
       }
+      surveillance = component 'Surveillance du travail' {
+        description 'Envoie images et état pendant un travail, garde les alertes reçues ; n’agit jamais sur la machine'
+        metadata { source 'electron/main/supervision' }
+      }
       pcb = component 'Circuits imprimés' {
         description 'Lance la conversion Gerber en programme'
         metadata { source 'electron/main/pcb' }
@@ -196,7 +200,7 @@ model {
         metadata { source 'electron/main/services/storage-service.ts' }
       }
       reglages = dataset 'Réglages' {
-        description 'Langue, simulateur, circuits, envoi des erreurs, prise de la machine, jetons Fusion et domotique chiffrés'
+        description 'Langue, simulateur, circuits, envoi des erreurs, prise de la machine, serveur de surveillance, jetons Fusion, domotique et surveillance chiffrés'
         metadata { source 'electron/main/index.ts' }
       }
       derniere = dataset 'Dernière machine' {
@@ -251,6 +255,10 @@ model {
   domotique = external 'Home Assistant' {
     description 'Serveur domotique de l’utilisateur ; commande la prise qui alimente la machine'
     metadata { source 'electron/main/power/home-assistant.ts' }
+  }
+  surveillant = external 'Serveur de surveillance' {
+    description 'Serveur de l’utilisateur ; compare les images et signale ce qui bouge'
+    metadata { source 'docs/supervision.md' }
   }
   pcb2gcode = external 'pcb2gcode' {
     description 'Installé par l’utilisateur, sur son ordinateur'
@@ -314,6 +322,10 @@ model {
   app.principal.alimentation -[donnees]-> app.donnees.reglages 'prise et jeton chiffré'
   app.principal.alimentation -[appel]-> domotique 'lit et commande la prise, en HTTP'
   domotique -[appel]-> z1 'coupe et rétablit le courant'
+  app.principal.pont -[appel]-> app.principal.surveillance 'réglages, alertes, J’ai vu'
+  app.principal.surveillance -[donnees]-> app.donnees.reglages 'adresse et jeton chiffré'
+  app.principal.surveillance -[appel]-> app.principal.hote 'lit l’état et la caméra'
+  app.principal.surveillance -[supervision]-> surveillant 'un envoi par seconde, alertes en réponse'
   app.principal.pont -[appel]-> app.principal.simulateur 'réglages'
   app.principal.pont -[appel]-> app.principal.revue 'demandes'
   app.principal.pont -[incident]-> app.principal.diagnostic 'erreurs de la page'

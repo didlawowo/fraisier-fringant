@@ -15,7 +15,7 @@ import type { MachineController } from "./controller.ts"
 import type { TraceEntry } from "./protocol-trace.ts"
 import { MachineError } from "./errors.ts"
 
-/** The app controls the machine; the system menu can read it and stop it. */
+/** The app controls the machine; the main process, the system, can only read it and stop it. */
 export type Principal = { readonly kind: "app" } | { readonly kind: "system" }
 
 /**
@@ -43,8 +43,8 @@ export class MachineGateway {
     return this.controller.protocolTrace()
   }
 
+  /** Reads only: the main process also watches it, for supervision (docs/supervision.md). */
   watchCamera(listener: (event: CameraEvent) => void): () => void {
-    this.requireApp()
     return this.controller.watchCamera(listener)
   }
 

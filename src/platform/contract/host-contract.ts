@@ -16,6 +16,7 @@ import { appMethods } from "./language"
 import { pcbMethods } from "./pcb"
 import { MenuCommandSchema } from "./menu"
 import { machinePowerEvents, machinePowerMethods } from "./machine-power"
+import { supervisionEvents, supervisionMethods } from "./supervision"
 import { modelMethods } from "./models"
 import { simulatorMethods } from "./simulator"
 import { storageMethods } from "./storage"
@@ -51,6 +52,7 @@ export const hostContract = defineContract({
     ...diagnosticsMethods,
     ...fusionMethods,
     ...machinePowerMethods,
+    ...supervisionMethods,
     ...simulatorMethods,
     ...appMethods,
   },
@@ -58,6 +60,7 @@ export const hostContract = defineContract({
     ...diagnosticsEvents,
     ...fusionEvents,
     ...machinePowerEvents,
+    ...supervisionEvents,
     "menu.command": { params: z.undefined(), data: MenuCommandSchema },
     /** Files the system asked the app to open, as it opened them. */
     "files.opened": { params: z.undefined(), data: OpenedFilesSchema },

@@ -76,4 +76,8 @@ export const frNative: UiResources["native"] = {
     notifyBody:
       "L’installation se fait quand vous quittez. Cliquez pour voir les nouveautés ou redémarrer maintenant.",
   },
+  supervision: {
+    alert: "Alerte de surveillance : {{job}}",
+    look: "Regardez la machine. OpenSpindle ne l’a pas arrêtée.",
+  },
 }

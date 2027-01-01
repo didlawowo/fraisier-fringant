@@ -3,6 +3,7 @@ export const enSettings = {
   sections: {
     general: "General",
     power: "Power",
+    supervision: "Supervision",
     pcb: "PCB",
     privacy: "Privacy",
   },
@@ -77,6 +78,18 @@ export const enSettings = {
     saving: "Saving…",
     saved: "Saved. The plug is in the machine menu, at the top right.",
     remove: "Remove",
+  },
+  supervision: {
+    intro:
+      "A server of yours that watches the machine while a job runs. OpenSpindle sends it the camera's images and the state of the job, and shows its alerts. It never stops the machine.",
+    address: "Address for the reports",
+    addressPlaceholder: "http://supervision.local/report",
+    addressInvalid:
+      "Enter a full address, such as http://supervision.local/report.",
+    token: "Access token",
+    tokenHint:
+      "Created on the server. It is encrypted on this computer and sent only to this server.",
+    saved: "Saved. The next job is watched, or the one under way.",
   },
   pcb: {
     executable: "pcb2gcode executable",

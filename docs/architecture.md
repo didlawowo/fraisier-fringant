@@ -9,7 +9,7 @@ An RPC endpoint (`packages/rpc`) serves at most 64 calls at once per budget, a m
 ## Layers
 
 ```
-electron/main/        the main process: window, app:// protocol, menus, services, the machine process's host, the app's Z1 simulator, PCB conversion, the machine's smart plug (machine-power.md)
+electron/main/        the main process: window, app:// protocol, menus, services, the machine process's host, the app's Z1 simulator, PCB conversion, the machine's smart plug (machine-power.md), the supervision of jobs (supervision.md)
 electron/machine/     the machine process: the machine controller, its Node ports and its program thread
 electron/preload/     a generic bridge that hands the renderer its RPC MessagePorts
 packages/rpc          typed RPC: Zod contracts, endpoints, cancellation, subscriptions, transports
@@ -35,9 +35,9 @@ Dependencies point downward: features use app and domain; app uses domain, forma
 
 ## The machine
 
-One `MachineController` (Facade) owns the only connection. Everything reaches it through a `MachineGateway`, a Protection Proxy per principal: the app or the system (menu Stop). The controller lives in a process of its own, the machine process (an Electron utility process, `electron/machine`), so its status polling, its watchdog and Stop run on a loop that does nothing else: nothing the window or the main process does holds them up. Programs are prepared on a worker thread of that process (the `programs` port, `src/machine/core/ports.ts`), as a long one takes most of a second.
+One `MachineController` (Facade) owns the only connection. Everything reaches it through a `MachineGateway`, a Protection Proxy per principal: the app or the system (menu Stop, and the camera for supervision). The controller lives in a process of its own, the machine process (an Electron utility process, `electron/machine`), so its status polling, its watchdog and Stop run on a loop that does nothing else: nothing the window or the main process does holds them up. Programs are prepared on a worker thread of that process (the `programs` port, `src/machine/core/ports.ts`), as a long one takes most of a second.
 
-The main process starts the machine process and hands it a port per principal. The page gets its own: it receives snapshots pushed into the TanStack Query cache and sends commands as mutations, and camera frames never pass through the main process. The main process keeps one as the system principal, for the menu's Stop, keeping the computer awake while connected, the quit prompt and the protocol trace's export. The machine process sends its log records and unexpected errors to the main process, which writes the log and reports them ([Errors and logs](#errors-and-logs)).
+The main process starts the machine process and hands it a port per principal. The page gets its own: it receives snapshots pushed into the TanStack Query cache and sends commands as mutations, and the camera frames it shows never pass through the main process. The main process keeps one as the system principal, for the menu's Stop, keeping the computer awake while connected, the quit prompt, the protocol trace's export and, during a job the user has watched, the reports to their server, camera frames included ([supervision.md](supervision.md)). The machine process sends its log records and unexpected errors to the main process, which writes the log and reports them ([Errors and logs](#errors-and-logs)).
 
 A machine process that stops unexpectedly ends the connection; a running program keeps running on the machine. The main process reports it, starts another, whose snapshots say why, and hands the page a port to it: the page's `MachineLink` then holds another `MachineHost`, whose snapshot revisions and console start over. After three such restarts within a minute it starts none, and the page says the machine process is not running. A machine process started again does not connect by itself; only a launch connects to the last used device.
 

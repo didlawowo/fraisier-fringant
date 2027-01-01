@@ -15,7 +15,10 @@ import {
 import type { MachineSnapshot } from "../../../src/machine/contract/index.ts"
 import type { Principal } from "../../../src/machine/core/gateway.ts"
 import { machineContract } from "../../../src/platform/contract/machine-rpc"
-import type { MachineContract } from "../../../src/platform/contract/machine-rpc"
+import type {
+  CameraEvent,
+  MachineContract,
+} from "../../../src/platform/contract/machine-rpc"
 import type {
   ErrorRecord,
   FromMachine,
@@ -98,6 +101,18 @@ export class MachineHost {
   async stop(): Promise<void> {
     if (!this.system) throw new Error("The machine process is not running.")
     await this.system.call("machine.stop", undefined)
+  }
+
+  /** The camera's images, shared with the app's own views; an error once they stop. */
+  watchCamera(listener: (event: CameraEvent) => void): () => void {
+    const failed = () => listener({ kind: "status", status: "error" })
+    if (!this.system) {
+      failed()
+      return () => {}
+    }
+    return this.system.subscribe("machine.camera", undefined, listener, {
+      onEnd: failed,
+    })
   }
 
   /**

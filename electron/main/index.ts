@@ -1,5 +1,5 @@
 import { createI18n } from "../../src/i18n/core"
-import { Menu, app, dialog, powerSaveBlocker } from "electron"
+import { Menu, Notification, app, dialog, powerSaveBlocker } from "electron"
 import type { BrowserWindow } from "electron"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
@@ -15,6 +15,8 @@ import { confirmQuitDuringPower } from "./power/confirm-quit"
 import { homeAssistant } from "./power/home-assistant"
 import { MachinePowerService } from "./power/machine-power-service"
 import { settingsFile } from "./power/settings-file"
+import { postReport } from "./supervision/report-client"
+import { SupervisionService } from "./supervision/supervision-service"
 import { PcbService } from "./pcb/service"
 import { handleAppProtocol, registerAppScheme } from "./protocol"
 import { createHostHandlers } from "./rpc/host-handlers"
@@ -154,12 +156,40 @@ function start(diagnostics: Diagnostics, openedFiles: OpenedFileBus) {
       const stop =
         Menu.getApplicationMenu()?.getMenuItemById(MACHINE_STOP_ITEM) ?? null
       if (stop) stop.enabled = stopAllowed
+      supervision.machineChanged(snapshot)
     },
     // The page reaches the machine process directly: it gets a port to the new one.
     onRestart: () => {
       const window = currentWindow()
       const port = window && machine.connectApp()
       if (window && port) sendPort(window.webContents, "machine", port)
+    },
+  })
+  // Kept while it shows: a notification that is collected no longer answers a click.
+  let alertNotification: Notification | null = null
+  const supervision: SupervisionService = new SupervisionService({
+    settings: settingsFile(
+      path.join(app.getPath("userData"), "supervision.json")
+    ),
+    secret: encryptedSecret(
+      path.join(app.getPath("userData"), "supervision-token")
+    ),
+    send: postReport,
+    watchCamera: (listener) => machine.watchCamera(listener),
+    machine: () => machine.snapshot,
+    appVersion: app.getVersion(),
+    onAlert: ({ jobName, message }) => {
+      if (!Notification.isSupported()) return
+      alertNotification = new Notification({
+        title: nativeText("supervision.alert", { job: jobName }),
+        body: message ?? nativeText("supervision.look"),
+      })
+      alertNotification.on("click", () => {
+        const window = currentWindow()
+        if (window?.isMinimized()) window.restore()
+        window?.show()
+      })
+      alertNotification.show()
     },
   })
   let powerBlocker: number | null = null
@@ -215,6 +245,7 @@ function start(diagnostics: Diagnostics, openedFiles: OpenedFileBus) {
       simulator,
       language,
       power,
+      supervision,
     }),
     isTrusted: trustedSender(currentWindow, entry.origin),
     machine: () => machine.connectApp(),
@@ -263,6 +294,7 @@ function start(diagnostics: Diagnostics, openedFiles: OpenedFileBus) {
   app.on("will-quit", (event) => {
     if (storageSettled) {
       fusion.dispose()
+      supervision.dispose()
       machine.dispose()
       simulator.dispose()
       pcb.dispose()

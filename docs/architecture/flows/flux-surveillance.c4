@@ -1,0 +1,22 @@
+views {
+  dynamic view flux-surveillance {
+    title 'Séquence : un travail surveillé par un serveur'
+    variant sequence
+    app.principal.hote -[evenement]-> app.principal.surveillance 'un travail commence'
+    app.principal.surveillance -[appel]-> app.principal.hote 'ouvre la caméra, en lecture'
+    loop 'chaque seconde, jusqu’à la fin du travail' {
+      app.principal.surveillance -[supervision]-> surveillant 'état du travail et dernière image'
+      alt {
+        when 'il répond' {
+          app.principal.surveillance <- surveillant 'alertes actives'
+          app.page <- app.principal.surveillance 'affiche chaque alerte nouvelle'
+        }
+        else 'pas de réponse depuis 6 s, ou jeton refusé' {
+          app.page <- app.principal.surveillance 'le travail n’est plus surveillé'
+        }
+      }
+    }
+    utilisateur -[appel]-> app.page 'juge, arrête lui-même ou choisit J’ai vu'
+    app.principal.surveillance -[supervision]-> surveillant 'fin du travail, cinq essais au plus'
+  }
+}

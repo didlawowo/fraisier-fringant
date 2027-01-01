@@ -5,6 +5,7 @@ export const frSettings: UiResources["settings"] = {
   sections: {
     general: "Général",
     power: "Alimentation",
+    supervision: "Surveillance",
     pcb: "PCB",
     privacy: "Confidentialité",
   },
@@ -82,6 +83,18 @@ export const frSettings: UiResources["settings"] = {
     saved:
       "Enregistré. La prise est dans le menu de la machine, en haut à droite.",
     remove: "Retirer",
+  },
+  supervision: {
+    intro:
+      "Un serveur à vous, qui surveille la machine pendant un travail. OpenSpindle lui envoie les images de la caméra et l’état du travail, et affiche ses alertes. Il n’arrête jamais la machine.",
+    address: "Adresse d’envoi",
+    addressPlaceholder: "http://surveillance.local/rapport",
+    addressInvalid:
+      "Saisissez une adresse complète, comme http://surveillance.local/rapport.",
+    token: "Jeton d’accès",
+    tokenHint:
+      "Créé sur le serveur. Il est chiffré sur cet ordinateur et n’est envoyé qu’à ce serveur.",
+    saved: "Enregistré. Le prochain travail est surveillé, ou celui en cours.",
   },
   pcb: {
     executable: "Exécutable pcb2gcode",
