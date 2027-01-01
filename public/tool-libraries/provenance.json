@@ -279,6 +279,15 @@
         "f_n": 0.09521428571428571
       },
       "evidence": "SpeTool's W04801 preset plunges at 13333 mm/min, over three times its 4000 mm/min cutting feed. Its ramp feed is 1333 mm/min, and W04802's preset plunges at its ramp feed, a third of its cutting feed, so 13333 has one 3 too many; the feed per revolution follows the plunge feed. The Dreanique W2B-R3.0-L24, the same tool, takes the corrected preset."
+    },
+    {
+      "guid": "74b02357-8783-491b-b6b6-dadc8ecb9773",
+      "vendorDescription": "SpeTool W04508 UP CUT 2 FL 6MM DIA x 24MM CL x 6MM SHANK x 60MM OVL ROUTER BIT",
+      "preset": {
+        "v_f_plunge": 1333,
+        "f_n": 0.09521428571428571
+      },
+      "evidence": "SpeTool's W04508 carries the same preset as W04801, with the same 13333 mm/min plunge feed for a 4000 mm/min cutting feed and a 1333 mm/min ramp feed: 13333 has one 3 too many, and the feed per revolution follows the plunge feed."
     }
   ]
 }

@@ -17320,13 +17320,13 @@
             "expressions": {
               "tool_coolant": "'air'",
               "tool_feedCutting": "4000 mmpm",
-              "tool_feedPlunge": "13333 mmpm",
+              "tool_feedPlunge": "1333 mmpm",
               "tool_feedRamp": "1333 mmpm",
               "tool_spindleSpeed": "14000 rpm",
               "tool_stepdown": "6 mm",
               "tool_stepover": "2.4 mm"
             },
-            "f_n": 0.9523571428571428,
+            "f_n": 0.09521428571428571,
             "f_z": 0.14285714285714285,
             "guid": "2f3764c5-0204-414d-be85-a94a861755f6",
             "material": {
@@ -17347,7 +17347,7 @@
             "v_f": 4000,
             "v_f_leadIn": 4000,
             "v_f_leadOut": 4000,
-            "v_f_plunge": 13333,
+            "v_f_plunge": 1333,
             "v_f_ramp": 1333,
             "v_f_transition": 4000
           }
