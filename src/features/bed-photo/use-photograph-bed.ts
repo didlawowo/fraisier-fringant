@@ -2,6 +2,7 @@ import { discoverBed } from "@/domain/fixtures/bed-discovery"
 import { useTranslation } from "react-i18next"
 import { toast } from "@/components/ui/toast"
 import { log } from "@/app/errors/log"
+import { openDialog } from "@/features/shell/dialogs"
 import { firmwareSetup } from "@/app/workspace/firmware-setup"
 import { bedPositionOf } from "@/app/workspace/machine-program"
 import { useSelectedPlate } from "@/app/workspace/workspace-context"
@@ -301,7 +302,16 @@ export function usePhotographBed() {
         },
         recognition
       )
-      toast.success(t("bedPhoto.done"))
+      if (openings.length) toast.success(t("bedPhoto.done"))
+      else
+        toast.info(t("bedPhoto.nothingFound"), {
+          description: t("bedPhoto.nothingFoundNext"),
+          duration: 15000,
+          action: {
+            label: t("bedPhoto.drawPieces"),
+            onClick: () => openDialog({ kind: "bed-pieces" }),
+          },
+        })
     } catch (error) {
       if (error instanceof StoppedError) {
         toast.info(t("bedPhoto.stopped"))

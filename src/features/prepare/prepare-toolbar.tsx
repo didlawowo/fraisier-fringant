@@ -1,26 +1,36 @@
 import { useNavigate } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
+import type { ReactNode } from "react"
 import type { TFunction } from "i18next"
 import {
+  ChevronDown,
   History,
   Ruler,
   Camera,
   CircleStop,
   CircuitBoard,
   Crosshair,
+  Ellipsis,
   ScanSearch,
   Settings2,
   TriangleAlert,
   ShieldCheck,
 } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { Separator } from "@/components/ui/separator"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { FilePicker } from "@/components/file-picker"
-import {
-  ToolbarButton,
-  ToolbarToggle,
-} from "@/components/workspace/toolbar-button"
+import { ToolbarButton } from "@/components/workspace/toolbar-button"
 import {
   selectedPlate,
   useWorkspace,
@@ -49,10 +59,64 @@ function photoStep(
   return t("toolbar.photoStep", { number: done + 1, total })
 }
 
+/** A tool of a toolbar menu: its name over what it does, or over why it is unavailable. */
+function MenuTool({
+  label,
+  description,
+  reason = null,
+}: {
+  label: string
+  description: string
+  reason?: string | null
+}) {
+  return (
+    <span className="flex min-w-0 flex-col">
+      <span>{label}</span>
+      <span className="text-muted-foreground">{reason ?? description}</span>
+    </span>
+  )
+}
+
+/** A named menu of tools at the end of a toolbar's group. */
+function ToolbarMenu({
+  label,
+  icon,
+  named = false,
+  children,
+}: {
+  label: string
+  icon: ReactNode
+  /** Whether the button shows its name; otherwise hovering it does. */
+  named?: boolean
+  children: ReactNode
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            variant="ghost"
+            size={named ? "lg" : "icon-lg"}
+            aria-label={label}
+            title={named ? undefined : label}
+          />
+        }
+      >
+        {icon}
+        {named && <span className="font-sans">{label}</span>}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-80">
+        {children}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
 /**
- * Named tools over the viewer, with descriptions or unavailable reasons on hover: moving and
- * locking the selection, Probing, measuring the bed and PCB, photographing the bed and taking its stock from the photo, checking
- * design rules and workspace settings.
+ * The tools over the viewer, on one line in the order the work goes: photographing the bed, with
+ * what is read from a photo in its menu, probing and measuring, then moving and locking the
+ * selection. The rest (PCB, the probe history, design rules, workspace settings) is under More.
+ * Hovering a tool says what it does or why it is unavailable; in the menus it is written.
  */
 export function PrepareToolbar({
   surveyOpen = false,
@@ -69,10 +133,11 @@ export function PrepareToolbar({
   useOfferBedPieces()
   const piecesReason = useBedPiecesReason()
   const obstacles = useFindObstacles()
+  const rulesReason = hasPlate ? null : t("toolbar.noPlateToCheck")
   return (
     <Card
       size="sm"
-      className="absolute top-4 left-1/2 z-10 w-max max-w-[calc(100%-140px)] -translate-x-1/2 p-1"
+      className="absolute top-3 left-1/2 z-10 w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 p-1"
     >
       <TooltipProvider>
         <div
@@ -80,7 +145,69 @@ export function PrepareToolbar({
           role="toolbar"
           aria-label={t("toolbar.ariaLabel")}
         >
-          <ArrangeTools />
+          <div className="flex items-center">
+            <ToolbarButton
+              label={
+                photo.progress
+                  ? photoStep(photo.progress, t)
+                  : t("toolbar.photographBed")
+              }
+              description={
+                photo.shooting
+                  ? t("toolbar.stopPhotographing")
+                  : t("toolbar.photographBedDescription")
+              }
+              reason={photo.reason}
+              onClick={photo.run}
+            >
+              {photo.shooting ? (
+                <CircleStop data-icon="inline-start" />
+              ) : (
+                <Camera data-icon="inline-start" />
+              )}
+            </ToolbarButton>
+            <FilePicker
+              accept="image/*"
+              aria-label={t("toolbar.obstacles")}
+              onSelect={([file]) => obstacles.find(file)}
+            >
+              {(open) => (
+                <ToolbarMenu
+                  label={t("toolbar.photoMenu")}
+                  icon={<ChevronDown />}
+                >
+                  <DropdownMenuGroup>
+                    <DropdownMenuItem
+                      disabled={piecesReason !== null}
+                      onClick={() => openDialog({ kind: "bed-pieces" })}
+                    >
+                      <ScanSearch />
+                      <MenuTool
+                        label={t("toolbar.addPieces")}
+                        description={t("toolbar.addPiecesDescription")}
+                        reason={piecesReason}
+                      />
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      disabled={obstacles.reason !== null}
+                      onClick={open}
+                    >
+                      <TriangleAlert />
+                      <MenuTool
+                        label={
+                          obstacles.searching
+                            ? t("toolbar.findingObstacles")
+                            : t("toolbar.obstacles")
+                        }
+                        description={t("toolbar.obstaclesDescription")}
+                        reason={obstacles.reason}
+                      />
+                    </DropdownMenuItem>
+                  </DropdownMenuGroup>
+                </ToolbarMenu>
+              )}
+            </FilePicker>
+          </div>
           <Separator orientation="vertical" />
           <ToolbarButton
             label={t("toolbar.probing")}
@@ -98,88 +225,59 @@ export function PrepareToolbar({
           >
             <Ruler data-icon="inline-start" />
           </ToolbarButton>
-          {onSurvey && (
-            <ToolbarToggle
-              label={t("survey.title")}
-              description={t("survey.description")}
-              reason={null}
-              pressed={surveyOpen}
-              onPressedChange={onSurvey}
-            >
-              <History data-icon="inline-start" />
-            </ToolbarToggle>
-          )}
-          <ToolbarButton
-            label={t("toolbar.pcb")}
-            description={t("toolbar.pcbDescription")}
-            onClick={() => openDialog({ kind: "add-operation", preset: "pcb" })}
-          >
-            <CircuitBoard data-icon="inline-start" />
-          </ToolbarButton>
-          <ToolbarButton
-            label={
-              photo.progress
-                ? photoStep(photo.progress, t)
-                : t("toolbar.photographBed")
-            }
-            description={
-              photo.shooting
-                ? t("toolbar.stopPhotographing")
-                : t("toolbar.photographBedDescription")
-            }
-            reason={photo.reason}
-            onClick={photo.run}
-          >
-            {photo.shooting ? (
-              <CircleStop data-icon="inline-start" />
-            ) : (
-              <Camera data-icon="inline-start" />
-            )}
-          </ToolbarButton>
-          <ToolbarButton
-            label={t("toolbar.addPieces")}
-            description={t("toolbar.addPiecesDescription")}
-            reason={piecesReason}
-            onClick={() => openDialog({ kind: "bed-pieces" })}
-          >
-            <ScanSearch data-icon="inline-start" />
-          </ToolbarButton>
-          <FilePicker
-            accept="image/*"
-            aria-label={t("toolbar.obstacles")}
-            onSelect={([file]) => obstacles.find(file)}
-          >
-            {(open) => (
-              <ToolbarButton
-                label={
-                  obstacles.searching
-                    ? t("toolbar.findingObstacles")
-                    : t("toolbar.obstacles")
-                }
-                description={t("toolbar.obstaclesDescription")}
-                reason={obstacles.reason}
-                onClick={open}
-              >
-                <TriangleAlert data-icon="inline-start" />
-              </ToolbarButton>
-            )}
-          </FilePicker>
           <Separator orientation="vertical" />
-          <ToolbarButton
-            label={t("toolbar.checkDesignRules")}
-            description={t("toolbar.checkDesignRulesDescription")}
-            reason={hasPlate ? null : t("toolbar.noPlateToCheck")}
-            onClick={() => checkPlateDesignRules(workspace.state)}
-          >
-            <ShieldCheck data-icon="inline-start" />
-          </ToolbarButton>
-          <ToolbarButton
-            label={t("toolbar.workspaceSettings")}
-            description={t("toolbar.workspaceSettingsDescription")}
-            onClick={() => openDialog({ kind: "workspace-settings" })}
-          >
-            <Settings2 data-icon="inline-start" />
-          </ToolbarButton>
+          <ArrangeTools />
+          <Separator orientation="vertical" />
+          <ToolbarMenu label={t("toolbar.more")} icon={<Ellipsis />} named>
+            <DropdownMenuGroup>
+              <DropdownMenuItem
+                onClick={() =>
+                  openDialog({ kind: "add-operation", preset: "pcb" })
+                }
+              >
+                <CircuitBoard />
+                <MenuTool
+                  label={t("toolbar.pcb")}
+                  description={t("toolbar.pcbDescription")}
+                />
+              </DropdownMenuItem>
+              {onSurvey && (
+                <DropdownMenuCheckboxItem
+                  checked={surveyOpen}
+                  onCheckedChange={onSurvey}
+                >
+                  <History />
+                  <MenuTool
+                    label={t("survey.title")}
+                    description={t("survey.description")}
+                  />
+                </DropdownMenuCheckboxItem>
+              )}
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              <DropdownMenuItem
+                disabled={rulesReason !== null}
+                onClick={() => checkPlateDesignRules(workspace.state)}
+              >
+                <ShieldCheck />
+                <MenuTool
+                  label={t("toolbar.checkDesignRules")}
+                  description={t("toolbar.checkDesignRulesDescription")}
+                  reason={rulesReason}
+                />
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => openDialog({ kind: "workspace-settings" })}
+              >
+                <Settings2 />
+                <MenuTool
+                  label={t("toolbar.workspaceSettings")}
+                  description={t("toolbar.workspaceSettingsDescription")}
+                />
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+          </ToolbarMenu>
         </div>
       </TooltipProvider>
     </Card>

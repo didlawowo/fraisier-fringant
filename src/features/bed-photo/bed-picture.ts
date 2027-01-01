@@ -18,6 +18,12 @@ export type FoundOnBed = BedFindings & {
   readonly plane: BedPicture
 }
 
+/** When photos under way began, and when the last one was taken. */
+export type PhotoTiming = {
+  readonly startedAt: number
+  readonly photoAt: number
+}
+
 type BedPictureState = {
   /** The last picture taken; kept until the next one, and saved with the project. */
   readonly picture: BedPicture | null
@@ -34,6 +40,10 @@ type BedPictureState = {
   readonly inspecting: boolean
   /** How many photos are taken of how many, while the machine takes them. */
   readonly shooting: { readonly done: number; readonly total: number } | null
+  /** When the photos under way began and when the last was taken, in `Date.now()` ms. */
+  readonly timing: PhotoTiming | null
+  /** How long the last photos took in all, in ms, while the app is open. */
+  readonly lastTook: number | null
   /** The user asked the photos under way to stop. */
   readonly stopRequested: boolean
 }
@@ -46,6 +56,8 @@ const bedPictureAtom = createAtom<BedPictureState>({
   recognition: null,
   inspecting: false,
   shooting: null,
+  timing: null,
+  lastTook: null,
   stopRequested: false,
 })
 
@@ -114,9 +126,21 @@ export function clearBedPicture() {
 
 /** Photos begin, progress or end (null); beginning and ending clear a request to stop. */
 export function setShooting(shooting: BedPictureState["shooting"]) {
+  const now = Date.now()
   bedPictureAtom.set((state) => ({
     ...state,
     shooting,
+    timing: shooting && {
+      startedAt: shooting.done ? (state.timing?.startedAt ?? now) : now,
+      photoAt: now,
+    },
+    // Photos stopped halfway say nothing of how long they all take.
+    lastTook:
+      !shooting &&
+      state.timing &&
+      state.shooting?.done === state.shooting?.total
+        ? now - state.timing.startedAt
+        : state.lastTook,
     ...(shooting?.done === 0 ? { found: null } : {}),
     stopRequested: shooting?.done ? state.stopRequested : false,
   }))
