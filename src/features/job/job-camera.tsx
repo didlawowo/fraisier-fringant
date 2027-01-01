@@ -62,7 +62,7 @@ export function JobCamera({
   return (
     <div className={large ? "relative min-h-0 flex-1" : "contents"}>
       {minimized && !large && (
-        <Card className="absolute top-5 right-5 z-10 p-1 shadow-lg">
+        <Card className="absolute top-5 right-19 z-10 p-1 shadow-lg">
           <Button
             variant="ghost"
             size="icon-sm"
