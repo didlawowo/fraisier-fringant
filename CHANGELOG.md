@@ -4,6 +4,12 @@ Every notable change to OpenSpindle, newest first. The project follows
 [semantic versioning](https://semver.org/) and
 [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [0.36.0] — 2027-01-01
+
+### Features
+
+- *(camera)* Les pièces et les vis lues sur la photo se corrigent à la souris (#205)
+
 ## [0.35.1] — 2027-01-01
 
 ### Fixes
