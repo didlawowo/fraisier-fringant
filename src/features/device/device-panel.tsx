@@ -34,6 +34,7 @@ import { DeviceStatusCard } from "./device-status-card"
 import { DeviceToolCard } from "./device-tool-card"
 import { MachineDiagnosis } from "./machine-diagnosis"
 import { machineControls } from "./machine-controls"
+import { NetworkSettingButton } from "./network-setting-button"
 import { ResetMachineDialog } from "./reset-machine-dialog"
 
 export function DevicePanel({
@@ -94,8 +95,8 @@ export function DevicePanel({
   const failure = stop.error ?? reset.error ?? command.error
 
   return (
-    <main className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-auto p-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-auto p-4">
+      <header className="sticky -top-4 z-10 -mx-4 -mt-4 flex shrink-0 flex-wrap items-center justify-between gap-3 bg-background px-4 pt-4 pb-2">
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex min-w-0 flex-col gap-1">
             <h2>{shownText(name)}</h2>
@@ -103,7 +104,7 @@ export function DevicePanel({
           </div>
           <Badge variant={variant}>{stateText}</Badge>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="outline"
             disabled={activity !== null}
@@ -206,69 +207,67 @@ export function DevicePanel({
           <AlertDescription>
             {machineText(snapshot.connection.error)}
           </AlertDescription>
+          <NetworkSettingButton error={snapshot.connection.error} />
         </Alert>
       )}
       <MachineDiagnosis />
-      <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(320px,1fr)]">
-        <div className="flex min-w-0 flex-col gap-4">
-          <DeviceStatusCard
-            device={device}
-            features={features}
-            telemetry={telemetry}
-            pending={pending}
-            reason={reason}
-            execute={execute}
-          />
-          <DeviceAccessoriesCard
-            telemetry={telemetry}
-            pending={pending}
-            reason={reason}
-            execute={execute}
-          />
-          <DeviceOverridesCard
-            device={device}
-            telemetry={telemetry}
-            limits={limits}
-            pending={pending}
-            reason={reason}
-            execute={execute}
-          />
-          {fixturePanel}
-        </div>
-        <div className="flex min-w-0 flex-col gap-4">
-          <DeviceCoordinatesCard
-            device={device}
-            telemetry={telemetry}
-            pending={pending}
-            reason={reason}
-            allowed={allowed}
-            execute={execute}
-          />
-          <DeviceJogCard
-            limits={limits}
-            reason={reason}
-            allowed={allowed}
-            execute={execute}
-          />
-          <DeviceSpindleCard
-            device={device}
-            telemetry={telemetry}
-            limits={limits}
-            pending={pending}
-            reason={reason}
-            execute={execute}
-          />
-          <DeviceToolCard
-            device={device}
-            features={features}
-            telemetry={telemetry}
-            pending={pending}
-            reason={reason}
-            execute={execute}
-            change={changeTool}
-          />
-          <DeviceSimulatorCard device={device} />
-        </div>
+      {/* One column, what is used most first: it is read in a drawer. */}
+      <div className="flex min-w-0 flex-col gap-4">
+        <DeviceStatusCard
+          device={device}
+          features={features}
+          telemetry={telemetry}
+          pending={pending}
+          reason={reason}
+          execute={execute}
+        />
+        <DeviceCoordinatesCard
+          device={device}
+          telemetry={telemetry}
+          pending={pending}
+          reason={reason}
+          allowed={allowed}
+          execute={execute}
+        />
+        <DeviceJogCard
+          limits={limits}
+          reason={reason}
+          allowed={allowed}
+          execute={execute}
+        />
+        <DeviceAccessoriesCard
+          telemetry={telemetry}
+          pending={pending}
+          reason={reason}
+          execute={execute}
+        />
+        <DeviceSpindleCard
+          device={device}
+          telemetry={telemetry}
+          limits={limits}
+          pending={pending}
+          reason={reason}
+          execute={execute}
+        />
+        <DeviceToolCard
+          device={device}
+          features={features}
+          telemetry={telemetry}
+          pending={pending}
+          reason={reason}
+          execute={execute}
+          change={changeTool}
+        />
+        <DeviceOverridesCard
+          device={device}
+          telemetry={telemetry}
+          limits={limits}
+          pending={pending}
+          reason={reason}
+          execute={execute}
+        />
+        <DeviceSimulatorCard device={device} />
+        {fixturePanel}
       </div>
       <FieldDescription
         className="flex min-h-4 items-center gap-2"
@@ -285,6 +284,6 @@ export function DevicePanel({
           </>
         )}
       </FieldDescription>
-    </main>
+    </div>
   )
 }

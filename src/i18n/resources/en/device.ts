@@ -18,6 +18,11 @@ export const enDevice = {
     Alarm: "Alarm",
     Sleep: "Sleep",
   },
+  reconnect: {
+    action: "Reconnect",
+    to: "Connect to {{name}}",
+    networkSetting: "Open the Mac setting",
+  },
   panel: {
     notConnected: "No device connected",
     connection: "Connection",

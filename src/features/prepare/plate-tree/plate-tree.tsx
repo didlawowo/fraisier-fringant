@@ -14,7 +14,7 @@ import {
 import type { Row } from "@tanstack/react-table"
 import { useVirtualizer } from "@tanstack/react-virtual"
 import { cn } from "cn"
-import { Layers3, Plus, Search } from "lucide-react"
+import { Layers3, Plus, Scissors, Search } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -237,6 +237,19 @@ export function PlateTree({ className }: { className?: string }) {
           <Plus />
         </Button>
       </header>
+      {plates.length > 0 && (
+        <div className="shrink-0 px-4 pb-2">
+          <Button
+            className="w-full"
+            onClick={() =>
+              openDialog({ kind: "add-operation", preset: "contour" })
+            }
+          >
+            <Scissors />
+            {t("tree.newCut")}
+          </Button>
+        </div>
+      )}
       <div
         ref={scroller}
         className="min-h-0 flex-1 overflow-y-auto px-2 pb-3"

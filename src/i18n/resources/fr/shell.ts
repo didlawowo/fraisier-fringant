@@ -21,6 +21,7 @@ export const frShell: UiResources["shell"] = {
       unknown: "État inconnu",
     },
     choose: "Choisir la machine…",
+    closeDrawer: "Fermer le volet Machine",
     simulation: "Simulation",
   },
   power: {
@@ -174,6 +175,14 @@ export const frShell: UiResources["shell"] = {
     logNotSaved: "Le journal n’a pas été enregistré : {{message}}",
   },
   project: {
+    measured: {
+      title: "Ce plateau a déjà été mesuré",
+      description:
+        "Mesuré le {{date}}. Un contrôle rapide dit si quelque chose a bougé depuis.",
+      check: "Contrôler",
+      resume: "Reprendre la mesure",
+      restart: "Le plateau a changé : tout reprendre",
+    },
     lostWarning:
       "Sinon, les modifications non enregistrées du projet en cours sont perdues.",
     dontSave: "Ne pas enregistrer",

@@ -30,7 +30,7 @@ const SIZES: readonly Option<string>[] = [
 ]
 
 /**
- * Saves the camera's video size as soon as one is chosen, to the configuration the Device page
+ * Saves the camera's video size as soon as one is chosen, to the configuration the machine drawer
  * has read.
  */
 export function DeviceCameraVideoField({ pending }: { pending: boolean }) {

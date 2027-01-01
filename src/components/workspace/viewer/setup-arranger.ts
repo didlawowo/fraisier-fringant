@@ -423,14 +423,19 @@ function nearestOnLine(
   return point.clone().addScaledVector(direction, t)
 }
 
-/** Keys typed into a field, a menu or a dialog are theirs, not the viewer's. */
+/** Keys typed into a field, a menu, a dialog or a drawer over the page are theirs, not the viewer's. */
 export function keyForViewer(event: KeyboardEvent) {
   const target = event.target
+  // Another part of the window took it, such as a drawer it closed.
+  if (event.defaultPrevented) return false
   if (!(target instanceof HTMLElement)) return true
+  // A drawer's button that goes away or is disabled leaves the keys to the page.
+  if (target === document.body)
+    return !document.querySelector("[data-over-page][data-in-use]")
   if (target.isContentEditable) return false
   if (target.closest("input, textarea, select, [role=textbox]")) return false
   return !target.closest(
-    "[role=menu], [role=dialog], [role=alertdialog], [role=listbox]"
+    "[role=menu], [role=dialog], [role=alertdialog], [role=listbox], [data-over-page]"
   )
 }
 

@@ -8,7 +8,9 @@ import type { WorkspaceStore } from "@/app/workspace/store"
 import type { BedPicture } from "@/domain/fixtures/bed-photo"
 import { libraryOf, openInLibrary } from "@/domain/workspace/library"
 import { plural } from "@/domain/primitives"
+import type { WorkspaceState } from "@/domain/workspace/workspace"
 import { projectWorkspace } from "@/formats/project/document"
+import { recordOf } from "@/formats/project/measure-record"
 import { decodeProject } from "@/formats/project/project"
 import type { OpenedProject } from "@/formats/project/project"
 import type { ProjectBedPhoto } from "@/formats/project/bed-photo"
@@ -83,11 +85,18 @@ export async function applyProject(
   if (candidate.leftOut.length || notices.length) {
     openDialog({ kind: "project-report", report: { ...candidate, notices } })
     if (added) toast.info(added)
-  } else
+  } else {
     toast.success(
       `Opened ${candidate.fileName}.`,
       added ? { description: added } : undefined
     )
+    proposeMeasureCheck(workspace.state)
+  }
+}
+
+/** An opened project whose bed was measured asks right away whether it is still as measured. */
+export function proposeMeasureCheck({ project }: WorkspaceState) {
+  if (recordOf(project.profile)) openDialog({ kind: "measured-project" })
 }
 
 /** Shows an opened project's photo; the project opens without it when it cannot be read. */

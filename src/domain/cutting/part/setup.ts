@@ -6,7 +6,7 @@ import type { Stock } from "../../stock/stock"
 import type { Tool } from "../../tools/tool"
 import { toolKindKey } from "../../tools/tool"
 import { isProbeSlot, lowestFree } from "../../tools/tool-table"
-import { cutters, missingRates, presetRates } from "../contour-setup"
+import { cutters, missingRates, startingRates } from "../contour-setup"
 import type { Rates } from "../contour-setup"
 import type { PartFace, PartShape, PartSource } from "./source"
 
@@ -114,7 +114,7 @@ export function suggestedTool(
     const meant =
       material !== null &&
       tool.presets.some(({ name }) => surfaceMaterialOf(name) === material)
-    const rated = !missingRates(presetRates(tool)).length
+    const rated = !missingRates(startingRates(tool, stock)).length
     return (used ? 4 : 0) + (rated ? 2 : 0) + (meant ? 1 : 0)
   }
   // Sorting is stable: the widest stays first among equals.

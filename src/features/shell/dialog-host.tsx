@@ -18,6 +18,7 @@ import { ModelsDialog } from "@/features/models/models-dialog"
 import { AddOperationDialog } from "@/features/prepare/add-operation/add-operation-dialog"
 import { ProbingPicker } from "@/features/prepare/add-operation/probing-picker"
 import { ProgramSourceDialog } from "@/features/prepare/source/program-source-dialog"
+import { MeasuredProjectDialog } from "@/features/project/measured-project-dialog"
 import {
   NewProjectDialog,
   OpenProjectDialog,
@@ -111,6 +112,8 @@ function OpenDialog({ dialog }: { dialog: WorkspaceDialog }) {
       return <OpenProjectDialog candidate={dialog.candidate} />
     case "project-report":
       return <ProjectReportDialog report={dialog.report} />
+    case "measured-project":
+      return <MeasuredProjectDialog />
     case "settings":
       return <SettingsDialog section={dialog.section} onClose={closeDialog} />
     case "workspace-settings":

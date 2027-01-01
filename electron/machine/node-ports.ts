@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto"
 import { createSocket } from "node:dgram"
 import { Socket } from "node:net"
+import { LOCAL_NETWORK_SETTING } from "../../src/machine/contract/index.ts"
 import type {
   CameraConnector,
   Clock,
@@ -30,7 +31,7 @@ function notConnected(
   error: NodeJS.ErrnoException
 ): string {
   if (error.code === "EHOSTUNREACH" && process.platform === "darwin")
-    return `Could not reach ${host}:${port}. Check that the machine is on this network and that OpenSpindle may use the local network: System Settings › Privacy & Security › Local Network.`
+    return `Could not reach ${host}:${port}. Check that the machine is on this network and that OpenSpindle may use the local network: ${LOCAL_NETWORK_SETTING}.`
   return `Could not connect to ${host}:${port} (${error.code ?? error.message}).`
 }
 

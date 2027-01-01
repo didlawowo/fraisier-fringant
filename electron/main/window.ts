@@ -31,6 +31,15 @@ export function rendererEntry(): { url: string; origin: string } {
 
 const ALLOWED_EXTERNAL = /^https:\/\/github\.com\//
 
+/** System Settings › Privacy & Security › Local Network. Fixed here, never taken from the page. */
+const NETWORK_SETTING =
+  "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_LocalNetwork"
+
+export async function openNetworkSetting(): Promise<void> {
+  if (process.platform !== "darwin") return
+  await shell.openExternal(NETWORK_SETTING)
+}
+
 /** A page crashing this often within a minute is broken, not unlucky: stop reloading it. */
 const CRASH_BUDGET = 3
 const CRASH_BUDGET_WINDOW_MS = 60_000

@@ -1,10 +1,11 @@
+import { i18n } from "@/i18n/renderer"
 import type { Axis } from "@/machine/contract"
 
-/** A telemetry number at `digits` decimals; an em dash while it is unknown. */
+/** A telemetry number at `digits` decimals, as the page's language writes it; an em dash while unknown. */
 export const numberText = (value: number | null | undefined, digits = 0) =>
   value == null
     ? "—"
-    : value.toLocaleString("en", {
+    : value.toLocaleString(i18n.language, {
         minimumFractionDigits: digits,
         maximumFractionDigits: digits,
       })

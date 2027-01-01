@@ -14,6 +14,7 @@ import { contourFrame } from "./contour-frame"
 import { contourArea, contourObstacles } from "./contour-obstacles"
 import { boundTool, holderGeometry } from "./contour-tool"
 import { meetsParts } from "./part/placement"
+import { followsFlutes } from "./part/setup"
 import type { ContourSource } from "./source"
 
 export { boundTool, holderGeometry }
@@ -212,6 +213,22 @@ export const contourKind: OperationKind<"contour"> = {
         warning(
           "contour-holder-unknown",
           `${operation.name}: The holder clearance could not be verified.`,
+          details
+        )
+      )
+    const behind = followsFlutes(tool, stock.height + source.overcut)
+    if (behind === "wider")
+      diagnostics.push(
+        report(
+          "contour-flutes-too-short",
+          "The tool's flutes are shorter than the cut is deep, and its shank is wider: it would hit the stock."
+        )
+      )
+    if (behind === "rubs")
+      diagnostics.push(
+        warning(
+          "contour-flutes-short",
+          `${operation.name}: The tool's flutes are shorter than the cut is deep: its shank may rub in the cut.`,
           details
         )
       )

@@ -23,6 +23,7 @@ import type { ErrorRecord, FromMachine, ToMachine } from "./protocol.ts"
 type Started = {
   readonly controller: MachineController
   readonly programs: ProgramWorker
+  readonly lastDevice: LastDevice
   readonly gateways: { readonly [TKind in "app" | "system"]: MachineGateway }
 }
 
@@ -59,7 +60,7 @@ process.parentPort.on("message", ({ data, ports }) => {
       return
     case "connect":
       if (started && ports[0])
-        serve(ports[0], started.gateways[message.principal])
+        serve(ports[0], started.gateways[message.principal], started.lastDevice)
       return
     case "quit":
       quit()
@@ -88,7 +89,7 @@ function start({
     if (status === "connected" && device) lastDevice.remember(device)
   })
   if (reconnect) void connectLastDevice(gateways.app, lastDevice)
-  return { controller, programs, gateways }
+  return { controller, programs, lastDevice, gateways }
 }
 
 /**
@@ -102,12 +103,16 @@ async function connectLastDevice(app: MachineGateway, lastDevice: LastDevice) {
   await app.connect(target).catch(() => undefined)
 }
 
-function serve(port: MessagePortMain, gateway: MachineGateway) {
+function serve(
+  port: MessagePortMain,
+  gateway: MachineGateway,
+  lastDevice: LastDevice
+) {
   createEndpoint({
     transport: portMainTransport(port),
     serve: {
       contract: machineContract,
-      handlers: createMachineHandlers(gateway),
+      handlers: createMachineHandlers(gateway, lastDevice),
     },
     log,
   })

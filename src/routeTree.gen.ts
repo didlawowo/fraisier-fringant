@@ -11,7 +11,6 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as WorkspaceRouteImport } from './routes/_workspace'
-import { Route as WorkspaceDeviceRouteImport } from './routes/_workspace/device'
 import { Route as WorkspaceJobRouteImport } from './routes/_workspace/job'
 import { Route as WorkspaceMeasureRouteImport } from './routes/_workspace/measure'
 import { Route as WorkspacePanelRouteImport } from './routes/_workspace/panel'
@@ -25,11 +24,6 @@ const IndexRoute = IndexRouteImport.update({
 const WorkspaceRoute = WorkspaceRouteImport.update({
   id: '/_workspace',
   getParentRoute: () => rootRouteImport,
-} as any)
-const WorkspaceDeviceRoute = WorkspaceDeviceRouteImport.update({
-  id: '/device',
-  path: '/device',
-  getParentRoute: () => WorkspaceRoute,
 } as any)
 const WorkspaceJobRoute = WorkspaceJobRouteImport.update({
   id: '/job',
@@ -54,7 +48,6 @@ const WorkspacePrepareRoute = WorkspacePrepareRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/device': typeof WorkspaceDeviceRoute
   '/job': typeof WorkspaceJobRoute
   '/measure': typeof WorkspaceMeasureRoute
   '/panel': typeof WorkspacePanelRoute
@@ -62,7 +55,6 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/device': typeof WorkspaceDeviceRoute
   '/job': typeof WorkspaceJobRoute
   '/measure': typeof WorkspaceMeasureRoute
   '/panel': typeof WorkspacePanelRoute
@@ -72,7 +64,6 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_workspace': typeof WorkspaceRouteWithChildren
-  '/_workspace/device': typeof WorkspaceDeviceRoute
   '/_workspace/job': typeof WorkspaceJobRoute
   '/_workspace/measure': typeof WorkspaceMeasureRoute
   '/_workspace/panel': typeof WorkspacePanelRoute
@@ -80,14 +71,13 @@ export interface FileRoutesById {
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/device' | '/job' | '/measure' | '/panel' | '/prepare'
+  fullPaths: '/' | '/job' | '/measure' | '/panel' | '/prepare'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/device' | '/job' | '/measure' | '/panel' | '/prepare'
+  to: '/' | '/job' | '/measure' | '/panel' | '/prepare'
   id:
     | '__root__'
     | '/'
     | '/_workspace'
-    | '/_workspace/device'
     | '/_workspace/job'
     | '/_workspace/measure'
     | '/_workspace/panel'
@@ -114,13 +104,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof WorkspaceRouteImport
       parentRoute: typeof rootRouteImport
-    }
-    '/_workspace/device': {
-      id: '/_workspace/device'
-      path: '/device'
-      fullPath: '/device'
-      preLoaderRoute: typeof WorkspaceDeviceRouteImport
-      parentRoute: typeof WorkspaceRoute
     }
     '/_workspace/job': {
       id: '/_workspace/job'
@@ -154,7 +137,6 @@ declare module '@tanstack/react-router' {
 }
 
 interface WorkspaceRouteChildren {
-  WorkspaceDeviceRoute: typeof WorkspaceDeviceRoute
   WorkspaceJobRoute: typeof WorkspaceJobRoute
   WorkspaceMeasureRoute: typeof WorkspaceMeasureRoute
   WorkspacePanelRoute: typeof WorkspacePanelRoute
@@ -162,7 +144,6 @@ interface WorkspaceRouteChildren {
 }
 
 const WorkspaceRouteChildren: WorkspaceRouteChildren = {
-  WorkspaceDeviceRoute: WorkspaceDeviceRoute,
   WorkspaceJobRoute: WorkspaceJobRoute,
   WorkspaceMeasureRoute: WorkspaceMeasureRoute,
   WorkspacePanelRoute: WorkspacePanelRoute,

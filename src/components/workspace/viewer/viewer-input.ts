@@ -91,6 +91,8 @@ export type ViewerProblem = {
   readonly message: string
   /** In the plate's bed coordinates; the marker stands at the first. */
   readonly places: readonly [Place, ...Place[]]
+  /** Its badge stands beside its point rather than over it, where something is to be grabbed. */
+  readonly beside?: boolean
 }
 
 /** Which problem: its plate and its key there. */

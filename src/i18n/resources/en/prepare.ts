@@ -120,6 +120,34 @@ export const enPrepare = {
     mark: "Mark {{number}} / {{total}}",
     edit: "Change cutter or cutting settings",
     cancel: "Cancel",
+    step: {
+      place: "{{number}}. Place",
+      settings: "{{number}}. Set up",
+      centre: "{{number}}. Centre",
+      toSettings: "Set up the cutout",
+      toCentre: "Check the centre",
+    },
+    blocked: {
+      here: "Cannot be cut here",
+      title: "Cannot be cut",
+      place: "Recommended place, {{distance}} mm away",
+      nowhere:
+        "No free place at this size: make the shape smaller or move what is in the way.",
+      searching: "Looking for a place…",
+      unread:
+        "No place suggested: where another program of the plate cuts is not known. Check its tool and its content.",
+      notFound:
+        "No place found: move the shape, make it smaller or move what is in the way.",
+      details: "Details ({{count}})",
+      outside: "The cutter would leave the stock.",
+      cutout: "The cutter would run over a hole in the stock.",
+      clamp: "The cutter would pass too close to a clamp.",
+      screw: "The cutter would pass too close to a screw.",
+      obstacle: "The cutter would pass too close to an obstacle.",
+      holder: "The tool holder would touch the stock or a fixture.",
+      otherCut: "This cutout touches another one.",
+      notHeld: "No clamp holds the outside of the stock.",
+    },
   },
   unavailable: "{{label}} unavailable",
   page: {
@@ -387,6 +415,7 @@ export const enPrepare = {
     operationCount_one: "{{count}} operation",
     operationCount_other: "{{count}} operations",
     addOperation: "Add operation…",
+    newCut: "New cutout",
     addOperationTo: "Add operation to {{owner}}",
     copySuffix: "copy",
     updateFusion: "Update from Fusion 360",

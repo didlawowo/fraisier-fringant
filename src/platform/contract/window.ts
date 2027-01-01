@@ -14,6 +14,12 @@ export const windowMethods = {
     result: z.void(),
     timeoutMs: 10_000,
   },
+  /** Opens the system's setting for the local network, always the same page; only macOS has it. */
+  "window.openNetworkSetting": {
+    params: z.undefined(),
+    result: z.void(),
+    timeoutMs: 10_000,
+  },
   /** Closes the window without asking again: its changes were saved. */
   "window.close": {
     params: z.undefined(),

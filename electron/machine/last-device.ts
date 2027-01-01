@@ -41,6 +41,11 @@ export class LastDevice {
     }
   }
 
+  /** The device last connected to, in this run or an earlier one. */
+  async last(): Promise<ConnectTarget | null> {
+    return this.remembered ?? (await this.read())
+  }
+
   /** Records a connected device; the file is written only when it is another device. */
   remember(device: ConnectedDevice) {
     const target: ConnectTarget = {

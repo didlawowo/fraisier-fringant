@@ -14,6 +14,8 @@ import {
   missingRates,
   presetRates,
   reshape,
+  startingRates,
+  startingTool,
 } from "./contour-setup"
 
 const stock = {
@@ -169,4 +171,76 @@ test("only straight tools are offered for a cut, the widest first", () => {
     "End_Mill",
     "flat end mill",
   ])
+})
+
+const cutter = (
+  id: string,
+  diameter: number,
+  fluteLength: number | null,
+  preset: string
+) => {
+  const base = createTool()
+  return {
+    ...base,
+    id,
+    diameter,
+    geometry: { ...base.geometry, fluteLength },
+    presets: [
+      {
+        ...createPreset(),
+        name: preset,
+        rpm: 10000,
+        feedRate: 300,
+        plungeFeed: 60,
+        stepdown: 0.2,
+      },
+    ],
+  }
+}
+
+test("a new contour starts with a tool that suits the stock", () => {
+  const thick = { ...stock, height: 6 }
+  const tools = [
+    cutter("surfacing", 25.4, 5, "Metal"),
+    cutter("short", 3, 5, "Metal"),
+    cutter("wood", 3, 20, "Wood"),
+    cutter("right", 2, 12, "Metal"),
+  ]
+  expect(startingTool(tools, thick, "circle")?.tool.id).toBe("right")
+  expect(startingTool(tools, stock, "circle")?.tool.id).toBe("short")
+  expect(startingTool(tools.slice(0, 3), thick, "circle")).toBeNull()
+  expect(
+    startingTool(tools, { ...thick, material: "Unknown" }, "circle")
+  ).toBeNull()
+})
+
+test("rates come from the stock's own metal, never from another's", () => {
+  const [preset] = cutter("o-flute", 2, 20, "Aluminum").presets
+  const aluminium = { ...preset, stepdown: 0.2 }
+  const brass = { ...preset, name: "Brass", stepdown: 0.1 }
+  const mill = { ...createTool(), diameter: 2, presets: [aluminium, brass] }
+  const depth = (material: string, name = "Stock") =>
+    startingTool([mill], { ...stock, name, material }, "circle")?.values
+      .depthPerPass
+  expect(depth("Aluminum")).toBe(0.2)
+  expect(depth("Brass")).toBe(0.1)
+  expect(depth("Metal", "Brass")).toBe(0.1)
+  expect(depth("Metal", "Aluminium 6061")).toBe(0.2)
+  expect(depth("Metal", "Chute de laiton")).toBe(0.1)
+  expect(depth("Metal", "Acier")).toBeUndefined()
+  // A metal nothing names takes none of those named for another.
+  for (const name of ["Stock", "304L", "Inconel", "Fer plat"])
+    expect(depth("Metal", name)).toBeUndefined()
+  expect(depth("Steel")).toBeUndefined()
+  expect(startingRates(mill, { ...stock, material: "Steel" })).toEqual({})
+  // Rates for no material would break it in a metal; those for carbon are not for any.
+  const given = (name: string, material: string) =>
+    startingRates(
+      { ...mill, presets: [{ ...preset, name }] },
+      { ...stock, material }
+    ).depthPerPass
+  expect(given("Default", "Wood")).toBe(0.2)
+  for (const material of ["Metal", "Unspecified", "PCB"])
+    expect(given("Default", material)).toBeUndefined()
+  expect(given("Carbon Fiber", "Wood")).toBeUndefined()
 })

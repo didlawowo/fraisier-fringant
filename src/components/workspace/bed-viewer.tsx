@@ -300,7 +300,12 @@ export function BedViewer({
           return (
             <div
               key={id}
-              className="pointer-events-auto invisible absolute -translate-x-1/2 -translate-y-full pb-1"
+              className={cn(
+                "pointer-events-auto invisible absolute",
+                problem.beside
+                  ? "-translate-y-1/2 pl-8"
+                  : "-translate-x-1/2 -translate-y-full pb-1"
+              )}
               ref={(element) => {
                 if (element) problemMarkers.current.set(id, element)
                 else problemMarkers.current.delete(id)

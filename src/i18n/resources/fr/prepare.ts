@@ -125,6 +125,34 @@ export const frPrepare: UiResources["prepare"] = {
     mark: "Repère {{number}} / {{total}}",
     edit: "Changer la fraise ou les paramètres",
     cancel: "Annuler",
+    step: {
+      place: "{{number}}. Placer",
+      settings: "{{number}}. Régler",
+      centre: "{{number}}. Centrer",
+      toSettings: "Régler la découpe",
+      toCentre: "Vérifier le centre",
+    },
+    blocked: {
+      here: "Découpe impossible ici",
+      title: "Découpe impossible",
+      place: "Place conseillée, à {{distance}} mm",
+      nowhere:
+        "Aucune place libre à cette taille : réduisez la forme ou déplacez ce qui gêne.",
+      searching: "Recherche d’une place…",
+      unread:
+        "Aucune place conseillée : on ne sait pas où coupe un autre programme de la plaque. Vérifiez sa fraise et son contenu.",
+      notFound:
+        "Aucune place trouvée : déplacez la forme, réduisez-la ou écartez ce qui gêne.",
+      details: "Détails ({{count}})",
+      outside: "La fraise sortirait de la plaque.",
+      cutout: "La fraise passerait sur un trou de la plaque.",
+      clamp: "La fraise passerait trop près d’une bride.",
+      screw: "La fraise passerait trop près d’une vis.",
+      obstacle: "La fraise passerait trop près d’un obstacle.",
+      holder: "Le porte-outil toucherait la plaque ou un montage.",
+      otherCut: "Cette découpe en touche une autre.",
+      notHeld: "Aucune bride ne tient le tour de la plaque.",
+    },
   },
   unavailable: "{{label}} indisponible",
   page: {
@@ -405,6 +433,7 @@ export const frPrepare: UiResources["prepare"] = {
     operationCount_one: "{{count}} opération",
     operationCount_other: "{{count}} opérations",
     addOperation: "Ajouter une opération…",
+    newCut: "Nouvelle découpe",
     addOperationTo: "Ajouter une opération à {{owner}}",
     copySuffix: "copie",
     updateFusion: "Mettre à jour depuis Fusion 360",

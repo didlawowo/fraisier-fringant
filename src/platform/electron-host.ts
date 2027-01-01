@@ -115,6 +115,8 @@ export async function connectElectronHost(
       // Resolves so a caller can tell whether the report landed and retry if it did not.
       setEdited: (edited, name) =>
         peer.call("window.setEdited", { edited, name }),
+      openNetworkSetting: () =>
+        peer.call("window.openNetworkSetting", undefined),
       // Fire and forget: the window may be closing, and a later report replaces this one.
       close: () => {
         peer.call("window.close", undefined).catch(() => undefined)

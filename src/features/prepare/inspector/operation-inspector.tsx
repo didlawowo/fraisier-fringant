@@ -23,6 +23,7 @@ import {
   usePicking,
 } from "../arrange/arrange-state"
 import { useSuppressParts } from "../suppress-parts"
+import { ContourProblems } from "@/features/contour/contour-problems"
 import { DiagnosticsList } from "./diagnostics-list"
 import { NameField } from "@/components/name-field"
 import { OperationEditor } from "./operation-editors"
@@ -231,7 +232,19 @@ export function OperationInspector({
         value="operation"
         className="flex min-h-0 flex-col gap-4 overflow-y-auto p-4"
       >
-        <DiagnosticsList plate={plate} diagnostics={diagnostics} />
+        {kind === "contour" ? (
+          <ContourProblems
+            plate={plate}
+            id={operation.id}
+            diagnostics={diagnostics}
+          />
+        ) : (
+          <DiagnosticsList plate={plate} diagnostics={diagnostics} />
+        )}
+        {/* A cut is placed first: its name and pauses come after it. */}
+        {kind === "contour" && (
+          <OperationEditor plate={plate} operation={operation} />
+        )}
         <OperationBasics
           key={operation.id}
           plate={plate}
@@ -242,7 +255,9 @@ export function OperationInspector({
           plate={plate}
           operation={operation}
         />
-        <OperationEditor plate={plate} operation={operation} />
+        {kind !== "contour" && (
+          <OperationEditor plate={plate} operation={operation} />
+        )}
       </TabsContent>
       <TabsContent value="tools" className="min-h-0 overflow-y-auto">
         <OperationToolsPanel plate={plate} operation={operation} />

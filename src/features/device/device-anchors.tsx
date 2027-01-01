@@ -38,15 +38,9 @@ import {
   TableCell,
 } from "@/components/ui/table"
 import { shownText } from "@/i18n/renderer"
+import { numberText } from "./device-format"
 import { AnchorPositionsForm } from "./anchor-positions-form"
 import type { AnchorWriting } from "./anchor-positions-form"
-
-/** Bed coordinates show three decimals, a micrometre, as every millimetre does. */
-const coordinateFormat = new Intl.NumberFormat("en-US", {
-  useGrouping: false,
-  minimumFractionDigits: 3,
-  maximumFractionDigits: 3,
-})
 
 const STORE_HINT_KEY = "anchors.storeHint"
 
@@ -198,13 +192,13 @@ export function DeviceAnchors({
       </CardHeader>
       {setup && (
         <CardContent className="flex min-w-0 flex-col gap-4">
-          <Table className="table-fixed font-numeric [&_td]:text-right [&_th:not(:first-child)]:text-right">
+          <Table className="table-fixed font-numeric [&_td]:text-right [&_th:not(:first-child)]:text-right [&_thead_th]:whitespace-normal">
             <colgroup>
               <col />
-              <col className="w-28" />
-              <col className="w-28" />
-              <col className="w-24" />
-              <col className="w-24" />
+              <col className="w-20" />
+              <col className="w-20" />
+              <col className="w-20" />
+              <col className="w-20" />
             </colgroup>
             <TableHeader>
               <TableRow>
@@ -221,21 +215,17 @@ export function DeviceAnchors({
                   setup.anchors[index].machinePosition
                 return (
                   <TableRow key={anchor.id}>
-                    <TableHead scope="row" className="truncate">
+                    <TableHead scope="row" className="whitespace-normal">
                       <span
                         className="mr-2 inline-block size-1.5 rounded-full bg-orange-500"
                         aria-hidden="true"
                       />
                       {shownText(anchor.name)}
                     </TableHead>
-                    <TableCell>{coordinateFormat.format(machineX)}</TableCell>
-                    <TableCell>{coordinateFormat.format(machineY)}</TableCell>
-                    <TableCell>
-                      {coordinateFormat.format(anchor.position[0])}
-                    </TableCell>
-                    <TableCell>
-                      {coordinateFormat.format(anchor.position[1])}
-                    </TableCell>
+                    <TableCell>{numberText(machineX, 3)}</TableCell>
+                    <TableCell>{numberText(machineY, 3)}</TableCell>
+                    <TableCell>{numberText(anchor.position[0], 3)}</TableCell>
+                    <TableCell>{numberText(anchor.position[1], 3)}</TableCell>
                   </TableRow>
                 )
               })}

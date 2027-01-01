@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { GitBranch, Pencil, RotateCcw, Trash2 } from "lucide-react"
+import { Eye, GitBranch, Pencil, RotateCcw, Trash2 } from "lucide-react"
 import {
   useWorkspace,
   useWorkspaceStore,
@@ -17,8 +17,6 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
 import { toast } from "@/components/ui/toast"
 import { InlineNameInput } from "@/components/workspace/inline-name-input"
 import { ReasonButton } from "@/components/workspace/reason-button"
@@ -37,7 +35,12 @@ import { useJobView } from "@/features/job/use-job-view"
 import { useMeasure } from "@/features/measure/measure-store"
 import { AppDialog } from "@/features/shell/app-dialog"
 import { shownText } from "@/i18n/renderer"
+import { StepView } from "./step-view"
+import { VariantForm } from "./variant-form"
+import type { VariantDraft } from "./variant-form"
 import { NAME_LIMIT, NO_VERSIONS } from "./version-timeline"
+
+const NO_DRAFT: VariantDraft = { name: "", stocks: {} }
 
 /** Every branch, what a version changes to the work shown, and what can be done with it. */
 export function HistoryDialog({
@@ -52,9 +55,19 @@ export function HistoryDialog({
   const currentId = useWorkspace((state) => state.currentVersionId ?? null)
   const branches = useMemo(() => versionBranches(versions), [versions])
   const [chosenId, setChosenId] = useState(versionId ?? currentId)
+  const [looking, setLooking] = useState(false)
+  const [draft, setDraft] = useState(NO_DRAFT)
   const chosen =
     versions.find(({ id }) => id === chosenId) ??
     currentBranch(branches, currentId)?.versions.at(-1)
+  if (looking && chosen)
+    return (
+      <StepView
+        version={chosen}
+        onBack={() => setLooking(false)}
+        onClose={onClose}
+      />
+    )
   return (
     <AppDialog
       title={t("title")}
@@ -71,7 +84,11 @@ export function HistoryDialog({
                 branch={branch}
                 chosenId={chosen.id}
                 currentId={currentId}
-                onChoose={setChosenId}
+                onChoose={(id) => {
+                  if (id === chosen.id) return
+                  setChosenId(id)
+                  setDraft(NO_DRAFT)
+                }}
               />
             ))}
           </div>
@@ -79,6 +96,9 @@ export function HistoryDialog({
             key={chosen.id}
             version={chosen}
             current={chosen.id === currentId}
+            draft={draft}
+            onDraft={setDraft}
+            onLook={() => setLooking(true)}
             onClose={onClose}
           />
         </div>
@@ -145,10 +165,17 @@ function Branch({
 function Chosen({
   version,
   current,
+  draft,
+  onDraft,
+  onLook,
   onClose,
 }: {
   version: ProjectVersion
   current: boolean
+  draft: VariantDraft
+  onDraft: (draft: VariantDraft) => void
+  /** Shows the version's bed, leaving the work alone. */
+  onLook: () => void
   onClose: () => void
 }) {
   const { t } = useTranslation("history")
@@ -158,7 +185,6 @@ function Chosen({
   const underWay = isUnderWay(useJobView(), useMeasure())
   const [renaming, setRenaming] = useState(false)
   const [removing, setRemoving] = useState(false)
-  const [name, setName] = useState("")
   const differences = useMemo(
     () => plateDifferences(version.plates, plates),
     [version, plates]
@@ -177,15 +203,10 @@ function Chosen({
     else toast.success(done)
     onClose()
   }
-  const back = { type: "version.return", versionId: version.id } as const
   const takeBack = () => {
+    const back = { type: "version.return", versionId: version.id } as const
     if (send(back, t("returnFailed")))
       taken(t("returned", { name: version.name }))
-  }
-  const branchOff = () => {
-    const commands = [back, { type: "version.keep", name } as const]
-    if (send({ type: "batch", commands }, t("variantFailed")))
-      taken(t("variantMade"))
   }
 
   return (
@@ -254,6 +275,10 @@ function Chosen({
       </div>
 
       <div className="flex flex-col items-start gap-2">
+        <Button variant="outline" onClick={onLook}>
+          <Eye data-icon="inline-start" />
+          {t("look")}
+        </Button>
         <ReasonButton label={t("return")} reason={reason} onClick={takeBack}>
           <RotateCcw data-icon="inline-start" />
           {t("return")}
@@ -261,34 +286,13 @@ function Chosen({
         <p className="text-sm text-muted-foreground">{t("keptFirst")}</p>
       </div>
 
-      <form
-        className="flex flex-col items-start gap-2"
-        onSubmit={(event) => {
-          event.preventDefault()
-          if (!reason) branchOff()
-        }}
-      >
-        <Field>
-          <FieldLabel htmlFor="variant-name">{t("variantName")}</FieldLabel>
-          <Input
-            id="variant-name"
-            maxLength={NAME_LIMIT}
-            placeholder={t("namePlaceholder")}
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-          />
-          <FieldDescription>{t("variantHint")}</FieldDescription>
-        </Field>
-        <ReasonButton
-          type="submit"
-          variant="outline"
-          label={t("variant")}
-          reason={reason}
-        >
-          <GitBranch data-icon="inline-start" />
-          {t("variant")}
-        </ReasonButton>
-      </form>
+      <VariantForm
+        version={version}
+        reason={reason}
+        draft={draft}
+        onDraft={onDraft}
+        onMade={() => taken(t("variantMade"))}
+      />
 
       <AlertDialog open={removing} onOpenChange={setRemoving}>
         <AlertDialogContent>

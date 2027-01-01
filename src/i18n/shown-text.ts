@@ -23,6 +23,8 @@ type Template = Entry & {
 
 const PLACEHOLDER = /\{\{([pnk]\d+)\}\}/g
 
+const FILE_NAME = /\.[a-z]\w{1,5}$/i
+
 const SENTENCE_BREAK = /[.!?] [A-Z]/
 
 const escapeRegExp = (text: string) =>
@@ -72,8 +74,6 @@ function buildIndex() {
  * a code (`T1`, `X`), and none as several sentences in a template of few words.
  */
 function fitsAsIs(value: string, param: string, { weight }: Template) {
-  // A file keeps its name: "Plate 2.stl" is not a numbered plate.
-  if (weight < 12 && /\.[a-z]\w{1,5}$/i.test(value)) return false
   if (param.startsWith("k")) return /^(\S*\d\S*( mm)?|[A-Z])$/.test(value)
   return weight >= 12 || !/[.!?] /.test(value)
 }
@@ -102,7 +102,11 @@ export function createShownText(instance: I18nInstance) {
     const lower = text.charAt(0).toLowerCase() + text.slice(1)
     const uncapitalized = lower === text ? undefined : index.exact.get(lower)
     if (uncapitalized) return capitalized(translated(language, uncapitalized))
+    // A file keeps its name: "Plate 2.stl" is not a numbered plate, while "Saved Plate 2.stl."
+    // is a sentence about one.
+    const fileName = FILE_NAME.test(text)
     for (const template of index.templates) {
+      if (fileName && template.weight < 12) continue
       if (!text.includes(template.literal)) continue
       const match = template.pattern.exec(text)
       if (!match) continue

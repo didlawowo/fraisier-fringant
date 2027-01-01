@@ -1,3 +1,4 @@
+import { openNetworkSetting } from "../window"
 import { publishGrid, syncReview, saveReceipt } from "../probe-files"
 import type { Handlers } from "@openspindle/rpc"
 import type { HostContract } from "../../../src/platform/contract/host-contract"
@@ -74,6 +75,7 @@ export function createHostHandlers(
       "models.rename": ({ id, name }) => models.rename(id, name),
       "models.remove": ({ id }) => models.remove(id),
       "window.setEdited": ({ edited, name }) => unsaved.report(edited, name),
+      "window.openNetworkSetting": () => openNetworkSetting(),
       "window.close": () => unsaved.close(),
       "window.keepWorkspace": ({ workspace }) =>
         services.keptWorkspace.keep(workspace),

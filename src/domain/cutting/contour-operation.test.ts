@@ -480,3 +480,20 @@ describe("contour operation", () => {
     expect(shown(result.error.message)).not.toContain("The tool")
   })
 })
+
+test("tells when the flutes do not reach through the stock", () => {
+  const codes = (shank: number, fluteLength = 3) => {
+    const short = {
+      ...tool,
+      geometry: { ...tool.geometry, fluteLength, shankDiameter: shank },
+    }
+    const result = resolve(plateOf(), [short])
+    return [
+      ...(result.diagnostics ?? []),
+      ...(result.ok ? [] : [result.error]),
+    ].map(({ code }) => code)
+  }
+  expect(codes(6)).toContain("contour-flutes-too-short")
+  expect(codes(2)).toContain("contour-flutes-short")
+  expect(codes(6, 12).join()).not.toContain("flutes")
+})
