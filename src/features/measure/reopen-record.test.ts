@@ -24,7 +24,14 @@ import {
   markProjectSaved,
 } from "@/app/workspace/project-session"
 import type { JobView } from "@/features/job/job-view"
+import {
+  changeMeasure,
+  closeMeasure,
+  measureStore,
+  openMeasure,
+} from "./measure-store"
 import type { Measure } from "./measure-store"
+import { probeWasSeen } from "./probe-check"
 import { placementKey, recordAfter, reopen } from "./reopen"
 import { nextMove } from "./next-move"
 import type { Situation } from "./next-move"
@@ -172,6 +179,7 @@ function situation(patch: Partial<Situation> = {}): Situation {
   return {
     view: endedView,
     connected: true,
+    alarm: false,
     same: true,
     ready: true,
     blocker: null,
@@ -225,6 +233,19 @@ describe("measure records after reopening", () => {
     expect(uninterrupted).not.toHaveProperty("target")
   })
 
+  test("closing an alarm's result does not skip looking at the probe", () => {
+    measureStore.setState(() => measureOf({ status: "running" }))
+    const stop = { code: "job", message: "ALARM: Probe fail" } as const
+    changeMeasure("measure", (now) => ({ ...now, status: "stopped", stop }))
+    closeMeasure()
+    openMeasure()
+    expect(measureStore.state).toBeNull()
+    probeWasSeen()
+    openMeasure()
+    expect(measureStore.state?.status).toBe("opening")
+    closeMeasure()
+  })
+
   test("nextMove ends a quick check when connection or plates change", () => {
     const measure = measureOf({
       status: "running",
@@ -251,6 +272,14 @@ describe("measure records after reopening", () => {
         })
       )
     ).toEqual({ kind: "end", stop: { code: "changed" } })
+  })
+
+  test("an alarm between two programs ends the measure before the next one", () => {
+    const measure = measureOf({ status: "running", sent: false })
+    expect(
+      nextMove(measure, situation({ blocker: "locked", alarm: true }))
+    ).toEqual({ kind: "end", stop: { code: "job", message: "locked" } })
+    expect(nextMove(measure, situation()).kind).toBe("send")
   })
 
   test("reopen refuses a record with a different ball", () => {

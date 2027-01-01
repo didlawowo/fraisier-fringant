@@ -1,3 +1,4 @@
+import i18n from "i18next"
 import type { TFunction } from "i18next"
 import type {
   PieceReport,
@@ -8,7 +9,15 @@ import type { MeasureStop } from "./measure-store"
 
 export type MeasureT = TFunction<"measure">
 
-export const mm = (value: number) => value.toFixed(2)
+/** A number with as many decimals as asked, in the interface's language. */
+export const decimals = (value: number, digits: number) =>
+  value.toLocaleString(i18n.language, {
+    useGrouping: false,
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  })
+
+export const mm = (value: number) => decimals(value, 2)
 
 /** A value that differs, with its sign, mm. */
 const signed = (value: number) => (value > 0 ? "+" : "") + mm(value)
@@ -66,7 +75,7 @@ export function pieceFacts(report: PieceReport, t: MeasureT): Fact[] {
     },
     {
       label: t("after.turn"),
-      value: turn === null ? t("after.notTold") : `${turn.toFixed(2)}°`,
+      value: turn === null ? t("after.notTold") : `${mm(turn)}°`,
     },
   ]
   for (const [index, cut] of cutouts.entries()) {
@@ -101,7 +110,7 @@ export function heightFacts({ top, slope }: PieceReport, t: MeasureT): Fact[] {
     },
     {
       label: t("after.slope"),
-      value: slope ? `${slope.degrees.toFixed(2)}°` : t("after.slopeNotTold"),
+      value: slope ? `${mm(slope.degrees)}°` : t("after.slopeNotTold"),
     },
     {
       label: t("after.flatness"),
@@ -139,7 +148,7 @@ export function pieceNotes(report: PieceReport, t: MeasureT): string[] {
     if (shift >= 0.01)
       notes.push(
         t(turnConfirmed ? "after.turnTaken" : "after.turnKept", {
-          degrees: turn.toFixed(2),
+          degrees: mm(turn),
           shift: mm(shift),
         })
       )

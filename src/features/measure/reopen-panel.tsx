@@ -11,6 +11,8 @@ import { recordOf, watchRecord } from "@/formats/project/measure-record"
 import { reportOf } from "@/domain/probing/tasks/measure/report"
 import { mm, stopText, reasonText } from "./measure-facts"
 import { closeMeasure, openMeasure, useMeasure } from "./measure-store"
+import { useProbeToCheck } from "./probe-check"
+import { ProbeSeenButton } from "./probe-seen-button"
 import {
   checkRows,
   verifiedReadings,
@@ -18,13 +20,18 @@ import {
   reopen,
   targetProgram,
 } from "./reopen"
-import { prepareMeasure, probeFor } from "./use-measure-planner"
+import {
+  prepareFollowing,
+  prepareMeasure,
+  probeFor,
+} from "./use-measure-planner"
 
 const skipped = new WeakSet<object>()
 
 export function ReopenPanel({ children }: { children: ReactNode }) {
   const { t } = useTranslation("measure")
   const measure = useMeasure()
+  const toCheck = useProbeToCheck()
   const profile = useWorkspace((state) => state.project.profile)
   const plates = useWorkspace((state) => state.plates)
   const tools = useWorkspace((state) => state.tools)
@@ -68,11 +75,17 @@ export function ReopenPanel({ children }: { children: ReactNode }) {
       <StageCard title={t("after.stopped")}>
         {measure.stop && <p>{stopText(measure.stop, t)}</p>}
         <p>{t("after.checkProbe")}</p>
-        {again}
+        {toCheck ? <ProbeSeenButton /> : again}
         {close}
       </StageCard>
     )
-  if (!offer) return children
+  if (toCheck && !stopped)
+    return (
+      <StageCard title={t("after.stopped")} description={t("after.checkProbe")}>
+        <ProbeSeenButton />
+      </StageCard>
+    )
+  if (!offer || toCheck) return children
   if (offer.kind === "changed" || offer.kind === "missing")
     return (
       <>
@@ -102,9 +115,7 @@ export function ReopenPanel({ children }: { children: ReactNode }) {
           {next ? (
             <Button
               size="sm"
-              onClick={() =>
-                prepareMeasure(context, start, [next], start, mode)
-              }
+              onClick={() => prepareFollowing(context, start, next, mode)}
             >
               {t("reopen.resume")}
             </Button>
@@ -151,7 +162,7 @@ export function ReopenPanel({ children }: { children: ReactNode }) {
               onClick={() => {
                 const next = targetProgram(context, fresh, row.plateId)
                 const kept = verifiedReadings(mode, fresh)
-                prepareMeasure(context, fresh, next ? [next] : [], fresh, {
+                prepareFollowing(context, fresh, next, {
                   kind: "target",
                   target: row.plateId,
                   kept,

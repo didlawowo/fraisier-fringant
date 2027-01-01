@@ -1,3 +1,4 @@
+import { shownNumber } from "@/i18n/renderer"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "@/components/ui/toast"
@@ -382,8 +383,8 @@ export function useProbeReview(
             <p>{t("supervision.warning")}</p>
             {pending.calibration && (
               <p className="font-numeric">
-                ØX {pending.calibration.x.diameter.toFixed(3)} mm · ØY{" "}
-                {pending.calibration.y.diameter.toFixed(3)} mm ·{" "}
+                ØX {shownNumber(pending.calibration.x.diameter)} mm · ØY{" "}
+                {shownNumber(pending.calibration.y.diameter)} mm ·{" "}
                 {pending.calibration.orientation}°
               </p>
             )}

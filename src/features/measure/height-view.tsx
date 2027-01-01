@@ -10,6 +10,7 @@ import {
   MIN_HEIGHT_MAGNIFICATION,
   FLAT_RANGE,
   classifyHeights,
+  labelPlaces,
   projectHeights,
   projectOutline,
 } from "@/domain/probing/tasks/measure/heights"
@@ -58,11 +59,21 @@ function HeightDrawing({
   // The drawing fills the panel's width: marks and text keep their size there on any piece.
   const unit = Math.max(spanX, spanY) / 100
   const padding = 12 * unit
+  const labels = labelPlaces(
+    points.map(({ point }) => point),
+    16 * unit,
+    5 * unit
+  )
+  // Labels raised off one another may rise above the drawing.
+  const above = Math.max(
+    0,
+    bounds.min[1] - Math.min(...labels.map(([, y]) => y))
+  )
   return (
     <svg
       role="img"
       aria-label={t("after.reliefView")}
-      viewBox={`${bounds.min[0] - padding} ${bounds.min[1] - padding} ${spanX + 2 * padding} ${spanY + 2 * padding}`}
+      viewBox={`${bounds.min[0] - padding} ${bounds.min[1] - padding - above} ${spanX + 2 * padding} ${spanY + 2 * padding + above}`}
       className="max-h-80 w-full rounded-md border"
     >
       <polygon
@@ -97,8 +108,8 @@ function HeightDrawing({
               className="fill-primary"
             />
             <text
-              x={point[0]}
-              y={point[1] - 2.5 * unit}
+              x={labels[index][0]}
+              y={labels[index][1] - 2.5 * unit}
               fontSize={4.5 * unit}
               textAnchor="middle"
               className="fill-foreground font-numeric"

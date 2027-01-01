@@ -18,6 +18,7 @@ import { boundsOf, boxRect, rectCorners } from "../../../geometry/rect"
 import type { Rect } from "../../../geometry/rect"
 import { plateStockShape } from "../../../plate/bed-conflicts"
 import { plateLabel } from "../../../plate/plate"
+import { stockStops } from "../../../plate/stock-stops"
 import type { Plate } from "../../../plate/plate"
 import type { Point3 } from "../../../primitives"
 import { toolShape } from "../../../tools/tool-shape"
@@ -72,11 +73,16 @@ export type World = {
 export type Missing =
   | { readonly code: "no-piece" | "no-probe" | "no-anchors" | "devices-differ" }
   | {
-      /**
-       * A clamp whose place only the photo gives, or one with no screw hole of the bed under its
-       * slot: it cannot be where the project has it.
-       */
-      readonly code: "unconfirmed" | "off-hole"
+      /** A clamp or a screw whose place only the photo gives. */
+      readonly code: "unconfirmed"
+      readonly plateId: string
+      readonly fixtureId: string
+      readonly name: string
+      readonly holder: "clamp" | "screw" | "other"
+    }
+  | {
+      /** A clamp with no screw hole of the bed under its slot: it cannot be where the project has it. */
+      readonly code: "off-hole"
       readonly plateId: string
       readonly fixtureId: string
       readonly name: string
@@ -282,6 +288,12 @@ function disputesOf(plates: readonly Plate[]): Dispute[] {
   )
 }
 
+/** What the photo took a fixture for: only the small things are screws. */
+function holderOf(instance: FixtureInstance) {
+  if (instance.definition.kind === "clamp") return "clamp"
+  return stockStops([instance]).length ? "screw" : "other"
+}
+
 /** The plates' pieces and what is around them, or what must be settled first. */
 export function worldOf(
   plates: readonly Plate[],
@@ -311,6 +323,7 @@ export function worldOf(
           plateId: plate.id,
           fixtureId: instance.id,
           name,
+          holder: holderOf(instance),
         })
   const holes = kit.screwHoles(plates.flatMap((plate) => plate.setup.fixtures))
   for (const plate of plates)

@@ -6,6 +6,7 @@ export const frJob: UiResources["job"] = {
     estimate: "Durée estimée {{duration}} · Fin vers {{time}} hors pauses",
     moving: "Machine en mouvement",
     simulation: "Simulation : la machine ne bouge pas",
+    simulatedMachine: "Machine simulée : rien ne bouge en vrai",
     elapsed: "Temps passé {{time}}",
     pausedLeft: "{{time}} restantes, en pause",
   },
@@ -186,6 +187,12 @@ export const frJob: UiResources["job"] = {
   outcome: {
     completedTitle: "Travail terminé",
     completedDescription: "La machine a signalé la fin du programme.",
+    cutTitle: "Usinage terminé",
+    cutDescription: "Le programme est fini et la machine est arrêtée.",
+    dryTitle: "Passage à blanc terminé",
+    dryMark: "Repère du passage à blanc atteint",
+    dryDescription:
+      "La fraise est restée au-dessus de la matière : rien n’a été usiné.",
     stoppedTitle: "Travail arrêté",
     stoppedDescription:
       "La machine a été arrêtée. Faites sa prise d’origine dans l’onglet Machine avant le prochain travail.",
@@ -284,6 +291,11 @@ export const frJob: UiResources["job"] = {
       "{{operation}} : la sonde doit toucher le bord de la matière à moins de {{margin}} mm d'une découpe, et pourrait le manquer. Déplacez le départ le long du bord, ou palpez un autre coin.",
     probeOutOfTravel:
       "{{operation}} : la sonde descend hors de la zone de travail de la machine. Palpez un autre coin, ou déplacez la matière.",
+    cutsHeld: "Les pièces découpées restent tenues",
+    tabs_one: "{{operation}} : {{count}} attache",
+    tabs_other: "{{operation}} : {{count}} attaches",
+    partLoose:
+      "{{operation}} a moins de deux attaches : la pièce peut se détacher pendant la coupe.",
     tools: "Outils attribués",
     operations: "Opérations à jour",
     designRules: "Règles de conception respectées",
@@ -308,6 +320,7 @@ export const frJob: UiResources["job"] = {
       device: "Connexion à la machine",
       "plates-clear": "Espace entre les plaques",
       "probe-clear": "Passage de la sonde",
+      "cuts-held": "Tenue des pièces découpées",
       program: "Contenu de la plaque",
       tools: "Outils",
       operations: "Opérations",
@@ -355,8 +368,9 @@ export const frJob: UiResources["job"] = {
     preflightWaiting:
       "Le lancement devient disponible quand toutes les vérifications réussissent.",
     preflightParts:
-      "Le lancement envoie le G-code listé à droite en {{parts}} parties, coupées à ses changements d’outil.",
-    preflightExact: "Le lancement envoie exactement le G-code listé à droite.",
+      "Le lancement envoie le programme de cette plaque en {{parts}} parties, coupées à ses changements d’outil.",
+    preflightExact:
+      "Le lancement envoie exactement le programme de cette plaque.",
     todoAria: "Vérifications de lancement à faire",
     passedAria: "Vérifications de lancement réussies",
     allPass_one: "{{count}} vérification réussie",
@@ -390,16 +404,29 @@ export const frJob: UiResources["job"] = {
     noLibraryTool:
       "T{{number}} n’avait aucun outil de bibliothèque attribué lors de l’exécution du travail.",
     dialogTitle: "Changer l’outil",
+    mountProbe: "Monter la sonde",
+    mountCutter: "Monter la fraise de {{diameter}} mm",
+    checks: "À vérifier",
+    probeTight: "La sonde est serrée et droite.",
+    probeClean: "Sa petite bille est propre et intacte.",
+    probeCable: "Le câble ne gêne rien.",
+    probeStored: "La sonde est retirée et rangée.",
+    cutterTight: "La fraise est serrée.",
+    coverClosed: "Le capot est fermé.",
+    probeInPlace: "La sonde est en place",
+    cutterInPlace: "L’outil est en place",
+    cancelMeasure: "Annuler la mesure",
+    cancelJob: "Annuler l’usinage",
+    cancelProbing: "Annuler le palpage",
     resumesWith: "Le travail reprend avec {{name}} après confirmation.",
     resumes: "Le travail reprend après confirmation.",
     dismiss: "Ignorer",
-    confirm: "Confirmer",
     confirming: "Confirmation…",
     install: "Installer {{slot}}",
     changeTool: "Changer l’outil",
     atcWaiting: "La machine attend son changeur d’outils.",
     manualWaiting:
-      "La machine attend, broche arrêtée. Installez l’outil, puis choisissez Confirmer l’installation.",
+      "La machine attend, broche arrêtée. Installez l’outil, puis confirmez qu’il est en place.",
   },
   pause: {
     beforeOperation: "En pause avant {{name}}",
@@ -473,6 +500,7 @@ export const frJob: UiResources["job"] = {
     pause: "Pause",
     resume: "Reprendre",
     run: "Lancer",
+    cut: "Usiner",
     sending: "Envoi…",
     confirmInstalled: "Confirmer l’installation",
     dismiss: "Effacer",

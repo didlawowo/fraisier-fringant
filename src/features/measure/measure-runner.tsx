@@ -67,7 +67,8 @@ function Runner({ measure }: { measure: Measure }) {
   const tools = useWorkspace((state) => state.tools)
   const plates = useWorkspace((state) => state.plates)
   const { connection } = useMachineSnapshot()
-  const held = useFreshTelemetry()?.tool ?? null
+  const telemetry = useFreshTelemetry()
+  const held = telemetry?.tool ?? null
   const program = next && !sent ? next.plate : null
   const compiled = useCompiledPlate(program)
   const check = useCompiledProgramCheck(compiled)
@@ -86,6 +87,7 @@ function Runner({ measure }: { measure: Measure }) {
     view,
     connected:
       connection.status === "connected" && connection.id === measure.connection,
+    alarm: telemetry?.state === "Alarm",
     same,
     ready: compiled !== null && checklist.ready,
     blocker: checklist.blocker,
