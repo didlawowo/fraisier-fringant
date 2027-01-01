@@ -69,7 +69,6 @@ function Runner({ measure }: { measure: Measure }) {
   const { connection } = useMachineSnapshot()
   const telemetry = useFreshTelemetry()
   const held = telemetry?.tool ?? null
-  const alarm = telemetry?.state === "Alarm"
   const program = next && !sent ? next.plate : null
   const compiled = useCompiledPlate(program)
   const check = useCompiledProgramCheck(compiled)
@@ -88,6 +87,7 @@ function Runner({ measure }: { measure: Measure }) {
     view,
     connected:
       connection.status === "connected" && connection.id === measure.connection,
+    alarm: telemetry?.state === "Alarm",
     same,
     ready: compiled !== null && checklist.ready,
     blocker: checklist.blocker,
@@ -156,17 +156,11 @@ function Runner({ measure }: { measure: Measure }) {
   useEffect(() => {
     if (!waiting) return
     const timer = window.setTimeout(
-      () =>
-        stopMeasure(
-          id,
-          alarm
-            ? { code: "job", message: reason }
-            : { code: "refused", reason: reason ?? "" }
-        ),
+      () => stopMeasure(id, { code: "refused", reason: reason ?? "" }),
       PATIENCE
     )
     return () => window.clearTimeout(timer)
-  }, [waiting, reason, alarm, id])
+  }, [waiting, reason, id])
 
   const unseen = move.kind === "wait" && move.unseen === true
   useEffect(() => {

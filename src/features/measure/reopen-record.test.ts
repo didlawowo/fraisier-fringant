@@ -179,6 +179,7 @@ function situation(patch: Partial<Situation> = {}): Situation {
   return {
     view: endedView,
     connected: true,
+    alarm: false,
     same: true,
     ready: true,
     blocker: null,
@@ -271,6 +272,14 @@ describe("measure records after reopening", () => {
         })
       )
     ).toEqual({ kind: "end", stop: { code: "changed" } })
+  })
+
+  test("an alarm between two programs ends the measure before the next one", () => {
+    const measure = measureOf({ status: "running", sent: false })
+    expect(
+      nextMove(measure, situation({ blocker: "locked", alarm: true }))
+    ).toEqual({ kind: "end", stop: { code: "job", message: "locked" } })
+    expect(nextMove(measure, situation()).kind).toBe("send")
   })
 
   test("reopen refuses a record with a different ball", () => {
