@@ -75,7 +75,7 @@ const CLAMP_RIM = 5
 /** The least width, in mm, of a piece's part covered by another one to be a cut-out of it. */
 const LEAST_NOTCH = 5
 /** How much wider, in mm, that cut-out is than the other piece: the two do not touch. */
-const NOTCH_GAP = 1
+export const NOTCH_GAP = 1
 
 /** The share of an opening each photo of it must show the bed in, for the opening to be sure. */
 const AGREED = 0.9
@@ -469,7 +469,7 @@ export type BedPiece = {
 }
 
 /** The key of the cut-out a piece makes in the ones it lies in the place of. */
-const pieceKey = (index: number) => `piece-${index}`
+export const pieceKey = (index: number) => `piece-${index}`
 
 /** The cut-outs only a doubtful piece is the reason for: taken alone, they would remove material. */
 export const doubtfulPieceCutouts = (pieces: readonly BedPiece[]): string[] =>

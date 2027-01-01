@@ -10,7 +10,12 @@ import {
 } from "@/components/ui/dialog"
 import { ScrollArea } from "@/components/ui/scroll-area"
 
-const WIDTHS = { default: "sm:max-w-xl", wide: "sm:max-w-3xl" } as const
+const WIDTHS = {
+  default: "max-h-[85vh] sm:max-w-xl",
+  wide: "max-h-[85vh] sm:max-w-3xl",
+  /** As much of the window as there is: a photo beside what is read on it. */
+  photo: "h-[92vh] max-h-[92vh] sm:max-w-[min(80rem,calc(100%-2rem))]",
+} as const
 
 /**
  * A workspace dialog: a title, a scrolling body and optional footer actions. A toolbar, such as
@@ -40,9 +45,7 @@ export function AppDialog({
         if (!open) onClose()
       }}
     >
-      <DialogContent
-        className={cn("flex max-h-[85vh] flex-col", WIDTHS[width])}
-      >
+      <DialogContent className={cn("flex flex-col", WIDTHS[width])}>
         <DialogHeader className="shrink-0 pr-6">
           <DialogTitle>{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}

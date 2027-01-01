@@ -203,7 +203,15 @@ export const enPrepare = {
   bedPieces: {
     title: "Stock on the bed's photo",
     description:
-      "Places and sizes are read off the photo, to within a few millimetres.",
+      "Read to within a few millimetres. On the photo, drag a frame or its sides to correct it, and click a hole to put a screw there or take it away.",
+    addPiece: "Add a piece",
+    addCutout: "Add a cut-out",
+    remove: "Remove",
+    removePiece: "Remove piece {{number}}",
+    chooseMaterial: "Choose the material",
+    screwAdded: "Added by hand.",
+    giveMaterial_one: "Choose the material of piece {{pieces}}.",
+    giveMaterial_other: "Choose the material of pieces {{pieces}}.",
     piece: "Piece {{number}}",
     place: "{{size}} mm, at X {{x}} Y {{y}}",
     photoSize: "Photo: {{size}} mm",
@@ -223,7 +231,7 @@ export const enPrepare = {
     screwPlace: "X {{x}} Y {{y}}",
     screwSeen: "Something light shows in this hole of the bed: check it.",
     screwHidden:
-      "The photo does not show this hole: uncheck it if it is empty on the machine.",
+      "The photo does not show this hole: look on the machine if it holds a screw.",
     askew: "Turned on the bed: set it square to use it.",
     cropped: "The photo ends on it: it may be larger. Complete its size.",
     already: "A plate's stock is already here.",

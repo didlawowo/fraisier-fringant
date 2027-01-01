@@ -137,7 +137,7 @@ export function BedObstaclesDialog({
     <AppDialog
       title={t("bedObstacles.title")}
       description={t("bedObstacles.description")}
-      width="wide"
+      width="photo"
       onClose={onClose}
       footer={
         <Button type="button" disabled={!taken.length} onClick={apply}>
@@ -145,7 +145,7 @@ export function BedObstaclesDialog({
         </Button>
       }
     >
-      <div className="grid grid-cols-2 gap-6">
+      <div className="grid grid-cols-[min(60%,calc(92vh-12rem))_minmax(0,1fr)] gap-6">
         <div className="sticky top-0 self-start">
           <AnnotatedPhoto
             plane={picture}

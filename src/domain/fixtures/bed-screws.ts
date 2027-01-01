@@ -1,5 +1,5 @@
 import type { Vec2 } from "@/domain/geometry/frame"
-import { gapBetween } from "@/domain/geometry/convex"
+import { convexHull, gapBetween } from "@/domain/geometry/convex"
 import { boxRect, rectCorners } from "@/domain/geometry/rect"
 import { newId, toMicrometre } from "@/domain/primitives"
 import { plateStockShape } from "@/domain/plate/bed-conflicts"
@@ -140,26 +140,44 @@ function liesOver({ corner, width, depth, cutouts }: SeenPiece, hole: Vec2) {
 }
 
 /**
- * Whether a hole is taken to hold a screw until the user says it is empty: one the photos do not
- * show counts, as the probe would take a screw left out for the side of the piece it holds.
+ * Whether a hole may hold a screw: one the photos do not show counts, as the probe would take a
+ * screw left out for the side of the piece it holds.
  */
 export const mayHoldScrew = ({ head, hidden }: BedHole) => head || hidden
 
+/** How far from a piece, in mm, the probe looking for its sides could meet a screw: its head, and the photo's error. */
+const NEAR_PIECE = 20
+/** The same off the straight ways from a piece to another, which the probe only passes along. */
+const NEAR_WAY = 10
+
 /**
- * Which of the bed's holes may hold a screw that is neither under one of the pieces nor the one
- * that holds one of the clamps: those with a head over them, and those the photos do not show.
+ * Whether a hole that may hold a screw is where the probe goes, so that its screw counts until the
+ * user says the hole is empty: near a piece, or between two. Any other is only proposed: a screw
+ * is on the bed to stop a piece, and what looks like one far from them all is mostly an empty hole.
  */
-export function screwsToCheck(
+export function countsAsScrew(hole: BedHole, pieces: readonly SeenPiece[]) {
+  if (!mayHoldScrew(hole)) return false
+  const outlines = pieces.map(({ corner: [x, y], width, depth }): Vec2[] => [
+    [x, y],
+    [x + width, y],
+    [x + width, y + depth],
+    [x, y + depth],
+  ])
+  const near = (outline: readonly Vec2[], room: number) =>
+    gapBetween([hole.at], outline) <= room
+  if (outlines.some((outline) => near(outline, NEAR_PIECE))) return true
+  return outlines.length > 1 && near(convexHull(outlines.flat()), NEAR_WAY)
+}
+
+/** The bed's holes a screw can stand in beside the pieces and clamps: neither under one of the pieces nor that of a clamp's own screw. */
+export function openHoles(
   holes: readonly BedHole[],
   pieces: readonly SeenPiece[],
   clamps: readonly FixtureInstance[]
 ): BedHole[] {
   const isHeld = heldBy(clamps)
   return holes.filter(
-    (hole) =>
-      mayHoldScrew(hole) &&
-      !pieces.some((piece) => liesOver(piece, hole.at)) &&
-      !isHeld(hole.at)
+    ({ at }) => !pieces.some((piece) => liesOver(piece, at)) && !isHeld(at)
   )
 }
 
