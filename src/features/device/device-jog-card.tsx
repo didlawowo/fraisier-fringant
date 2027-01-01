@@ -16,6 +16,7 @@ import { OptionSelect } from "@/components/option-select"
 import { AXIS_COLORS } from "@/components/workspace/axis-label"
 import { ReasonButton } from "@/components/workspace/reason-button"
 import { ControlCard } from "./device-control-card"
+import { numberText } from "./device-format"
 
 /** The jog steps offered, in millimetres, and speeds, in percent of the machine's maximum. */
 const JOG_STEPS = [0.01, 0.1, 1, 5, 10]
@@ -180,7 +181,7 @@ export function DeviceJogCard({
                   value={String(value)}
                   className="flex-1"
                 >
-                  {value.toFixed(3)}
+                  {numberText(value, 3)}
                 </ToggleGroupItem>
               ))}
             </ToggleGroup>

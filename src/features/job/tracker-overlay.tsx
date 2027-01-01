@@ -1,4 +1,5 @@
 import { Download } from "lucide-react"
+import { useTranslation } from "react-i18next"
 import { devFlags } from "@/app/job/dev-flags"
 import { useJobTracking } from "@/app/job/tracking-store"
 import type { JobTracking } from "@/app/job/tracking-store"
@@ -58,6 +59,7 @@ function saveSession(tracking: JobTracking, session: JobSession) {
  * pace, and its likeliest hypotheses; and the tracking session to save for the replay.
  */
 export function TrackerOverlay() {
+  const { t } = useTranslation("job")
   const tracking = useJobTracking()
   const session = useJobSession()
   if (!devFlags.overlay || !tracking) return null
@@ -75,8 +77,8 @@ export function TrackerOverlay() {
     move === null
       ? "—"
       : plan.frame[move] === MOVE_FRAME.machine
-        ? "machine"
-        : "work"
+        ? t("tracker.machine")
+        : t("tracker.work")
   const touch = lastTouch(state)
   const shares = posteriors(beam.map(({ score }) => score))
   const own = session?.runId === tracking.jobId ? session : null
@@ -84,41 +86,38 @@ export function TrackerOverlay() {
     <Card
       size="sm"
       role="region"
-      aria-label="Tracker"
+      aria-label={t("tracker.title")}
       className="absolute bottom-4 left-4 z-10 w-80 shadow-lg"
     >
       <CardHeader>
-        <CardTitle>Tracker · {tracking.tracker}</CardTitle>
+        <CardTitle>
+          {t("tracker.title")} · {tracking.tracker}
+        </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-2">
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 [&_dd]:text-right [&_dd]:font-numeric [&_dt]:text-muted-foreground">
-          <dt>Status</dt>
+          <dt>{t("tracker.status")}</dt>
           <dd>
-            {estimate?.status ?? "—"} · misses {state.misses}
+            {estimate ? t(`tracker.statuses.${estimate.status}`) : "—"} ·{" "}
+            {t("tracker.misses", { count: state.misses })}
           </dd>
-          <dt title="Plan time and the plan's total, s; rate in plan s per s">
-            Time
-          </dt>
+          <dt title={t("tracker.timeHint")}>{t("tracker.time")}</dt>
           <dd>
             {numberText(estimate?.time, 2)} / {numberText(index.duration, 1)} ·{" "}
             {numberText(estimate?.rate, 2)}×
           </dd>
-          <dt title="Move index · kind · frame">Move</dt>
+          <dt title={t("tracker.moveHint")}>{t("tracker.move")}</dt>
           <dd>
             {move === null
               ? "—"
-              : `${move} · ${KINDS[plan.kind[move]]}${plan.routine[move] ? " (routine)" : ""} · ${frame}`}
+              : `${move} · ${t(`tracker.kinds.${KINDS[plan.kind[move]]}`)}${plan.routine[move] ? ` (${t("tracker.routine")})` : ""} · ${frame}`}
           </dd>
-          <dt title="Reported P: line · the line the plan reports there">
-            Line
-          </dt>
+          <dt title={t("tracker.lineHint")}>{t("tracker.line")}</dt>
           <dd>
             {numberText(last?.line)} ·{" "}
             {move === null ? "—" : plan.reportLine[move]}
           </dd>
-          <dt title="Reported active/target tool · the plan's tags there">
-            Tool
-          </dt>
+          <dt title={t("tracker.toolHint")}>{t("tracker.tool")}</dt>
           <dd>
             {toolText(last?.tool.active ?? null)}/
             {toolText(last?.tool.target ?? null)} ·{" "}
@@ -126,13 +125,11 @@ export function TrackerOverlay() {
               ? "—"
               : `${toolText(plan.reportTool[move])}/${toolText(plan.reportTarget[move])}`}
           </dd>
-          <dt title="Reported F: · the plan's nominal at the override, mm/min">
-            Feed
-          </dt>
+          <dt title={t("tracker.feedHint")}>{t("tracker.feed")}</dt>
           <dd>
             {numberText(last?.feed.current)} · {numberText(nominal)}
           </dd>
-          <dt title="Reported tip from the plan, mm · frame">Residual</dt>
+          <dt title={t("tracker.residualHint")}>{t("tracker.residual")}</dt>
           <dd>
             {numberText(
               Number.isNaN(estimate?.residual) ? null : estimate?.residual,
@@ -140,25 +137,27 @@ export function TrackerOverlay() {
             )}{" "}
             · {frame}
           </dd>
-          <dt title="Bias by machine position / by work position, mm">Bias</dt>
+          <dt title={t("tracker.biasHint")}>{t("tracker.bias")}</dt>
           <dd>
             {vectorText(bias.machine)} / {vectorText(bias.work)}
           </dd>
-          <dt title="Learnt pace of feed moves / rapids and routines">Scale</dt>
+          <dt title={t("tracker.scaleHint")}>{t("tracker.scale")}</dt>
           <dd>
             {numberText(scale.feed, 2)} / {numberText(scale.rapid, 2)}
           </dd>
-          <dt title="Last contact from where its search ends in the plan, mm">
-            Touch
-          </dt>
-          <dd>{touch ? `${touch.kind} ${vectorText(touch.offset)}` : "—"}</dd>
+          <dt title={t("tracker.touchHint")}>{t("tracker.touch")}</dt>
+          <dd>
+            {touch
+              ? `${t(`tracker.touches.${touch.kind}`)} ${vectorText(touch.offset)}`
+              : "—"}
+          </dd>
         </dl>
         <table className="w-full font-numeric [&_td]:text-right [&_th]:text-right [&_th]:font-normal [&_th]:text-muted-foreground">
           <thead>
             <tr>
               <th>t</th>
-              <th>move</th>
-              <th>line</th>
+              <th>{t("tracker.move")}</th>
+              <th>{t("tracker.line")}</th>
               <th>p</th>
             </tr>
           </thead>
@@ -177,15 +176,11 @@ export function TrackerOverlay() {
           variant="outline"
           size="sm"
           disabled={!own || !recorded}
-          title={
-            recorded
-              ? undefined
-              : 'Recording is off: localStorage "openspindle:dev:tracker-record" = "1"'
-          }
+          title={recorded ? undefined : t("tracker.recordingOff")}
           onClick={() => own && saveSession(tracking, own)}
         >
           <Download data-icon="inline-start" />
-          Save tracking session
+          {t("tracker.save")}
         </Button>
       </CardContent>
     </Card>

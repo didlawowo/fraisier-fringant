@@ -77,16 +77,16 @@ function AxisTile({
         render={
           <button
             type="button"
-            className="flex min-w-0 flex-col gap-1 rounded-lg bg-muted px-3 py-2 text-left outline-none hover:bg-muted/70 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            className="flex min-w-0 flex-col gap-1 rounded-lg bg-muted px-2.5 py-2 text-left outline-none hover:bg-muted/70 focus-visible:ring-[3px] focus-visible:ring-ring/50"
             aria-label={t("coordinates.work", { axis })}
           />
         }
       >
-        <span className="flex items-baseline justify-between gap-2">
+        <span className="flex flex-wrap items-baseline justify-between gap-x-2">
           <span className={cn("text-xl font-semibold", AXIS_COLORS[axis])}>
             {axis}
           </span>
-          <span className="truncate font-numeric text-xl">
+          <span className="ml-auto font-numeric text-lg">
             {numberText(work, 3)}
           </span>
         </span>

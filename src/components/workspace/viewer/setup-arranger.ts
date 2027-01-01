@@ -40,6 +40,7 @@ import type { CutoutDrag, CutoutSelection } from "./cutout-interaction"
 import type { StockCutout } from "@/domain/stock/stock"
 import type { CutoutHandle } from "@/domain/stock/cutout-handles"
 import { dragCutoutHandle, moveCutout } from "@/domain/stock/cutout-handles"
+import { shownNumber } from "@/i18n/renderer"
 import { clampDelta } from "./clamp-interaction"
 import { canAddOnHole, holeAt as holeAtPoint } from "./hole-interaction"
 
@@ -356,11 +357,11 @@ const sameCutout = (
 const millimetres = (value: number) => Number(value.toFixed(3))
 
 const pointTitle = ({ label, position: [x, y, z] }: SetupPoint) =>
-  `${label} · X ${millimetres(x)}, Y ${millimetres(y)}, Z ${millimetres(z)} mm`
+  `${label} · X ${shownNumber(x)} · Y ${shownNumber(y)} · Z ${shownNumber(z)} mm`
 
 /** A picked point's bed X and Y, under the target it snapped to. */
 function pickedText({ position: [x, y], target }: PickedPoint) {
-  const at = `X ${x.toFixed(3)}, Y ${y.toFixed(3)} mm`
+  const at = `X ${shownNumber(x)} · Y ${shownNumber(y)} mm`
   return target ? `${target.label}\n${at}` : at
 }
 

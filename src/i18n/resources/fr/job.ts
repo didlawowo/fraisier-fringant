@@ -587,4 +587,56 @@ export const frJob: UiResources["job"] = {
       "spindle-speed": "Vitesse de broche ajoutée",
     },
   },
+  tracker: {
+    title: "Suivi",
+    status: "État",
+    misses: "écarts {{count}}",
+    statuses: {
+      acquiring: "recherche",
+      locked: "calé",
+      ambiguous: "ambigu",
+      "off-plan": "hors programme",
+      waiting: "en attente",
+      lost: "perdu",
+    },
+    kinds: {
+      rapid: "rapide",
+      feed: "avance",
+      arc: "arc",
+      probe: "palpage",
+    },
+    touches: {
+      surface: "surface",
+      "tool-sensor": "palpeur d’outil",
+      contact: "contact",
+    },
+    routine: "routine",
+    machine: "machine",
+    work: "travail",
+    time: "Temps",
+    timeHint:
+      "Temps du programme et sa durée totale, s ; rythme en s de programme par s",
+    move: "Mouvement",
+    moveHint: "Numéro du mouvement · type · repère",
+    line: "Ligne",
+    lineHint:
+      "Ligne P: annoncée · ligne attendue par le programme à cet endroit",
+    tool: "Outil",
+    toolHint: "Outil actif/demandé annoncé · outils attendus à cet endroit",
+    feed: "Avance",
+    feedHint: "F: annoncée · avance prévue avec le réglage en cours, mm/min",
+    residual: "Écart",
+    residualHint:
+      "Distance entre la pointe annoncée et le programme, mm · repère",
+    bias: "Décalage",
+    biasHint: "Décalage en position machine / en position de travail, mm",
+    scale: "Rythme",
+    scaleHint: "Rythme appris des avances / des rapides et des routines",
+    touch: "Contact",
+    touchHint:
+      "Dernier contact par rapport à la fin de sa recherche dans le programme, mm",
+    recordingOff:
+      'Enregistrement coupé : localStorage "openspindle:dev:tracker-record" = "1"',
+    save: "Enregistrer le suivi",
+  },
 }

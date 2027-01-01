@@ -28,6 +28,7 @@ import type { AnchorXY, StoredAnchor } from "@/domain/anchors/stored-anchors"
 import { toMicrometre } from "@/domain/primitives"
 import type { AnchorPosition } from "@/machine/contract"
 import { shownText } from "@/i18n/renderer"
+import { numberText } from "./device-format"
 
 /** Changing where the machine stores its anchors. */
 export type AnchorWriting = {
@@ -39,12 +40,6 @@ export type AnchorWriting = {
   /** Writes the positions; `done` runs once the machine stores them. */
   readonly onWrite: (anchors: AnchorPosition[], done: () => void) => void
 }
-
-const coordinateFormat = new Intl.NumberFormat("en-US", {
-  useGrouping: false,
-  minimumFractionDigits: 3,
-  maximumFractionDigits: 3,
-})
 
 /** One machine coordinate an edit changes, such as Anchor 1's X. */
 type Change = { key: string; label: string; from: number; to: number }
@@ -198,8 +193,7 @@ export function AnchorPositionsForm({
                 <TableRow key={change.key}>
                   <TableHead scope="row">{shownText(change.label)}</TableHead>
                   <TableCell>
-                    {coordinateFormat.format(change.from)} →{" "}
-                    {coordinateFormat.format(change.to)}
+                    {numberText(change.from, 3)} → {numberText(change.to, 3)}
                   </TableCell>
                 </TableRow>
               ))}
