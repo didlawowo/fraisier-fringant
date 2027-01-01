@@ -71,7 +71,7 @@ const METALS = [
   /bronze/i,
   /titan/i,
   /stainless|inox/i,
-  /steel|acier/i,
+  /steel|acier|\bfer\b/i,
   /iron|fonte/i,
 ]
 const OTHERS = [
@@ -90,7 +90,8 @@ const removal = ({ stepdown, feedRate, plungeFeed }: Tool["presets"][number]) =>
 
 /**
  * The rates of a tool for a stock: those named for its very material, else the gentlest of its
- * family. Rates named for another metal never stand in for a metal's own: they may break the tool.
+ * family. Rates named for a metal only serve that metal, never another or one whose name says
+ * nothing known: they may break the tool.
  */
 function suitedRates(tool: Tool, stock: Stock): Rates | null {
   const family = familyOf(stock.material)
@@ -110,7 +111,8 @@ function suitedRates(tool: Tool, stock: Stock): Rates | null {
   const preset =
     suited.find(({ name }) => exact?.test(name)) ??
     suited.find(
-      ({ name }) => !metal || !METALS.some((other) => other.test(name))
+      ({ name }) =>
+        family !== "metal" || !METALS.some((other) => other.test(name))
     )
   return preset ? (presetRates(tool, preset) as Rates) : null
 }

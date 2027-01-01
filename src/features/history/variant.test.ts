@@ -66,7 +66,11 @@ function kept(
 test("an imported program is to check once its stock is another", () => {
   const state = kept()
   const [version] = versionsOf(state)
-  for (const change of [{ width: 50 }, { material: "Aluminium" }]) {
+  for (const change of [
+    { width: 50 },
+    { material: "Aluminium" },
+    { name: "Laiton" },
+  ]) {
     const effects = variantEffects(state, version, {
       plate: { ...stock, ...change },
     })
@@ -85,7 +89,7 @@ test("nothing is to check while the stock stays as it was", () => {
   expect(effects.value.operations.some(({ check }) => check)).toBe(false)
 })
 
-test("nothing is to check for a stock only named or drawn otherwise", () => {
+test("nothing is to check for a stock only drawn otherwise", () => {
   const state = kept()
   const [version] = versionsOf(state)
   const effects = variantEffects(state, version, {

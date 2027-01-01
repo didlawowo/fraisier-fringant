@@ -228,8 +228,9 @@ test("rates come from the stock's own metal, never from another's", () => {
   expect(depth("Metal", "Aluminium 6061")).toBe(0.2)
   expect(depth("Metal", "Chute de laiton")).toBe(0.1)
   expect(depth("Metal", "Acier")).toBeUndefined()
-  // An unnamed metal takes the gentlest.
-  expect(depth("Metal")).toBe(0.1)
+  // A metal nothing names takes none of those named for another.
+  for (const name of ["Stock", "304L", "Inconel", "Fer plat"])
+    expect(depth("Metal", name)).toBeUndefined()
   expect(depth("Steel")).toBeUndefined()
   expect(startingRates(mill, { ...stock, material: "Steel" })).toEqual({})
   // Rates for no material would break it in a metal; those for carbon are not for any.

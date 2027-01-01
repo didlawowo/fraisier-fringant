@@ -1,3 +1,4 @@
+import { useRef } from "react"
 import { useTranslation } from "react-i18next"
 import { useNavigate } from "@tanstack/react-router"
 import { ChevronDown, Cpu, Plug, TabletSmartphone } from "lucide-react"
@@ -35,11 +36,14 @@ export function MachineMenu() {
   const { device } = snapshot.connection
   const power = useMachinePower()
   const refreshPower = useRefreshMachinePower()
+  // Whether the menu is closing on its drawer, which then takes the focus.
+  const drawerOpened = useRef(false)
   // There until the outlet is read on again, whatever dialog opens or closes meanwhile.
   const leftOff = power?.configuration ? power.leftOff : null
   return (
     <DropdownMenu
       onOpenChange={(open) => {
+        if (open) drawerOpened.current = false
         if (open && power?.configuration) refreshPower.mutate()
       }}
     >
@@ -69,7 +73,11 @@ export function MachineMenu() {
         align="end"
         className="w-auto"
         // The drawer takes the keys once opened, so that Escape closes it.
-        finalFocus={() => document.getElementById(MACHINE_DRAWER_ID) ?? true}
+        finalFocus={() =>
+          (drawerOpened.current &&
+            document.getElementById(MACHINE_DRAWER_ID)) ||
+          true
+        }
       >
         <DropdownMenuGroup>
           {device && (
@@ -81,7 +89,12 @@ export function MachineMenu() {
             <Plug />
             {t("machine.choose")}
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => openMachineDrawer()}>
+          <DropdownMenuItem
+            onClick={() => {
+              drawerOpened.current = true
+              openMachineDrawer()
+            }}
+          >
             <Cpu />
             {t("tabs.device")}
           </DropdownMenuItem>

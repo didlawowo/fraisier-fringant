@@ -57,15 +57,16 @@ function madeFor(
 ) {
   if (source.kind === "probing") return false
   if (source.kind === "contour" || source.kind === "part")
-    return before?.material !== after?.material
+    return before?.material !== after?.material || before?.name !== after?.name
   return machinedOf(before) !== machinedOf(after)
 }
 
-/** What of a stock a program is made for, whatever it is called or drawn like. */
+/** What of a stock a program is made for: its name tells brass from aluminium, its colour nothing. */
 const machinedOf = (stock: Stock | null | undefined) =>
   JSON.stringify(
     stock && [
       stock.material,
+      stock.name,
       stock.width,
       stock.depth,
       stock.height,
