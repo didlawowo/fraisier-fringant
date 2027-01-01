@@ -6,6 +6,7 @@ import {
   WriteConfigurationRequestSchema,
   WriteConfigurationResultSchema,
   ConnectRequestSchema,
+  ConnectTargetSchema,
   ConsoleLineSchema,
   SimulatedBedSchema,
   ConsoleEntrySchema,
@@ -46,6 +47,12 @@ export const machineMethods = {
   "machine.discover": {
     params: none,
     result: z.array(NetworkDeviceSchema),
+    timeoutMs: 15_000,
+  },
+  /** The device last connected to, for the user to connect to it again; null before the first. */
+  "machine.lastDevice": {
+    params: none,
+    result: ConnectTargetSchema.nullable(),
     timeoutMs: 15_000,
   },
   "machine.connect": {

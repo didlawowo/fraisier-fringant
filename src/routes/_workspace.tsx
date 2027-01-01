@@ -3,6 +3,8 @@ import { useDeviceProfileSync } from "@/app/fixtures/use-device-profile-sync"
 import { useStoredAnchorsSync } from "@/app/fixtures/use-stored-anchors-sync"
 import { useMachineOriginSync } from "@/app/workspace/use-machine-origin-sync"
 import { SectionErrorPlacement } from "@/features/error-report/error-fallback"
+import { MachineDrawer } from "@/features/device/machine-drawer"
+import { ReconnectButton } from "@/features/device/reconnect-button"
 import { JobIndicator } from "@/features/job/job-indicator"
 import { ProbedStockPlacer } from "@/features/job/use-probed-stock"
 import { MeasureRunner } from "@/features/measure/measure-runner"
@@ -31,12 +33,14 @@ function WorkspaceLayout() {
           <div className="flex shrink-0 items-center gap-2">
             <JobIndicator />
             <ProgramToggle />
+            <ReconnectButton />
             <MachineMenu />
           </div>
         </header>
-        <div className="flex min-h-0 flex-1">
+        <div className="relative flex min-h-0 flex-1">
           <SectionErrorPlacement>
             <Outlet />
+            <MachineDrawer />
           </SectionErrorPlacement>
         </div>
       </div>

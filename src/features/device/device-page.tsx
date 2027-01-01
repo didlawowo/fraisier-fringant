@@ -141,111 +141,109 @@ export function DevicePage() {
       ),
   }
   return (
-    <div className="flex min-h-0 min-w-0 flex-1">
-      <DevicePanel
-        openPicker={() => openDialog({ kind: "device" })}
-        fixturePanel={
-          <>
-            <DeviceConfigurationCard />
-            <HeightMapCard
-              map={map}
-              onOpen={() => openDialog({ kind: "height-map" })}
-            />
-            <DeviceAnchors
-              setup={shownAnchors}
-              loading={machine.anchors.reading}
-              error={machine.anchors.error ?? undefined}
-              action={
-                <>
-                  <ReasonButton
-                    label={t("page.probeAnchor")}
-                    variant="outline"
-                    size="sm"
-                    reason={probeAnchor.reason}
-                    onClick={probeAnchor.run}
-                  >
-                    <Crosshair data-icon="inline-start" />
-                    {t("page.probeAnchor")}
-                  </ReasonButton>
-                  {storesAnchors && (
-                    <ReadAnchorsButton
-                      reading={readAnchors.isPending}
-                      onRead={() =>
-                        readAnchors.mutate(undefined, {
-                          onSuccess: () =>
-                            toast.success(t("page.storedAnchorsUpdated")),
-                          onError: (error) => toast.error(error.message),
-                        })
-                      }
-                    />
-                  )}
-                </>
-              }
-              writing={storesAnchors ? writing : undefined}
-              storing={
-                available && storesAnchors && deviceId
-                  ? {
-                      enabled: !!profile.storeAnchors,
-                      onChange: (enabled) => {
-                        retryStoredAnchors()
-                        fixtures.setStoreAnchors(enabled)
-                      },
-                      failed: storedAnchorsFailure && {
-                        error: storedAnchorsFailure.error,
-                        onRetry: retryStoredAnchors,
-                      },
+    <DevicePanel
+      openPicker={() => openDialog({ kind: "device" })}
+      fixturePanel={
+        <>
+          <DeviceConfigurationCard />
+          <HeightMapCard
+            map={map}
+            onOpen={() => openDialog({ kind: "height-map" })}
+          />
+          <DeviceAnchors
+            setup={shownAnchors}
+            loading={machine.anchors.reading}
+            error={machine.anchors.error ?? undefined}
+            action={
+              <>
+                <ReasonButton
+                  label={t("page.probeAnchor")}
+                  variant="outline"
+                  size="sm"
+                  reason={probeAnchor.reason}
+                  onClick={probeAnchor.run}
+                >
+                  <Crosshair data-icon="inline-start" />
+                  {t("page.probeAnchor")}
+                </ReasonButton>
+                {storesAnchors && (
+                  <ReadAnchorsButton
+                    reading={readAnchors.isPending}
+                    onRead={() =>
+                      readAnchors.mutate(undefined, {
+                        onSuccess: () =>
+                          toast.success(t("page.storedAnchorsUpdated")),
+                        onError: (error) => toast.error(error.message),
+                      })
                     }
-                  : undefined
+                  />
+                )}
+              </>
+            }
+            writing={storesAnchors ? writing : undefined}
+            storing={
+              available && storesAnchors && deviceId
+                ? {
+                    enabled: !!profile.storeAnchors,
+                    onChange: (enabled) => {
+                      retryStoredAnchors()
+                      fixtures.setStoreAnchors(enabled)
+                    },
+                    failed: storedAnchorsFailure && {
+                      error: storedAnchorsFailure.error,
+                      onRetry: retryStoredAnchors,
+                    },
+                  }
+                : undefined
+            }
+            onAlign={
+              available
+                ? (bedOffset) => {
+                    if (!profile.anchors) return
+                    fixtures.setAnchors({ ...profile.anchors, bedOffset })
+                    follow()
+                  }
+                : undefined
+            }
+          />
+          <DeviceBedSetup
+            profiles={profiles}
+            selectedId={selectedId}
+            onProfileChange={(id) => {
+              const result = selectProjectProfile(workspace, fixtures, id)
+              if (!result.ok) {
+                toast.error(result.error)
+                return
               }
-              onAlign={
-                available
-                  ? (bedOffset) => {
-                      if (!profile.anchors) return
-                      fixtures.setAnchors({ ...profile.anchors, bedOffset })
-                      follow()
-                    }
-                  : undefined
-              }
-            />
-            <DeviceBedSetup
-              profiles={profiles}
-              selectedId={selectedId}
-              onProfileChange={(id) => {
-                const result = selectProjectProfile(workspace, fixtures, id)
-                if (!result.ok) {
-                  toast.error(result.error)
-                  return
-                }
-                setShownBedSetup(null)
-              }}
-              bedSetups={profile.bedSetups}
-              bedSetup={bedSetup}
-              defaultBedSetupId={profile.defaultBedSetupId}
-              onBedSetupChange={setShownBedSetup}
-              deviceAnchors={profile.anchors}
-              current={currentFromAnchor}
-              onAdd={() => {
-                const id = fixtures.addBedSetup(
-                  t("page.bedSetupCopy", { name: bedSetup.name }),
-                  bedSetup.id
-                )
-                if (id) setShownBedSetup(id)
-              }}
-              onRename={(name) => fixtures.renameBedSetup(bedSetup.id, name)}
-              onRemove={() => {
-                fixtures.removeBedSetup(bedSetup.id)
-                setShownBedSetup(null)
-              }}
-              onMakeDefault={() => fixtures.setDefaultBedSetup(bedSetup.id)}
-              onAnchorsChange={(anchors) => {
-                fixtures.setBedSetupAnchors(bedSetup.id, anchors)
-                follow()
-              }}
-            />
-            <DeviceFixtures selectedId={selectedId} bedSetupId={bedSetup.id} />
-          </>
-        }
-      />
-    </div>
+              setShownBedSetup(null)
+            }}
+            bedSetups={profile.bedSetups}
+            bedSetup={bedSetup}
+            defaultBedSetupId={profile.defaultBedSetupId}
+            onBedSetupChange={setShownBedSetup}
+            deviceAnchors={profile.anchors}
+            current={currentFromAnchor}
+            onAdd={() => {
+              const id = fixtures.addBedSetup(
+                t("page.bedSetupCopy", { name: bedSetup.name }),
+                bedSetup.id
+              )
+              if (id) setShownBedSetup(id)
+            }}
+            onRename={(name) => fixtures.renameBedSetup(bedSetup.id, name)}
+            onRemove={() => {
+              fixtures.removeBedSetup(bedSetup.id)
+              setShownBedSetup(null)
+            }}
+            onMakeDefault={() => fixtures.setDefaultBedSetup(bedSetup.id)}
+            onAnchorsChange={(anchors) => {
+              fixtures.setBedSetupAnchors(bedSetup.id, anchors)
+              follow()
+            }}
+          />
+          <DeviceFixtures selectedId={selectedId} bedSetupId={bedSetup.id} />
+        </>
+      }
+    />
   )
 }

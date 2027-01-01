@@ -1,6 +1,6 @@
 # Reading the current height map
 
-Open **Measured heights** from the Device page's Height map card, then choose **Retrieve M375.1**. During a job that probes a height map the Cut tab's review step reads it automatically at the review pause and analyses it ([height-map.md](height-map.md)). The view shows the device, retrieval time, colour-coded values, minimum/maximum/range, missing measurements and the original firmware output. Snapshots are kept per device for the workspace; they are not attached to a plate or used to move its planned probing grid.
+Open **Measured heights** from the Machine panel's Height map card, then choose **Retrieve M375.1**. During a job that probes a height map the Cut tab's review step reads it automatically at the review pause and analyses it ([height-map.md](height-map.md)). The view shows the device, retrieval time, colour-coded values, minimum/maximum/range, missing measurements and the original firmware output. Snapshots are kept per device for the workspace; they are not attached to a plate or used to move its planned probing grid.
 
 `machine.readHeightMap` sends exactly `M375.1` after a fresh status: never `M375`, which loads a saved grid and enables compensation, and never a probing or motion command. The read is admitted when the machine is Idle with no program, or while a job waits at a program pause (a height map's review point). During any other program it is deferred until the program ends; the caller can cancel the deferred read.
 

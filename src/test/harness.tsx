@@ -19,6 +19,7 @@ export function fakeHost(): Host {
     snapshot: vi.fn(async () => ({}) as never),
     subscribe: vi.fn(() => () => {}),
     discover: vi.fn(async () => []),
+    lastDevice: vi.fn(async () => null),
     connect: vi.fn(async () => ({}) as never),
     disconnect: vi.fn(async () => ({}) as never),
     execute: vi.fn(async () => ({}) as never),
@@ -87,6 +88,7 @@ export function fakeHost(): Host {
     menu: { subscribe: vi.fn(() => () => {}) },
     window: {
       setEdited: vi.fn(async () => {}),
+      openNetworkSetting: vi.fn(async () => {}),
       close: vi.fn(),
       keepWorkspace: vi.fn(),
       keptWorkspace: vi.fn(async () => null),

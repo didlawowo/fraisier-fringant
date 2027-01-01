@@ -27,3 +27,7 @@ export const MachineErrorCodeSchema = z.enum([
   "permission",
 ])
 export type MachineErrorCode = z.infer<typeof MachineErrorCodeSchema>
+
+/** Where macOS lets an app use the local network, as the error of a connection it may block says. */
+export const LOCAL_NETWORK_SETTING =
+  "System Settings › Privacy & Security › Local Network"

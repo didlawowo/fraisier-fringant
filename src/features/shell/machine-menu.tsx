@@ -12,6 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { openMachineDrawer } from "@/features/device/machine-drawer-state"
 import { useMachineHeadline } from "@/features/device/use-machine-headline"
 import { isSimulator } from "@/machine/contract"
 import { useMachineSnapshot } from "@/platform/machine"
@@ -22,7 +23,7 @@ import {
 import { MachinePowerItems } from "@/features/machine-power/machine-power-items"
 import { openDialog } from "./dialogs"
 
-/** The machine's state in words, opening the choice of the machine and its two pages. */
+/** The machine's state in words, opening the choice of the machine, its drawer and its panel. */
 export function MachineMenu() {
   const { t } = useTranslation("shell")
   const navigate = useNavigate()
@@ -72,7 +73,7 @@ export function MachineMenu() {
             <Plug />
             {t("machine.choose")}
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => void navigate({ to: "/device" })}>
+          <DropdownMenuItem onClick={() => openMachineDrawer()}>
             <Cpu />
             {t("tabs.device")}
           </DropdownMenuItem>

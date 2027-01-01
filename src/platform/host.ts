@@ -10,6 +10,7 @@ import type {
   WriteConfigurationRequest,
   WriteConfigurationResult,
   ConnectRequest,
+  ConnectTarget,
   ConsoleEntry,
   DisconnectRequest,
   HeightMap,
@@ -70,6 +71,8 @@ export interface MachineHost {
   snapshot: () => Promise<MachineSnapshot>
   subscribe: (listener: (snapshot: MachineSnapshot) => void) => () => void
   discover: () => Promise<NetworkDevice[]>
+  /** The device last connected to; null before the first. */
+  lastDevice: () => Promise<ConnectTarget | null>
   connect: (request: ConnectRequest) => Promise<MachineSnapshot>
   disconnect: (request: DisconnectRequest) => Promise<MachineSnapshot>
   /** Cancellation only prevents automatic idle-off before it is sent; sent commands still verify. */
@@ -175,6 +178,8 @@ export interface WindowHost {
    * caller can retry a report it rejects.
    */
   setEdited: (edited: boolean, name: string) => Promise<void>
+  /** Opens the computer's own setting that lets the app reach the local network. */
+  openNetworkSetting: () => Promise<void>
   /** Closes the window without asking again: its changes were saved. */
   close: () => void
   /**

@@ -17,6 +17,7 @@ function machineOver(peer: Peer<MachineContract>): MachineHost {
     subscribe: (listener) =>
       peer.subscribe("machine.changed", undefined, listener),
     discover: () => peer.call("machine.discover", undefined),
+    lastDevice: () => peer.call("machine.lastDevice", undefined),
     connect: (request) => peer.call("machine.connect", request),
     disconnect: (request) => peer.call("machine.disconnect", request),
     execute: (command, signal) =>
@@ -70,6 +71,7 @@ function unreachableMachine(error: string | null): MachineHost {
       return () => {}
     },
     discover: refuse,
+    lastDevice: refuse,
     connect: refuse,
     disconnect: refuse,
     execute: refuse,

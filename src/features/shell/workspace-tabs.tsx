@@ -9,8 +9,8 @@ import { PROGRAM_OPEN, useStoredFlag } from "@/features/job/use-stored-flag"
 import { useMeasure } from "@/features/measure/measure-store"
 
 const PHASES = ["prepare", "measure", "job"] as const
-/** The machine's own pages, opened from the machine menu: no phase is selected on them. */
-const MACHINE_PAGES = ["device", "panel"]
+/** The machine's own page, opened from the machine menu: no phase is selected on it. */
+const MACHINE_PAGE = "panel"
 
 const phaseOf = (value: unknown) => PHASES.find((phase) => phase === value)
 
@@ -43,9 +43,7 @@ export function WorkspaceTabs() {
     : null
   return (
     <Tabs
-      value={
-        MACHINE_PAGES.includes(section) ? null : (phaseOf(section) ?? "prepare")
-      }
+      value={section === MACHINE_PAGE ? null : (phaseOf(section) ?? "prepare")}
       onValueChange={(value) => {
         const phase = phaseOf(value)
         if (phase) void navigate({ to: `/${phase}` })

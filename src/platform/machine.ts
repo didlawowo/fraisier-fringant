@@ -35,6 +35,7 @@ import type { MachineHost } from "./host"
 export const machineKeys = {
   snapshot: ["machine", "snapshot"] as const,
   discovery: ["machine", "discovery"] as const,
+  lastDevice: ["machine", "lastDevice"] as const,
   configuration: (connectionId: string | null) =>
     ["machine", "configuration", connectionId] as const,
   program: (key: string) => ["machine", "program", key] as const,
@@ -178,6 +179,18 @@ export const useConnectMachine = () =>
   useMachineMutation("connect", (machine, request: ConnectRequest) =>
     machine.connect(request)
   )
+/** The device last connected to, asked again as the connection changes. */
+export function useLastDevice() {
+  const machine = useMachineHost()
+  const { status } = useMachineSnapshot().connection
+  return (
+    useQuery({
+      queryKey: [...machineKeys.lastDevice, status],
+      queryFn: () => machine.lastDevice(),
+      staleTime: 0,
+    }).data ?? null
+  )
+}
 export const useDisconnectMachine = () =>
   useMachineMutation("disconnect", (machine, request: DisconnectRequest) =>
     machine.disconnect(request)

@@ -2,16 +2,19 @@ import type { Handlers } from "@openspindle/rpc"
 import type { MachineGateway } from "../../src/machine/core/gateway.ts"
 import { formatTrace } from "../../src/machine/core/protocol-trace.ts"
 import type { MachineContract } from "../../src/platform/contract/machine-rpc"
+import type { LastDevice } from "./last-device.ts"
 import { machine } from "./machine-errors.ts"
 
 /** Maps every machine-contract method and event onto a principal's gateway. */
 export function createMachineHandlers(
-  gateway: MachineGateway
+  gateway: MachineGateway,
+  lastDevice: LastDevice
 ): Handlers<MachineContract> {
   return {
     methods: {
       "machine.snapshot": () => machine(() => gateway.snapshot()),
       "machine.discover": () => machine(() => gateway.discover()),
+      "machine.lastDevice": () => lastDevice.last(),
       "machine.connect": (request) => machine(() => gateway.connect(request)),
       "machine.disconnect": (request) =>
         machine(() => gateway.disconnect(request)),

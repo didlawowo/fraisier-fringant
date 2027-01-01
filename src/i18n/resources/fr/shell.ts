@@ -21,6 +21,7 @@ export const frShell: UiResources["shell"] = {
       unknown: "État inconnu",
     },
     choose: "Choisir la machine…",
+    closeDrawer: "Fermer le volet Machine",
     simulation: "Simulation",
   },
   power: {

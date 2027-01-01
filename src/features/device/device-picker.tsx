@@ -36,6 +36,7 @@ import { EmptyMedia } from "@/components/ui/empty"
 import { DEFAULT_KIT, kitForDevice } from "@/domain/fixtures/catalog"
 import { isLocalIPv4 } from "@/machine/contract"
 import type { ConnectTarget } from "@/machine/contract"
+import { NetworkSettingButton } from "./network-setting-button"
 import {
   machineErrorCode,
   machineKeys,
@@ -381,7 +382,12 @@ export function DevicePicker({ close }: { close: () => void }) {
           </FieldGroup>
         </FieldSet>
       </form>
-      {error && <FieldError>{error.message}</FieldError>}
+      {error && (
+        <div className="flex flex-col items-start gap-2">
+          <FieldError>{error.message}</FieldError>
+          <NetworkSettingButton error={error.message} />
+        </div>
+      )}
       {leaving && (
         <LeavingJobDialog leaving={leaving} onClose={() => setLeaving(null)} />
       )}

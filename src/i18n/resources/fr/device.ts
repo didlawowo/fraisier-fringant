@@ -20,6 +20,11 @@ export const frDevice: UiResources["device"] = {
     Alarm: "Alarme",
     Sleep: "Veille",
   },
+  reconnect: {
+    action: "Reconnecter",
+    to: "Se connecter à {{name}}",
+    networkSetting: "Ouvrir le réglage du Mac",
+  },
   panel: {
     notConnected: "Aucune machine connectée",
     connection: "Connexion",

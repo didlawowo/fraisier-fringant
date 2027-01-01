@@ -29,6 +29,7 @@ import {
 import { ProblemText } from "@/components/workspace/problem-text"
 import { useWorkspaceStore } from "@/app/workspace/workspace-context"
 import { checkPlateDesignRules } from "@/features/design-rules/design-rule-check"
+import { openMachineDrawer } from "@/features/device/machine-drawer-state"
 import { openDialog } from "@/features/shell/dialogs"
 import { shownText } from "@/i18n/renderer"
 import type { MachineAction } from "./job-hooks"
@@ -90,9 +91,9 @@ function RunFixAction({
       )
     case "device":
       return (
-        <Link to="/device" className={className}>
+        <Button variant="outline" size="sm" onClick={openMachineDrawer}>
           {shownText(fix.label)}
-        </Link>
+        </Button>
       )
     case "read-anchors":
       return (

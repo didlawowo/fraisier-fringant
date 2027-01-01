@@ -19,6 +19,7 @@ export const enShell = {
       unknown: "Unknown state",
     },
     choose: "Choose the machine…",
+    closeDrawer: "Close the Machine drawer",
     simulation: "Simulation",
   },
   power: {

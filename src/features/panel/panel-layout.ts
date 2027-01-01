@@ -3,7 +3,7 @@ import { toolText } from "@/features/device/device-format"
 import type { JobView, JobViewKind } from "@/features/job/job-view"
 import type { JobEta } from "@/features/job/use-job-timeline"
 
-/** The jog steps the Panel offers, in millimetres: fewer than the Device page's, for a finger. */
+/** The jog steps the Panel offers, in millimetres: fewer than the Machine panel's, for a finger. */
 export const PANEL_JOG_STEPS: readonly number[] = [0.1, 1, 10]
 
 /** Stop shows while a machine is connected, and is hidden without one. */
