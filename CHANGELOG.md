@@ -4,6 +4,12 @@ Every notable change to OpenSpindle, newest first. The project follows
 [semantic versioning](https://semver.org/) and
 [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [0.39.0] — 2027-01-01
+
+### Features
+
+- *(job)* Un serveur de surveillance reçoit la caméra pendant un travail et ses alertes s'affichent (#212)
+
 ## [0.38.0] — 2027-01-01
 
 ### Features
