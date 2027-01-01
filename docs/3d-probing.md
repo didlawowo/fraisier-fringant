@@ -136,7 +136,7 @@ The four strategies are in `src/domain/probing/strategies.ts`, each running its 
 
 ## Probe history in Prepare
 
-Select a plate and open **Probe history** next to **Probing**. Its close button, Escape or the toolbar button again closes it. Current warnings use the Job checklist's outside-corner checks for anchored starts, including neighbouring plates and modelled fixtures. Zero warnings can mean that no check applied. These checks do not certify an entire path or account for an unmodelled cable or screw.
+Select a plate and open **Probe history** under **More** on the Prepare toolbar. Its close button, Escape or the menu entry again closes it. Current warnings use the Job checklist's outside-corner checks for anchored starts, including neighbouring plates and modelled fixtures. Zero warnings can mean that no check applied. These checks do not certify an entire path or account for an unmodelled cable or screw.
 
 After a job with a 3D origin operation ends in this window, its plate keeps the latest 20 reports in the project. Save the project to keep them across restarts. Controller identifies a non-loopback connection at Run, not proof of physical hardware. Simulation identifies the built-in loopback setup. A remote simulator can look like a controller. Imported project records are historical data, never authorisation for motion.
 
