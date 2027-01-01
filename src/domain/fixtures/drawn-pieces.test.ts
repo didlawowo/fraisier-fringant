@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest"
 import {
+  cutoutKeys,
   drawnPieces,
   movedFrame,
   pulledFrame,
@@ -67,6 +68,16 @@ describe("movedFrame and pulledFrame", () => {
       max: [60, 60],
     })
   })
+})
+
+test("a piece's place is left out with its parts that are no cut-outs of their own", () => {
+  const cutout = { x: 0, y: 0, width: 9, depth: 9 }
+  expect(cutoutKeys("piece-1", [])).toEqual(["piece-1", "beside-1", "over-1"])
+  expect(cutoutKeys("piece-1", [{ key: "beside-1", cutout }])).toEqual([
+    "piece-1",
+    "over-1",
+  ])
+  expect(cutoutKeys("drawn-0", [])).toEqual(["drawn-0"])
 })
 
 describe("drawnPieces", () => {

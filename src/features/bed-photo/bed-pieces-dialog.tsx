@@ -417,9 +417,18 @@ function PieceChoices({
     readonly piece: number
     readonly cut: string | null
   } | null>(null)
+  const keysOf = (index: number, cut: string) =>
+    cutoutKeys(cut, [...shown[index].cutouts, ...pieces[index].cutouts])
   const drawCut = (index: number, key: string, frame: PhotoFrame) =>
     form.setFieldValue(`pieces[${index}]`, (choice) => ({
       ...choice,
+      // What was drawn stands for all of it: no other part comes back when a piece moves.
+      filled: [
+        ...new Set([
+          ...choice.filled,
+          ...keysOf(index, key).filter((part) => part !== key),
+        ]),
+      ],
       cuts: [
         ...choice.cuts.filter(({ key: other }) => other !== key),
         { key, frame },
@@ -448,15 +457,10 @@ function PieceChoices({
   const fill = (index: number, cut: string) =>
     form.setFieldValue(`pieces[${index}]`, (choice) => ({
       ...choice,
-      filled: [
-        ...new Set([
-          ...choice.filled,
-          ...cutoutKeys(cut, shown[index].cutouts),
-        ]),
-      ],
+      filled: [...new Set([...choice.filled, ...keysOf(index, cut)])],
     }))
   const unfill = (index: number, cut: string) => {
-    const keys = cutoutKeys(cut, shown[index].cutouts)
+    const keys = keysOf(index, cut)
     form.setFieldValue(`pieces[${index}]`, (choice) => ({
       ...choice,
       filled: choice.filled.filter((key) => !keys.includes(key)),

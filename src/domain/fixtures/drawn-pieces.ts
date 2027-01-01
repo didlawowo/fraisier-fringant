@@ -168,15 +168,21 @@ const areaOf = (frame: PhotoFrame) => {
 /** The bed seen along a piece, missing from the one under it apart from that piece's own place. */
 const besideKey = (index: number) => `beside-${index}`
 
+/** A piece's place in the one under it where the photo shows only the bed seen along it. */
+const overKey = (index: number) => `over-${index}`
+
 /**
- * The keys a cut-out is left out or taken back with: that of a piece's place stands for the bed
- * seen along it too, until the two are apart.
+ * The keys a cut-out is left out or taken back with: that of a piece's place stands for its other
+ * parts too, until they are cut-outs of their own among `cutouts`.
  */
 export function cutoutKeys(key: string, cutouts: readonly BedCutout[]) {
   const index = /^piece-(\d+)$/.exec(key)?.[1]
   if (index === undefined) return [key]
-  const beside = besideKey(Number(index))
-  return cutouts.some((cut) => cut.key === beside) ? [key] : [key, beside]
+  const parts = [besideKey(Number(index)), overKey(Number(index))]
+  return [
+    key,
+    ...parts.filter((part) => !cutouts.some((cut) => cut.key === part)),
+  ]
 }
 
 /** Whether a frame holds all of another one. */
@@ -247,7 +253,7 @@ export function drawnPieces(
     if (!isShownCut)
       return [
         { key, frame: beside, doubtful: true },
-        ...(isCut ? [{ ...place, key: `over-${other}` }] : []),
+        ...(isCut ? [{ ...place, key: overKey(other) }] : []),
       ]
     const shownBeside = cutFor(seen, index, other)?.beside ?? beside
     const shownPlace = overlap(placeIn(shown[other]), shown[index])
