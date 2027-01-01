@@ -234,4 +234,31 @@ export const enShell = {
     replace: "Replace file",
     update: "Update",
   },
+  supervision: {
+    watching: "Watched",
+    waiting: "Supervision starting",
+    acknowledge: "Seen",
+    alert: {
+      "part-moved": "The part may have moved",
+      "camera-silent": "The camera sends no more images",
+      "machine-frozen": "The machine seems to have stopped responding",
+      "tool-lost": "The tool may be lost",
+      other: "The supervision reports a problem",
+    },
+    alertFrom: "{{job}}, {{time}}",
+    look: "Look at the machine. OpenSpindle did not stop it.",
+    lost: "The job is no longer watched",
+    lostDetail: "The supervision server does not answer.",
+    disconnected: "The job is no longer watched",
+    disconnectedDetail:
+      "The connection to the machine is lost. Its program may be going on.",
+    refused: "The job is not watched",
+    refusedDetail:
+      "The supervision server refuses the access token, or it is missing.",
+    blind: "The supervision sees nothing",
+    blindDetail: "It receives no usable image.",
+    off: "The job is not watched",
+    offDetail: "The supervision is turned off on its server.",
+    settings: "Settings",
+  },
 }

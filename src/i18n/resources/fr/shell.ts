@@ -240,4 +240,31 @@ export const frShell: UiResources["shell"] = {
     replace: "Remplacer le fichier",
     update: "Mettre à jour",
   },
+  supervision: {
+    watching: "Surveillé",
+    waiting: "Surveillance en préparation",
+    acknowledge: "J’ai vu",
+    alert: {
+      "part-moved": "La pièce a peut-être bougé",
+      "camera-silent": "La caméra n’envoie plus d’images",
+      "machine-frozen": "La machine semble ne plus répondre",
+      "tool-lost": "L’outil est peut-être perdu",
+      other: "La surveillance signale un problème",
+    },
+    alertFrom: "{{job}}, {{time}}",
+    look: "Regardez la machine. OpenSpindle ne l’a pas arrêtée.",
+    lost: "Le travail n’est plus surveillé",
+    lostDetail: "Le serveur de surveillance ne répond pas.",
+    disconnected: "Le travail n’est plus surveillé",
+    disconnectedDetail:
+      "La connexion à la machine est perdue. Son programme continue peut-être.",
+    refused: "Le travail n’est pas surveillé",
+    refusedDetail:
+      "Le serveur de surveillance refuse le jeton d’accès, ou celui-ci manque.",
+    blind: "La surveillance ne voit rien",
+    blindDetail: "Elle ne reçoit aucune image exploitable.",
+    off: "Le travail n’est pas surveillé",
+    offDetail: "La surveillance est désactivée sur son serveur.",
+    settings: "Réglages",
+  },
 }

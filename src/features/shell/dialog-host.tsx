@@ -8,6 +8,7 @@ import { FusionPairingDialog } from "@/features/fusion360/fusion-pairing-dialog"
 import { useFusionPairing } from "@/features/fusion360/use-fusion-pairing"
 import { useFusionSync } from "@/platform/fusion"
 import { useMachinePowerSync } from "@/platform/machine-power"
+import { useSupervisionSync } from "@/platform/supervision"
 import { FixtureDefinitionDialog } from "@/features/device/fixture-definition-dialog"
 import { HeightMapDialog } from "@/features/device/height-map-dialog"
 import { SetOriginDialog } from "@/features/device/set-origin-dialog"
@@ -139,6 +140,7 @@ function OpenDialog({ dialog }: { dialog: WorkspaceDialog }) {
 export function DialogHost() {
   useFusionSync()
   useMachinePowerSync()
+  useSupervisionSync()
   useFusionPairing()
   const dialog = useOpenDialog()
   return dialog && <OpenDialog dialog={dialog} />

@@ -11,6 +11,10 @@ import { MeasureRunner } from "@/features/measure/measure-runner"
 import { FileDropZone } from "@/features/shell/file-drop-zone"
 import { MachineMenu } from "@/features/shell/machine-menu"
 import { ProgramToggle, WorkspaceTabs } from "@/features/shell/workspace-tabs"
+import {
+  SupervisionBadge,
+  SupervisionNotices,
+} from "@/features/supervision/supervision-notices"
 import { useToolPictures } from "@/features/tool-library"
 
 export const Route = createFileRoute("/_workspace")({
@@ -31,6 +35,7 @@ function WorkspaceLayout() {
         <header className="flex shrink-0 items-center justify-between gap-4 border-b ps-[env(titlebar-area-x,--spacing(3))] pe-3 [app-region:drag] *:[app-region:no-drag]">
           <WorkspaceTabs />
           <div className="flex shrink-0 items-center gap-2">
+            <SupervisionBadge />
             <JobIndicator />
             <ProgramToggle />
             <ReconnectButton />
@@ -43,6 +48,8 @@ function WorkspaceLayout() {
             <MachineDrawer />
           </SectionErrorPlacement>
         </div>
+        {/* Last, so that one appearing never moves Stop from under the pointer. */}
+        <SupervisionNotices />
       </div>
     </FileDropZone>
   )

@@ -14,6 +14,7 @@ import type { PcbService } from "../pcb/service"
 import type { Diagnostics } from "../diagnostics/diagnostics"
 import type { SimulatorService } from "../simulator/simulator-service"
 import type { MachinePowerService } from "../power/machine-power-service"
+import type { SupervisionService } from "../supervision/supervision-service"
 import type { LanguageService } from "../services/language-service"
 
 export type HostServices = {
@@ -30,6 +31,7 @@ export type HostServices = {
   readonly simulator: SimulatorService
   readonly language: LanguageService
   readonly power: MachinePowerService
+  readonly supervision: SupervisionService
 }
 
 /** Maps every host-contract method and event onto a main-process service. */
@@ -46,6 +48,7 @@ export function createHostHandlers(
     unsaved,
     diagnostics,
     power,
+    supervision,
   } = services
   return {
     methods: {
@@ -100,6 +103,10 @@ export function createHostHandlers(
       "power.forget": (request) => power.forget(request),
       "power.refresh": () => power.refresh(),
       "power.run": (request, { signal }) => power.run(request, signal),
+      "supervision.snapshot": () => supervision.snapshot(),
+      "supervision.configure": (setup) => supervision.configure(setup),
+      "supervision.forget": () => supervision.forget(),
+      "supervision.acknowledge": (alert) => supervision.acknowledge(alert),
       "simulator.status": () => services.simulator.status(),
       "simulator.update": (patch) => services.simulator.update(patch),
       "app.setLanguage": ({ preference }) => {
@@ -109,6 +116,7 @@ export function createHostHandlers(
     events: {
       "fusion.changed": (_params, emit) => fusion.subscribe(emit),
       "power.changed": (_params, emit) => power.subscribe(emit),
+      "supervision.changed": (_params, emit) => supervision.subscribe(emit),
       "menu.command": (_params, emit) => menu.subscribe(emit),
       "files.opened": (_params, emit) => openedFiles.subscribe(emit),
       "diagnostics.mainError": (_params, emit) =>

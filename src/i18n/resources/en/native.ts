@@ -74,4 +74,8 @@ export const enNative = {
     notifyBody:
       "It installs when you quit. Click to see what's new, or to restart now.",
   },
+  supervision: {
+    alert: "Supervision alert: {{job}}",
+    look: "Look at the machine. OpenSpindle did not stop it.",
+  },
 }

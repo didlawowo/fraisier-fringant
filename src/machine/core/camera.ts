@@ -26,6 +26,8 @@ type Feed = {
   connection: CameraConnection | null
   timer: TimerHandle | null
   status: "connecting" | "live" | "error"
+  /** Counts connections: what a replaced one still says is ignored. */
+  attempt: number
 }
 
 const isJpeg = (bytes: Uint8Array) =>
@@ -37,7 +39,8 @@ const isJpeg = (bytes: Uint8Array) =>
 
 /**
  * The Z1 camera: a WebSocket that streams one JPEG per binary message after
- * "start_stream". One connection per URL, shared by every subscriber.
+ * "start_stream". One connection per URL, shared by every subscriber. A failed one stays so
+ * until someone subscribes, which opens it again for those still there too.
  */
 export class CameraFeed {
   private readonly feeds = new Map<string, Feed>()
@@ -58,8 +61,13 @@ export class CameraFeed {
         connection: null,
         timer: null,
         status: "connecting",
+        attempt: 0,
       }
       this.feeds.set(url, feed)
+      this.open(feed)
+    } else if (feed.status === "error") {
+      feed.status = "connecting"
+      this.emit(feed, { kind: "status", status: "connecting" })
       this.open(feed)
     }
     feed.listeners.add(listener)
@@ -85,12 +93,19 @@ export class CameraFeed {
   }
 
   private open(feed: Feed) {
+    const attempt = ++feed.attempt
+    const replaced = () =>
+      this.feeds.get(feed.url) !== feed ||
+      feed.attempt !== attempt ||
+      feed.status === "error"
     this.arm(feed, CONNECT_TIMEOUT_MS)
     try {
       feed.connection = this.connector.open(feed.url, {
-        open: () => feed.connection?.send("start_stream"),
+        open: () => {
+          if (!replaced()) feed.connection?.send("start_stream")
+        },
         binary: (data) => {
-          if (this.feeds.get(feed.url) !== feed) return
+          if (replaced()) return
           if (data.length > MAX_FRAME_BYTES || !isJpeg(data)) {
             this.fail(feed)
             return
@@ -106,14 +121,15 @@ export class CameraFeed {
             receivedAt: this.clock.now(),
           })
         },
-        closed: () => this.fail(feed),
+        closed: () => {
+          if (!replaced()) this.fail(feed)
+        },
       })
     } catch {
       this.fail(feed)
     }
   }
 
-  /** The feed stays failed until every subscriber leaves; a new subscription retries. */
   private fail(feed: Feed) {
     if (this.feeds.get(feed.url) !== feed || feed.status === "error") return
     this.clock.clearTimeout(feed.timer)
