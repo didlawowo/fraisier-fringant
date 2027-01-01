@@ -505,14 +505,12 @@ export function JobPage({
               cutting && timeline.live ? { ...timeline, eta: null } : timeline
             }
             details={
-              isMeasure ? null : (
-                <CutFacts
-                  subject={subject}
-                  prediction={prediction}
-                  line={timeline.line}
-                  tool={timeline.tool}
-                />
-              )
+              <CutFacts
+                subject={subject}
+                prediction={prediction}
+                line={timeline.line}
+                tool={timeline.tool}
+              />
             }
           />
         </main>

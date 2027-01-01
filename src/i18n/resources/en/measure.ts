@@ -28,6 +28,7 @@ export const enMeasure = {
   outside: "Not part of this measure",
   minutes: "about {{minutes}} min",
   noDuration: "duration unknown",
+  durationPending: "duration being worked out",
   before: {
     prepare: "Prepare the measure first, with Measure the bed.",
     ready: "Ready to measure",
@@ -62,6 +63,8 @@ export const enMeasure = {
       "{{name}} is misplaced: no screw hole of the bed is under its slot. Move it over its screw.",
     unconfirmedScrew:
       "Screw to confirm: {{name}}. Its place comes only from the photo: it must be in this hole of the bed.",
+    unconfirmedOther:
+      "{{name}} to confirm. Its place comes only from the photo: compare it with the bed before confirming.",
     confirm: "Confirm",
     confirmAll: "Compared with the bed: confirm the {{count}} places",
     prepare: "Open Prepare",

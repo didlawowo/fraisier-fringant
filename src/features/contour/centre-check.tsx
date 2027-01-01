@@ -171,7 +171,7 @@ export function CentreCheck({
     cancel(null)
     lock.current = true
     const id = crypto.randomUUID()
-    markDryRun(id)
+    markDryRun(id, target === count ? "end" : "mark")
     forgetCentre(operation.id)
     interrupt(false)
     set({

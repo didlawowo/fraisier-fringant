@@ -24,7 +24,14 @@ import {
   markProjectSaved,
 } from "@/app/workspace/project-session"
 import type { JobView } from "@/features/job/job-view"
+import {
+  changeMeasure,
+  closeMeasure,
+  measureStore,
+  openMeasure,
+} from "./measure-store"
 import type { Measure } from "./measure-store"
+import { probeWasSeen } from "./probe-check"
 import { placementKey, recordAfter, reopen } from "./reopen"
 import { nextMove } from "./next-move"
 import type { Situation } from "./next-move"
@@ -223,6 +230,19 @@ describe("measure records after reopening", () => {
     )
     if (!uninterrupted) throw new Error("Missing measure record")
     expect(uninterrupted).not.toHaveProperty("target")
+  })
+
+  test("closing an alarm's result does not skip looking at the probe", () => {
+    measureStore.setState(() => measureOf({ status: "running" }))
+    const stop = { code: "job", message: "ALARM: Probe fail" } as const
+    changeMeasure("measure", (now) => ({ ...now, status: "stopped", stop }))
+    closeMeasure()
+    openMeasure()
+    expect(measureStore.state).toBeNull()
+    probeWasSeen()
+    openMeasure()
+    expect(measureStore.state?.status).toBe("opening")
+    closeMeasure()
   })
 
   test("nextMove ends a quick check when connection or plates change", () => {

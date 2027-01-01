@@ -1,9 +1,9 @@
 import { Store, useSelector } from "@tanstack/react-store"
+import { isProbeToCheck, measureEnded, measureRuns } from "./probe-check"
 import type { FollowUp } from "./reopen"
 import type { Anomaly } from "@/domain/probing/tasks/measure/ingest"
 import type { MeasureContext } from "@/domain/probing/tasks/measure/program"
 import type { MeasureProgram } from "@/domain/probing/tasks/measure/sequence"
-import { needsProbeCheck } from "@/domain/probing/tasks/measure/steps"
 import type { Missing, World } from "@/domain/probing/tasks/measure/world"
 
 export { placementKey } from "./reopen"
@@ -35,6 +35,8 @@ export type Measure = {
   readonly start: World
   readonly world: World
   readonly forecast: Forecast
+  /** Whether the programs after the first are still being worked out. */
+  readonly foretelling?: boolean
   /** The program to run now, or that runs; null once there is none. */
   readonly next: MeasureProgram | null
   /** Whether `next` was sent. */
@@ -46,8 +48,6 @@ export type Measure = {
   readonly atSensor: number | null
   readonly connection: string | null
   readonly stop: MeasureStop | null
-  /** Whether the user said the probe was looked at, after a stop that calls for it. */
-  readonly probeSeen?: boolean
   /**
    * The plate whose piece was being measured when it stopped: with `world` and `context`, what a
    * measure taken up again from there needs.
@@ -80,58 +80,57 @@ export const useMeasure = () => useSelector(measureStore)
 const isEnded = ({ status }: MeasureState) =>
   status === "finished" || status === "stopped"
 
-export const openMeasure = () =>
+export function openMeasure() {
+  if (isProbeToCheck()) return
   measureStore.setState((state) =>
     // One being planned already follows the plates.
     state && !isEnded(state) ? state : { status: "opening", missing: [] }
   )
+}
 
 export const closeMeasure = () =>
   measureStore.setState((state) => (state?.status === "running" ? state : null))
-
-/**
- * Whether the probe must be looked at before anything measures again: after an alarm, an
- * unexpected contact or a lost connection, until the user says it was.
- */
-export const waitsForProbe = ({ status, stop, probeSeen }: Measure) =>
-  status === "stopped" && !!stop && needsProbeCheck(stop.code) && !probeSeen
 
 /** The plate of the one piece a measure is for; null when it is for all. */
 export const onlyPiece = ({ followUp }: Measure) =>
   followUp?.kind === "target" ? followUp.target : null
 
-/** Changes the measure `id`; one replaced or closed since is left alone. */
+/**
+ * Changes the measure `id`; one replaced or closed since is left alone. However it starts and
+ * ends, it does so here, so that no way of ending skips looking at the probe.
+ */
 export function changeMeasure(
   id: string,
   change: (measure: Measure) => Measure
 ) {
-  measureStore.setState((state) =>
-    state && state.status !== "opening" && state.id === id
-      ? change(state)
-      : state
-  )
+  const before = measureStore.state
+  if (!before || before.status === "opening" || before.id !== id) return
+  const after = change(before)
+  measureStore.setState(() => after)
+  if (after.status === before.status) return
+  if (after.status === "running") measureRuns()
+  else if (isEnded(after)) measureEnded(after.stop?.code ?? null)
 }
 
 /** Starts a planned measure: the user's one approval of every program it runs. */
 export const startMeasure = (id: string, connection: string) =>
   changeMeasure(id, (measure) =>
-    measure.status === "planned" && measure.next
+    measure.status === "planned" && measure.next && !isProbeToCheck()
       ? { ...measure, status: "running", connection, startedAt: Date.now() }
       : measure
   )
 
 /** Ends a running measure for good, with what was found. */
 export const stopMeasure = (id: string, stop: MeasureStop) =>
-  changeMeasure(id, (measure) =>
-    measure.status === "running"
-      ? {
-          ...measure,
-          status: "stopped",
-          stop,
-          interrupted: measure.next?.plate.id ?? null,
-          endedAt: Date.now(),
-          next: null,
-          sent: false,
-        }
-      : measure
-  )
+  changeMeasure(id, (measure) => {
+    if (measure.status !== "running") return measure
+    return {
+      ...measure,
+      status: "stopped",
+      stop,
+      interrupted: measure.next?.plate.id ?? null,
+      endedAt: Date.now(),
+      next: null,
+      sent: false,
+    }
+  })

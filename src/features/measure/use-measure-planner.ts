@@ -13,6 +13,7 @@ import { worldOf } from "@/domain/probing/tasks/measure/world"
 import type { Tool } from "@/domain/tools/tool"
 import { defaultProbe } from "@/features/probing/probe-tools"
 import { changeMeasure, measureStore, placementKey } from "./measure-store"
+import { isProbeToCheck } from "./probe-check"
 
 /** The library's probe a measure uses: the one the Probing picker takes for a Boss center. */
 export function probeFor(plates: readonly Plate[], tools: readonly Tool[]) {
@@ -75,9 +76,11 @@ export function prepareFollowing(
   next: MeasureProgram | null,
   followUp: FollowUp
 ) {
+  if (isProbeToCheck()) return
   prepareMeasure(context, start, next ? [next] : [], start, followUp)
   const prepared = measureStore.state
   if (!next || prepared?.status !== "planned") return
+  changeMeasure(prepared.id, (measure) => ({ ...measure, foretelling: true }))
   const following =
     followUp.kind === "target"
       ? (world: World) => targetProgram(context, world, followUp.target)
@@ -86,7 +89,13 @@ export function prepareFollowing(
   const programs: MeasureProgram[] = []
   const advance = () => {
     const step = steps.next()
-    if (step.done) return
+    if (step.done) {
+      changeMeasure(prepared.id, (measure) => ({
+        ...measure,
+        foretelling: false,
+      }))
+      return
+    }
     programs.push(step.value.program)
     const { world } = step.value
     changeMeasure(prepared.id, (measure) => ({
@@ -107,6 +116,7 @@ export function prepareMeasure(
   world: World,
   followUp?: FollowUp
 ) {
+  if (isProbeToCheck()) return
   measureStore.setState(() => ({
     status: "planned",
     id: crypto.randomUUID(),

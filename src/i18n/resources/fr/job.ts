@@ -190,6 +190,7 @@ export const frJob: UiResources["job"] = {
     cutTitle: "Usinage terminé",
     cutDescription: "Le programme est fini et la machine est arrêtée.",
     dryTitle: "Passage à blanc terminé",
+    dryMark: "Repère du passage à blanc atteint",
     dryDescription:
       "La fraise est restée au-dessus de la matière : rien n’a été usiné.",
     stoppedTitle: "Travail arrêté",
@@ -416,6 +417,7 @@ export const frJob: UiResources["job"] = {
     cutterInPlace: "L’outil est en place",
     cancelMeasure: "Annuler la mesure",
     cancelJob: "Annuler l’usinage",
+    cancelProbing: "Annuler le palpage",
     resumesWith: "Le travail reprend avec {{name}} après confirmation.",
     resumes: "Le travail reprend après confirmation.",
     dismiss: "Ignorer",

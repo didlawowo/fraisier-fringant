@@ -10,12 +10,8 @@ import { measureSeconds } from "@/domain/probing/tasks/measure/overview"
 import { recordOf, watchRecord } from "@/formats/project/measure-record"
 import { reportOf } from "@/domain/probing/tasks/measure/report"
 import { mm, stopText, reasonText } from "./measure-facts"
-import {
-  closeMeasure,
-  openMeasure,
-  useMeasure,
-  waitsForProbe,
-} from "./measure-store"
+import { closeMeasure, openMeasure, useMeasure } from "./measure-store"
+import { useProbeToCheck } from "./probe-check"
 import { ProbeSeenButton } from "./probe-seen-button"
 import {
   checkRows,
@@ -35,6 +31,7 @@ const skipped = new WeakSet<object>()
 export function ReopenPanel({ children }: { children: ReactNode }) {
   const { t } = useTranslation("measure")
   const measure = useMeasure()
+  const toCheck = useProbeToCheck()
   const profile = useWorkspace((state) => state.project.profile)
   const plates = useWorkspace((state) => state.plates)
   const tools = useWorkspace((state) => state.tools)
@@ -78,11 +75,17 @@ export function ReopenPanel({ children }: { children: ReactNode }) {
       <StageCard title={t("after.stopped")}>
         {measure.stop && <p>{stopText(measure.stop, t)}</p>}
         <p>{t("after.checkProbe")}</p>
-        {waitsForProbe(measure) ? <ProbeSeenButton measure={measure} /> : again}
+        {toCheck ? <ProbeSeenButton /> : again}
         {close}
       </StageCard>
     )
-  if (!offer || (stopped && waitsForProbe(measure))) return children
+  if (toCheck && !stopped)
+    return (
+      <StageCard title={t("after.stopped")} description={t("after.checkProbe")}>
+        <ProbeSeenButton />
+      </StageCard>
+    )
+  if (!offer || toCheck) return children
   if (offer.kind === "changed" || offer.kind === "missing")
     return (
       <>

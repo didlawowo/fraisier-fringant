@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next"
 import type { TFunction } from "i18next"
 import { usePlateIndex } from "@/app/workspace/workspace-context"
 import { plateLabel } from "@/domain/plate/plate"
-import { useIsDryRun } from "@/features/contour/centre-store"
+import { useDryRun } from "@/features/contour/centre-store"
 import { machineText, shownText } from "@/i18n/renderer"
 import { JobFaults, JobProgressDetails } from "./job-details"
 import { partLabel, cutsStock } from "./job-view"
@@ -137,10 +137,14 @@ export function FinishingStage({ view }: { view: JobViewOf<"finishing"> }) {
 
 export function EndedStage({ view }: { view: JobViewOf<"ended"> }) {
   const { t } = useTranslation("job")
-  const dry = useIsDryRun(view.job.id) && view.outcome === "completed"
-  const text = dry
-    ? { title: t("outcome.dryTitle"), description: t("outcome.dryDescription") }
-    : endText(view, t)
+  const dry = useDryRun(view.job.id)
+  const text =
+    dry && view.outcome === "completed"
+      ? {
+          title: t(dry === "end" ? "outcome.dryTitle" : "outcome.dryMark"),
+          description: t("outcome.dryDescription"),
+        }
+      : endText(view, t)
   const error = view.job.error
   return (
     <StageCard

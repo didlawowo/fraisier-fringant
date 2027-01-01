@@ -65,8 +65,8 @@ import {
   openMeasure,
   placementKey,
   useMeasure,
-  waitsForProbe,
 } from "./measure-store"
+import { useProbeToCheck } from "./probe-check"
 import { ProbeSeenButton } from "./probe-seen-button"
 import type { Measure } from "./measure-store"
 
@@ -118,6 +118,13 @@ function CloseButton() {
   )
 }
 
+/** What is asked of each thing the photo showed. */
+const UNCONFIRMED = {
+  clamp: "missing.unconfirmed",
+  screw: "missing.unconfirmedScrew",
+  other: "missing.unconfirmedOther",
+} as const
+
 function Opening({ missing }: { missing: readonly Missing[] }) {
   const { t } = useTranslation("measure")
   const workspace = useWorkspaceStore()
@@ -158,8 +165,8 @@ function Opening({ missing }: { missing: readonly Missing[] }) {
               <ItemContent>
                 <ItemDescription className="line-clamp-none">
                   {t(
-                    one.code === "unconfirmed" && !one.clamp
-                      ? "missing.unconfirmedScrew"
+                    one.code === "unconfirmed"
+                      ? UNCONFIRMED[one.holder]
                       : `missing.${one.code}`,
                     { name: nameOf(one) }
                   )}
@@ -269,6 +276,10 @@ function Planned({ measure }: { measure: Measure }) {
   )
   const clamps = useMemo(() => clampsOver(context.plates), [context])
   const seconds = measureSeconds(programs, context.kit.probing?.pace)
+  let duration = t("noDuration")
+  if (measure.foretelling) duration = t("durationPending")
+  else if (seconds !== null)
+    duration = t("minutes", { minutes: minutesOf(seconds) })
   return (
     <StageCard
       title={t(programs.length ? "before.ready" : "title")}
@@ -277,15 +288,12 @@ function Planned({ measure }: { measure: Measure }) {
           ? t("before.summary", {
               programs: programs.length,
               contacts: contactCount(programs),
-              duration:
-                seconds === null
-                  ? t("noDuration")
-                  : t("minutes", { minutes: minutesOf(seconds) }),
+              duration,
             })
           : t("before.unreachable")
       }
     >
-      {seconds !== null && programs.length > 0 && (
+      {seconds !== null && !measure.foretelling && programs.length > 0 && (
         <FieldDescription className="font-numeric">
           {t("before.end", {
             time: clockTime(now + seconds * 1000, i18n.language),
@@ -503,6 +511,7 @@ function Ended({ measure }: { measure: Measure }) {
   const workspace = useWorkspaceStore()
   const plates = useWorkspace((state) => state.plates)
   const { status, stop, world, start, id, applied } = measure
+  const toCheck = useProbeToCheck()
   const stopped = status === "stopped"
   const only = onlyPiece(measure)
   const reports = useMemo(
@@ -535,7 +544,9 @@ function Ended({ measure }: { measure: Measure }) {
         )
     )
     if (!result.ok) return
-    changeMeasure(id, (current) => ({ ...current, applied: true }))
+    // What was touched goes with the pieces where the measure put them, not where they go next.
+    const key = placementKey(workspace.state.plates)
+    changeMeasure(id, (current) => ({ ...current, applied: true, key }))
   }
   return (
     <StageCard title={t(stopped ? "after.stopped" : "after.finished")}>
@@ -551,8 +562,8 @@ function Ended({ measure }: { measure: Measure }) {
       )}
       {/* Before the results, which are long: it needs nothing cleared first. */}
       <div className="flex flex-wrap gap-2">
-        {waitsForProbe(measure) ? (
-          <ProbeSeenButton measure={measure} />
+        {toCheck ? (
+          <ProbeSeenButton />
         ) : (
           <>
             <Button variant="outline" size="sm" onClick={openMeasure}>

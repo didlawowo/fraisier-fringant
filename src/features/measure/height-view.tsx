@@ -64,11 +64,16 @@ function HeightDrawing({
     16 * unit,
     5 * unit
   )
+  // Labels raised off one another may rise above the drawing.
+  const above = Math.max(
+    0,
+    bounds.min[1] - Math.min(...labels.map(([, y]) => y))
+  )
   return (
     <svg
       role="img"
       aria-label={t("after.reliefView")}
-      viewBox={`${bounds.min[0] - padding} ${bounds.min[1] - padding} ${spanX + 2 * padding} ${spanY + 2 * padding}`}
+      viewBox={`${bounds.min[0] - padding} ${bounds.min[1] - padding - above} ${spanX + 2 * padding} ${spanY + 2 * padding + above}`}
       className="max-h-80 w-full rounded-md border"
     >
       <polygon

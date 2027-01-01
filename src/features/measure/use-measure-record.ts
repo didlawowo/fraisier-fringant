@@ -53,10 +53,7 @@ export function useMeasureRecord(measure: MeasureState | null) {
     }
     if (measure.endedAt === null || recorded.current === measure) return
     recorded.current = measure
-    const record = recordAfter(
-      measure,
-      measure.applied ? placementKey(plates) : measure.key
-    )
+    const record = recordAfter(measure, measure.key)
     if (!record) return
     const parsed = MeasureRecordSchema.safeParse(record)
     if (!parsed.success) return

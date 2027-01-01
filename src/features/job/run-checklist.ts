@@ -550,7 +550,9 @@ export const partMatchesModel: RunCheckRow = {
 /** The plate's cuts that run: what leaves parts held only by their tabs. */
 const contours = (plate: Plate | null) =>
   (plate?.operations ?? []).flatMap(({ id, name, source, suppressed }) =>
-    !suppressed && source.kind === "contour" ? [{ id, name, source }] : []
+    !suppressed && (source.kind === "contour" || source.kind === "part")
+      ? [{ id, name, source }]
+      : []
   )
 
 /** Cut-out parts held to the stock; the plate's own check finds cuts off it or into a fixture. */

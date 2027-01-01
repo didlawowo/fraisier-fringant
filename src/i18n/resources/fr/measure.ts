@@ -33,6 +33,7 @@ export const frMeasure: UiResources["measure"] = {
   outside: "Hors de cette mesure",
   minutes: "environ {{minutes}} min",
   noDuration: "durée inconnue",
+  durationPending: "durée en cours de calcul",
   before: {
     prepare: "Préparer d’abord la mesure avec « Mesurer le plateau ».",
     ready: "Prêt à mesurer",
@@ -69,6 +70,8 @@ export const frMeasure: UiResources["measure"] = {
       "{{name}} est mal placée : aucun trou de vis du plateau n'est sous sa lumière. Il faut la remettre sur sa vis.",
     unconfirmedScrew:
       "Vis à confirmer : {{name}}. Sa place vient seulement de la photo : elle doit être dans ce trou du plateau.",
+    unconfirmedOther:
+      "{{name}} : à confirmer. Sa place vient seulement de la photo, à comparer au plateau avant de confirmer.",
     confirm: "Confirmer",
     confirmAll: "J’ai comparé au plateau : confirmer les {{count}} places",
     prepare: "Ouvrir Préparer",

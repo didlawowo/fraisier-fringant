@@ -19,7 +19,7 @@ import type { Tool } from "@/domain/tools/tool"
 import { useMachineSnapshot } from "@/platform/machine"
 import { shownNumber, shownText } from "@/i18n/renderer"
 import type { JobActions } from "./job-hooks"
-import { pauseKey } from "./job-view"
+import { cutsStock, pauseKey } from "./job-view"
 import type { JobT, JobViewOf, ToolRequest } from "./job-view"
 import {
   MachineActionButton,
@@ -73,9 +73,20 @@ function missingToolNote(
 const asksForProbe = ({ number, tool }: ToolRequest) =>
   tool ? isProbe(tool) : number !== null && isProbeSlot(number)
 
-/** What to look at before confirming: the probe or the cutter in the spindle. */
+/** What giving up at the change gives up. */
+function cancelLabel(session: JobViewOf<"waiting-tool">["session"]) {
+  if (session?.measure !== undefined) return "cancelMeasure"
+  if (session && !cutsStock(session.plate)) return "cancelProbing"
+  return "cancelJob"
+}
+
+/**
+ * What to look at before confirming: the probe or the cutter in the spindle. Nothing is listed
+ * for a tool nobody can name, which may be either.
+ */
 function ToolChecks({ request }: { request: ToolRequest }) {
   const { t } = useTranslation("job")
+  if (!request.tool && !asksForProbe(request)) return null
   const checks = asksForProbe(request)
     ? [
         t("toolChange.probeTight"),
@@ -133,7 +144,6 @@ function ToolChangeDialog({
   const dismissed = useSelector(dismissedAtom) === key
   const { t } = useTranslation("job")
   const { tool } = view.request
-  const measuring = view.session?.measure !== undefined
   const probe = asksForProbe(view.request)
   return (
     <AlertDialog
@@ -151,9 +161,7 @@ function ToolChangeDialog({
           )}
           <StopButton
             action={actions.stop}
-            label={t(
-              measuring ? "toolChange.cancelMeasure" : "toolChange.cancelJob"
-            )}
+            label={t(`toolChange.${cancelLabel(view.session)}`)}
           />
         </div>
         <div className="flex min-h-0 flex-col gap-3 overflow-y-auto">

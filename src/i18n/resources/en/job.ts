@@ -184,6 +184,7 @@ export const enJob = {
     cutTitle: "Cut completed",
     cutDescription: "The program is finished and the machine has stopped.",
     dryTitle: "Dry run completed",
+    dryMark: "Mark of the dry run reached",
     dryDescription: "The cutter stayed above the stock: nothing was cut.",
     stoppedTitle: "Job stopped",
     stoppedDescription:
@@ -401,6 +402,7 @@ export const enJob = {
     cutterInPlace: "The tool is in place",
     cancelMeasure: "Cancel the measure",
     cancelJob: "Cancel the cut",
+    cancelProbing: "Cancel the probing",
     resumesWith: "Job resumes with {{name}} after confirmation.",
     resumes: "Job resumes after confirmation.",
     dismiss: "Dismiss",
