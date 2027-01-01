@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/input-group"
 import { toMicrometre } from "@/domain/primitives"
 import type { Axis } from "@/machine/contract"
-import { shownText } from "@/i18n/renderer"
+import { shownDecimals, shownText, typedDecimals } from "@/i18n/renderer"
 import { AXIS_COLORS } from "./axis-label"
 
 export type MeasurementAxis = Axis
@@ -31,12 +31,20 @@ const threeDecimalFormat = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 3,
 })
 
-function roundedText(value: ComponentProps<"input">["value"]) {
+/**
+ * A value to three decimals. A number field is given them with a point, which it shows in the
+ * page's language by itself; a text field needs that language's sign.
+ */
+function roundedText(
+  value: ComponentProps<"input">["value"],
+  type: ComponentProps<"input">["type"]
+) {
   if (typeof value !== "number" && typeof value !== "string") return value
   if (!String(value).trim()) return value
-  const number = Number(value)
+  const number = Number(typedDecimals(String(value)))
   if (!Number.isFinite(number)) return value
-  return threeDecimalFormat.format(number)
+  const text = threeDecimalFormat.format(number)
+  return type === "number" ? text : shownDecimals(text)
 }
 
 /** What a rounded field starts editing from: its value to three decimals. */
@@ -65,7 +73,7 @@ export function MeasurementInput({
   // out-of-range intermediate keystrokes (typing "12" with a minimum of 2 starts with "1").
   const localDraft = type === "number" && value !== undefined
   let displayValue = value
-  if (rounded && !editing) displayValue = roundedText(value)
+  if (rounded && !editing) displayValue = roundedText(value, type)
   if (localDraft && editing) displayValue = draft
   return (
     <InputGroup
@@ -76,7 +84,7 @@ export function MeasurementInput({
         {...inputProps}
         type={type}
         value={displayValue}
-        defaultValue={rounded ? roundedText(defaultValue) : defaultValue}
+        defaultValue={rounded ? roundedText(defaultValue, type) : defaultValue}
         onFocus={(event) => {
           if (rounded || localDraft) {
             const current = value ?? event.currentTarget.value
@@ -94,7 +102,7 @@ export function MeasurementInput({
           setEditing(false)
           if (rounded && value === undefined) {
             event.currentTarget.value = String(
-              roundedText(event.currentTarget.value)
+              roundedText(event.currentTarget.value, type)
             )
           }
         }}

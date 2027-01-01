@@ -1699,6 +1699,7 @@ export const enMessages = {
   saved: "Saved {{p0}}.",
   savingConfiguration: "Saving configuration",
   screwHole: "Screw hole",
+  screwShank: "A screw's shank",
   sdCardError: "SD card error",
   segmentMustBeAnObject: "{{p0}} segment must be an object.",
   segmentsMustBeAnArray: "{{p0}}.segments must be an array.",

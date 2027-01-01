@@ -53,7 +53,6 @@ import {
 } from "@/domain/fixtures/bed-screws"
 import { kitForPlate } from "@/domain/fixtures/catalog"
 import { fixtureSupportHeight } from "@/domain/fixtures/definitions"
-import { formatMillimetres } from "@/domain/geometry/millimetres"
 import {
   PHOTO_MATERIALS,
   UNSPECIFIED_PHOTO_MATERIAL,
@@ -69,7 +68,7 @@ import { StockSwatch } from "@/features/prepare/stock/stock-swatch"
 import { usePlateBedSetup } from "@/features/prepare/fixtures/plate-fixtures"
 import { AppDialog } from "@/features/shell/app-dialog"
 import { currentDialog, openDialog } from "@/features/shell/dialogs"
-import { shownText } from "@/i18n/renderer"
+import { shownNumber, shownText } from "@/i18n/renderer"
 import { AnnotatedPhoto, letterOf } from "./annotated-photo"
 import { useBedPicture } from "./bed-picture"
 import type { FoundOnBed } from "./bed-picture"
@@ -548,7 +547,7 @@ function PieceChoices({
     )
   }
   const size = (width: number, depth: number) =>
-    `${formatMillimetres(width)} × ${formatMillimetres(depth)}`
+    `${shownNumber(width)} × ${shownNumber(depth)}`
   const placeText = (index: number) => {
     const current = pieces[index]
     const target = targetOf(index)
@@ -564,8 +563,8 @@ function PieceChoices({
     ).map((value) => Math.round(value * 10) / 10)
     return t("bedPieces.place", {
       size: size(width, depth),
-      x: formatMillimetres(x),
-      y: formatMillimetres(y),
+      x: shownNumber(x),
+      y: shownNumber(y),
     })
   }
   const photoSize = (index: number) => {
@@ -964,8 +963,8 @@ function PieceChoices({
                           <FieldDescription>
                             <span className="font-numeric">
                               {t("bedPieces.clampPlace", {
-                                x: formatMillimetres(position[0]),
-                                y: formatMillimetres(position[1]),
+                                x: shownNumber(position[0]),
+                                y: shownNumber(position[1]),
                                 angle: rotation[2],
                               })}
                             </span>
@@ -1013,8 +1012,8 @@ function PieceChoices({
                         <FieldDescription>
                           <span className="font-numeric">
                             {t("bedPieces.screwPlace", {
-                              x: formatMillimetres(hole.at[0]),
-                              y: formatMillimetres(hole.at[1]),
+                              x: shownNumber(hole.at[0]),
+                              y: shownNumber(hole.at[1]),
                             })}
                           </span>
                         </FieldDescription>

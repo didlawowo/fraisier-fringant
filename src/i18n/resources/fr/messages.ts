@@ -1790,6 +1790,7 @@ export const frMessages: UiResources["messages"] = {
   saved: "{{p0}} est enregistré.",
   savingConfiguration: "Enregistrement de la configuration",
   screwHole: "Trou de vis",
+  screwShank: "la tige d’une vis",
   sdCardError: "Erreur de carte SD",
   segmentMustBeAnObject: "Un segment de {{p0}} doit être un objet.",
   segmentsMustBeAnArray: "{{p0}}.segments doit être un tableau.",

@@ -166,6 +166,8 @@ export const enPrepare = {
     probing: "Probing",
     pcb: "PCB",
     pcbDescription: "Create operations from KiCad Gerber and Excellon files.",
+    more: "More",
+    photoMenu: "From a photo",
     photographBed: "Photograph the bed",
     stopPhotographing:
       "Click to stop after the move under way. Nothing is probed or cut.",
@@ -188,7 +190,24 @@ export const enPrepare = {
     workspaceSettingsDescription:
       "The project's settings, such as its design rules.",
   },
+  start: {
+    title: "Start with a photo",
+    description:
+      "The bed is empty. A photo shows roughly what is on it; the probe measures it afterwards.",
+    connect: "Connect the machine",
+    withoutPhoto: "Place pieces without a photo",
+  },
   bedPhoto: {
+    step: "Photo {{number}} of {{total}}",
+    progress: "Photos of the bed",
+    stop: "Stop",
+    nothingCut: "Nothing is probed or cut.",
+    timeLeft_one: "About {{count}} second left",
+    timeLeft_other: "About {{count}} seconds left",
+    nothingFound: "No piece was recognised on the photo.",
+    nothingFoundNext:
+      "The photo is drawn on the bed: draw the pieces on it, or take another one with more light.",
+    drawPieces: "Draw pieces",
     placeNoPhoto: "Photograph the bed first.",
     unavailable: "The machine cannot move the bed now.",
     otherDevice: "The plate is set up for another device.",
@@ -423,10 +442,19 @@ export const enPrepare = {
       add: "Add: {{name}}",
       screwName: "Screw",
     },
+    screw: {
+      stop: "A piece rests against its shank.",
+      covered: "A piece lies over this screw: move one of them.",
+      alone: "Just standing there: no piece on the bed.",
+      apart:
+        "Just standing there: it touches no piece, the nearest is about {{gap}} mm away.",
+    },
     hint: {
+      turned: "Turned to {{angle}}°",
+      cutout: "{{width}} × {{depth}} mm, at X {{x}} Y {{y}} from the corner",
       dragStock: "Drag it, or use the Move tool (M).",
       dragClamp:
-        "Drag it along its screw (hold Alt to move it freely), or use the Move tool (M).",
+        "Drag it along its screw (Alt to move it freely), or turn it by its white handle.",
       moveTool: "Move it with the move tool (M).",
       drag: "{{moved}} mm",
       dragSnapped: "{{moved}} mm, on {{snappedTo}}",
@@ -610,6 +638,9 @@ export const enPrepare = {
     cutouts: "Through-cutouts",
     cutoutX: "X from stock corner",
     cutoutY: "Y from stock corner",
+    cutoutName: "Cutout {{letter}}",
+    tradeSizeAria: "{{dimension}}: use {{size}} mm",
+    tradeSizeTitle: "Use the nearest common size",
     addCutout: "Add cut-out",
     saveCutout: "Save cut-out",
     removeCutout: "Remove cut-out",
