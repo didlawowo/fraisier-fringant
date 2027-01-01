@@ -10,12 +10,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import {
-  formatHeight,
-  heightStatistics,
-} from "@/domain/probing/tasks/grid/analysis"
+import { heightStatistics } from "@/domain/probing/tasks/grid/analysis"
 import type { GridPosition } from "@/domain/probing/tasks/grid/analysis"
 import type { HeightMap } from "@/machine/contract"
+import { shownNumber } from "@/i18n/renderer"
 import { cn } from "@/lib/utils"
 
 /** Translucent tints, so values stay readable on light and dark themes alike. */
@@ -76,7 +74,7 @@ export function HeightMapGrid({
   outliers?: readonly GridPosition[]
   compact?: boolean
 }) {
-  const { t } = useTranslation("common")
+  const { t, i18n } = useTranslation("common")
   const statistics = heightStatistics(map.heights)
   const scale = Math.max(
     Math.abs(statistics?.min ?? 0),
@@ -89,12 +87,16 @@ export function HeightMapGrid({
       : null
   const index = ({ row, column }: GridPosition) => row * map.columns + column
   const outlying = new Set(outliers.map(index))
-  const axisLabel = (value: number) =>
-    compact ? Number(value.toFixed(1)) : value
-  const format = (height: number) =>
-    compact
-      ? `${height > 0 ? "+" : ""}${height.toFixed(2)}`
-      : formatHeight(height)
+  const axisLabel = (value: number) => shownNumber(value, compact ? 1 : 3)
+  const format = (height: number) => {
+    const digits = compact ? 2 : 4
+    const formatted = height.toLocaleString(i18n.language, {
+      useGrouping: false,
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    })
+    return `${height > 0 ? "+" : ""}${formatted}`
+  }
   return (
     <>
       <FieldDescription
@@ -139,8 +141,8 @@ export function HeightMapGrid({
                   const outlier = outlying.has(index({ row, column }))
                   const position = axes
                     ? t("heightMap.positionAxes", {
-                        x: axes.x[column],
-                        y: axes.y[row],
+                        x: shownNumber(axes.x[column], 3),
+                        y: shownNumber(axes.y[row], 3),
                       })
                     : t("heightMap.positionIndex", {
                         row: row + 1,
