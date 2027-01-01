@@ -4,6 +4,12 @@ Every notable change to OpenSpindle, newest first. The project follows
 [semantic versioning](https://semver.org/) and
 [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [0.35.1] — 2027-01-01
+
+### Fixes
+
+- *(ui)* La barre de vue 3D se trouve à droite (#204)
+
 ## [0.35.0] — 2027-01-01
 
 ### Features
