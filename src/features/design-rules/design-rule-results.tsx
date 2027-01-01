@@ -114,7 +114,7 @@ export function DesignRuleResults() {
       size="sm"
       role="region"
       aria-label={t("cardAria")}
-      className="absolute right-4 bottom-4 z-10 max-h-[calc(100%-10rem)] w-96 max-w-[calc(100%-6rem)] shadow-lg"
+      className="absolute right-18 bottom-4 z-10 max-h-[calc(100%-10rem)] w-96 max-w-[calc(100%-6rem)] shadow-lg"
     >
       <CardHeader>
         <CardTitle className="flex items-center gap-2">

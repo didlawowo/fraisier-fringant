@@ -56,7 +56,7 @@ export function JobViewer({
         <>
           <ViewerToolbar camera={camera} />
           <TrackerOverlay />
-          <div className="absolute right-4 bottom-4 z-10 flex flex-col gap-2">
+          <div className="absolute right-18 bottom-4 z-10 flex flex-col gap-2">
             <MachineStatusCard telemetry={telemetry} />
             <MachineOriginCard
               telemetry={telemetry}
