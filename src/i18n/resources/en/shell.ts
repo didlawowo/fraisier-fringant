@@ -173,6 +173,14 @@ export const enShell = {
     logNotSaved: "The log was not saved: {{message}}",
   },
   project: {
+    measured: {
+      title: "This bed was already measured",
+      description:
+        "Measured on {{date}}. A quick check tells whether anything moved since.",
+      check: "Check",
+      resume: "Take the measure up again",
+      restart: "The bed changed: start over",
+    },
     lostWarning: "Unsaved changes to the current project are lost otherwise.",
     dontSave: "Don’t save",
     cancel: "Cancel",

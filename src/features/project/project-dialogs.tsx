@@ -12,9 +12,11 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
+import { useWorkspaceStore } from "@/app/workspace/workspace-context"
 import { AppDialog } from "@/features/shell/app-dialog"
 import { closeDialog } from "@/features/shell/dialogs"
 import {
+  proposeMeasureCheck,
   useApplyProject,
   useSaveProject,
   useStartNewProject,
@@ -150,12 +152,17 @@ function LeftOutFields({ leftOut }: { leftOut: readonly string[] }) {
 /** What opening a project changed or left out. */
 export function ProjectReportDialog({ report }: { report: ProjectCandidate }) {
   const { t } = useTranslation("shell")
+  const workspace = useWorkspaceStore()
+  const close = () => {
+    closeDialog()
+    proposeMeasureCheck(workspace.state)
+  }
   return (
     <AppDialog
       title={t("project.openedTitle", { file: report.fileName })}
       description={t("project.openedDescription")}
-      onClose={closeDialog}
-      footer={<Button onClick={closeDialog}>{t("project.done")}</Button>}
+      onClose={close}
+      footer={<Button onClick={close}>{t("project.done")}</Button>}
     >
       <div className="flex flex-col gap-3">
         {report.leftOut.length > 0 && (

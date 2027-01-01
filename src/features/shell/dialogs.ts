@@ -65,6 +65,8 @@ export type WorkspaceDialog =
   | { readonly kind: "open-project"; readonly candidate: ProjectCandidate }
   /** What opening a project converted or left out. */
   | { readonly kind: "project-report"; readonly report: ProjectCandidate }
+  /** An opened project whose bed was measured: checking it, or measuring it again. */
+  | { readonly kind: "measured-project" }
   /** The app's settings: appearance, PCB conversion, logging and error reports. */
   | { readonly kind: "settings"; readonly section?: SettingsSection }
   /** The project's settings, such as its design rules. */
