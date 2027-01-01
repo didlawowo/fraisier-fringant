@@ -197,7 +197,9 @@ export function drawnPieces(
     if (edits[other].removed || asFound) {
       if (!first) return []
       const frame = cutFrameOf(found[index], first)
-      return [{ ...first, frame, doubtful: first.doubtful || !asFound }]
+      return [
+        { ...first, frame, ...(edits[other].removed && { doubtful: true }) },
+      ]
     }
     const shared = overlap(frames[index], frames[other])
     const beside = first?.beside
