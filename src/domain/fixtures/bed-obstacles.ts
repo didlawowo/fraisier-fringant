@@ -3,6 +3,8 @@ import type { Vec2 } from "../geometry/frame"
 import { mapPoint } from "./bed-photo"
 import type { BedArea, BedPicture, Matrix3, PhotoPixels } from "./bed-photo"
 import type { BedRegistration } from "./bed-registration"
+import { clampFootprints } from "./clamp-matching"
+import type { ClampMatch } from "./clamp-matching"
 import { boxModel, fixtureInstance } from "./definitions"
 import type { FixtureInstance } from "./definitions"
 import { fixtureSolids, restingOn, solidOutline } from "./solids"
@@ -14,7 +16,8 @@ import { plateStockShape } from "../plate/bed-conflicts"
  * What stands on the bed that the project does not know, found in a photo taken by hand: all
  * that is lighter than the bare bed around it, away from the stock and the fixtures the project
  * has. What it is, or how high, a photo does not tell. Dark things on the dark bed go unseen, so
- * finding nothing does not mean the bed is clear.
+ * finding nothing does not mean the bed is clear. Things that touch are told apart where the
+ * photo shows it: by their metal, by a clamp's shape, or where one holds on to the other by a neck.
  */
 
 /** A rectangle on the bed, its length turned `angle` degrees counterclockwise from X. */
@@ -64,6 +67,17 @@ const DARK = 0.2
 const COLOURED = 0.3
 /** The bed's lightness is averaged over this far, in mm. */
 const NEARBY = 20
+/** The least surface of a thing told from the one it touches, in mm²: under it, a gleam or a side of that one. */
+const PART = 300
+
+/** The narrowest a thing is, in mm: what holds on to another by less than this is another thing. */
+const NECK = 9
+
+/**
+ * What a cell shows: nothing, grey metal, coloured metal as brass is, or too little to tell. A
+ * clamp found by its shape is a kind of its own, from `CLAMP` up.
+ */
+const [BARE, GREY, COLOURED_METAL, EITHER, CLAMP] = [0, 1, 2, 3, 4]
 
 /** Where a photo shows the points at a height above the bed. */
 export const shifted = (
@@ -254,6 +268,92 @@ function around(cells: Uint8Array, columns: number, every: boolean) {
   })
 }
 
+/** The cells beside a cell, up, down, left and right, within the picture. */
+const beside = (at: number, columns: number, count: number) =>
+  [at - columns, at + columns, at - 1, at + 1].filter(
+    (next) =>
+      next >= 0 &&
+      next < count &&
+      Math.abs((next % columns) - (at % columns)) <= 1
+  )
+
+/**
+ * The cells that touch each other and are of one kind, group by group. A cell of either kind goes
+ * with the first group that reaches it, and never joins two groups of different kinds.
+ */
+function groupsOf(kinds: Uint8Array, columns: number) {
+  const seen = new Uint8Array(kinds.length)
+  const groups: number[][] = []
+  for (const either of [false, true])
+    for (let start = 0; start < kinds.length; start++) {
+      const kind = kinds[start]
+      if (kind === BARE || seen[start] || (kind === EITHER) !== either) continue
+      const cells = [start]
+      seen[start] = 1
+      for (const at of cells)
+        for (const next of beside(at, columns, kinds.length)) {
+          if (seen[next]) continue
+          if (kinds[next] !== kind && kinds[next] !== EITHER) continue
+          seen[next] = 1
+          cells.push(next)
+        }
+      groups.push(cells)
+    }
+  return groups
+}
+
+/**
+ * A group's cells, parted where it narrows to a neck under `reach` cells a side: a clamp whose end
+ * lies on the corner of a plate of the same metal is not that plate. What the group encloses
+ * counts as full, so a frame or a clamp's slot parts nothing. Every cell goes to the wide part
+ * nearest to it: none is lost. No part is under `fewest` cells.
+ */
+function partsOf(
+  cells: readonly number[],
+  columns: number,
+  count: number,
+  reach: number,
+  fewest: number
+) {
+  if (cells.length < 2 * fewest) return [cells]
+  const full = new Uint8Array(count).fill(1)
+  for (const at of cells) full[at] = 0
+  // What is not the group and reaches the picture's sides is outside it; the rest it encloses.
+  const outside: number[] = []
+  for (let at = 0; at < count; at++) {
+    const onSide = at < columns || at >= count - columns || at % columns === 0
+    if (full[at] && (onSide || (at + 1) % columns === 0)) outside.push(at)
+  }
+  for (const at of outside) full[at] = 0
+  for (const at of outside)
+    for (const next of beside(at, columns, count)) {
+      if (!full[next]) continue
+      full[next] = 0
+      outside.push(next)
+    }
+  for (const at of cells) full[at] = 1
+  let wide: Uint8Array = full
+  for (let step = 0; step < reach; step++) wide = around(wide, columns, true)
+  const cores = groupsOf(wide, columns)
+  if (cores.length < 2) return [cells]
+  const part = new Int32Array(count).fill(-1)
+  const reached = cores.flatMap((core, index) => {
+    for (const at of core) part[at] = index
+    return core
+  })
+  for (const at of reached)
+    for (const next of beside(at, columns, count)) {
+      if (!full[next] || part[next] >= 0) continue
+      part[next] = part[at]
+      reached.push(next)
+    }
+  const parts = cores.map((_, index) =>
+    cells.filter((at) => part[at] === index)
+  )
+  // A part too small to be a thing is the ragged side of one: such a group stays whole.
+  return parts.every((found) => found.length >= fewest) ? parts : [cells]
+}
+
 /** The corners of a turned rectangle, in order around it. */
 export function turnedCorners({ centre, length, width, angle }: TurnedArea) {
   const turn = (angle * Math.PI) / 180
@@ -365,7 +465,8 @@ export function knownShapes(plates: readonly Plate[]): KnownShape[] {
 export function bedObstacles(
   picture: BedPicture,
   registration: BedRegistration,
-  known: readonly KnownShape[]
+  known: readonly KnownShape[],
+  clamps: readonly ClampMatch[] = []
 ): BedObstacle[] {
   const { area, columns, rows, pixels } = picture
   const cell = (area.max[0] - area.min[0]) / columns
@@ -394,24 +495,48 @@ export function bedObstacles(
   stands = around(around(stands, columns, true), columns, false)
   for (const every of [false, false, true, true])
     stands = around(stands, columns, every)
-  const seen = new Uint8Array(stands.length)
-  const obstacles: BedObstacle[] = []
-  for (let start = 0; start < stands.length; start++) {
-    if (!stands[start] || seen[start]) continue
-    const cells = [start]
-    seen[start] = 1
-    for (const at of cells) {
-      const x = at % columns
-      for (const next of [at - columns, at + columns, at - 1, at + 1]) {
-        if (next < 0 || next >= stands.length || seen[next] || !stands[next])
-          continue
-        if (Math.abs((next % columns) - x) > 1) continue
-        seen[next] = 1
-        cells.push(next)
+  // Brass against aluminium is two things, though they touch: coloured metal parts from grey.
+  const kinds = stands.map((value, i) => {
+    if (!value) return BARE
+    return colour[i] > COLOURED ? COLOURED_METAL : GREY
+  })
+  // So is a clamp on a plate of its own metal, which only its shape tells from it.
+  clamps.forEach((clamp, index) => {
+    const under = clampFootprints(picture, [clamp], cell)
+    for (let i = 0; i < kinds.length; i++)
+      if (kinds[i] !== BARE && under[i]) kinds[i] = CLAMP + index
+  })
+  // A gleam on brass is grey and a reflection on aluminium coloured. What is too small to be a
+  // thing of its own goes with what it touches; so does what has more of a wider thing around it
+  // than of the bare bed, as an engraving that shines has.
+  const groups = groupsOf(kinds, columns)
+  const size = new Int32Array(kinds.length)
+  for (const cells of groups) for (const at of cells) size[at] = cells.length
+  const loose = groups.filter((cells) => {
+    if (cells.length * cell * cell < PART) return true
+    let [wider, bare] = [0, 0]
+    for (const at of cells)
+      for (const next of beside(at, columns, kinds.length)) {
+        if (kinds[next] === BARE) bare++
+        else if (size[next] > cells.length) wider++
       }
-    }
+    return wider > bare
+  })
+  for (const cells of loose) for (const at of cells) kinds[at] = EITHER
+  const things = groupsOf(kinds, columns)
+    .filter((cells) => cells.length * cell * cell >= LEAST)
+    .flatMap((cells) =>
+      partsOf(
+        cells,
+        columns,
+        kinds.length,
+        Math.round(NECK / 2 / cell),
+        PART / cell / cell
+      )
+    )
+  const obstacles: BedObstacle[] = []
+  for (const cells of things) {
     const surface = cells.length * cell * cell
-    if (surface < LEAST) continue
     const middles = cells.map((at): Vec2 => [
       area.min[0] + ((at % columns) + 0.5) * cell,
       area.max[1] - (Math.floor(at / columns) + 0.5) * cell,

@@ -87,6 +87,7 @@ export function useFindObstacles() {
         area: { min: [min[0], min[1]], max: [max[0], max[1]] },
         known: knownShapes(onBed),
         screwHoles: holesToSearch(kit, onBed),
+        kit: kit.id,
       })
       if (!found) {
         toast.error(t("bedObstacles.notFound"))
