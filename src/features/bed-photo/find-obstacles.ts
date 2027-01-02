@@ -14,6 +14,8 @@ import type {
 import { registerBed } from "@/domain/fixtures/bed-registration"
 import type { BedRegistration } from "@/domain/fixtures/bed-registration"
 import { screwObstacles } from "@/domain/fixtures/bed-screws"
+import { FIXTURE_KITS } from "@/domain/fixtures/catalog"
+import { clampMatches } from "@/domain/fixtures/clamp-matching"
 import type { PhotoHoles } from "@/domain/fixtures/fixture-kit"
 import type { Vec2 } from "@/domain/geometry/frame"
 
@@ -26,6 +28,8 @@ export type ObstacleSearch = {
   readonly known: readonly KnownShape[]
   /** The bed's holes to look for screws in (`holesToSearch`). */
   readonly screwHoles: readonly Vec2[]
+  /** The id of the kit whose clamps are looked for by their shape. */
+  readonly kit: string
 }
 
 /** The bed as the photo shows it from above, and what the project does not have there. */
@@ -45,6 +49,7 @@ export function findObstacles({
   area,
   known,
   screwHoles,
+  kit: kitId,
 }: ObstacleSearch): FoundObstacles | null {
   const registration = registerBed(photo, holes, pins)
   if (!registration) return null
@@ -58,9 +63,12 @@ export function findObstacles({
     ],
     screwHoles
   )
+  // A kit is not sent to a worker: it is found again by its id.
+  const kit = FIXTURE_KITS.find(({ id }) => id === kitId)
+  const clamps = kit ? clampMatches(picture, kit, CELL) : []
   const obstacles = screwObstacles(
     heads,
-    bedObstacles(picture, registration, known)
+    bedObstacles(picture, registration, known, clamps)
   )
   return { picture, registration, obstacles }
 }
