@@ -16,8 +16,9 @@ import { plateStockShape } from "../plate/bed-conflicts"
  * What stands on the bed that the project does not know, found in a photo taken by hand: all
  * that is lighter than the bare bed around it, away from the stock and the fixtures the project
  * has. What it is, or how high, a photo does not tell. Dark things on the dark bed go unseen, so
- * finding nothing does not mean the bed is clear. Things that touch are told apart where the
- * photo shows it: by their metal, by a clamp's shape, or where one holds on to the other by a neck.
+ * finding nothing does not mean the bed is clear. A shiny plate is followed where it mirrors
+ * something dark, by how smooth it is. Things that touch are told apart where the photo shows it:
+ * by their metal, by a clamp's shape, or where one holds on to the other by a neck.
  */
 
 /** A rectangle on the bed, its length turned `angle` degrees counterclockwise from X. */
@@ -67,6 +68,8 @@ const DARK = 0.2
 const COLOURED = 0.3
 /** The bed's lightness is averaged over this far, in mm. */
 const NEARBY = 20
+/** How much a shiny surface's lightness changes from a cell to the next, at most: the bare bed is rougher. */
+const SMOOTH = 0.04
 /** The least surface of a thing told from the one it touches, in mm²: under it, a gleam or a side of that one. */
 const PART = 300
 
@@ -190,17 +193,22 @@ function knownCells(
   return covered
 }
 
+/** The bare bed's own lightness, over the whole picture. */
+function bedDarkness(light: Float32Array, free: Uint8Array) {
+  const values = [...light.filter((_, i) => free[i])].sort((a, b) => a - b)
+  // The bed is the darkest wide surface: stock nobody declared can cover most of it.
+  return values[Math.floor(values.length * DARK)] ?? 0
+}
+
 /** The bare bed's lightness around each cell, from what looks like it nearby. */
 function bedLight(
   light: Float32Array,
   free: Uint8Array,
   columns: number,
   rows: number,
-  reach: number
+  reach: number,
+  middle: number
 ) {
-  const values = [...light.filter((_, i) => free[i])].sort((a, b) => a - b)
-  // The bed is the darkest wide surface: stock nobody declared can cover most of it.
-  const middle = values[Math.floor(values.length * DARK)] ?? 0
   let bed = new Float32Array(light.length).fill(middle)
   for (let pass = 0; pass < 4; pass++) {
     const like = light.map((value, i) =>
@@ -478,7 +486,15 @@ export function bedObstacles(
     const [red, green, blue] = pixels.subarray(i * 4, i * 4 + 3)
     return 1 + 0.3 * red + 0.59 * green + 0.11 * blue
   })
-  const bed = bedLight(light, free, columns, rows, Math.round(NEARBY / cell))
+  const dark = bedDarkness(light, free)
+  const bed = bedLight(
+    light,
+    free,
+    columns,
+    rows,
+    Math.round(NEARBY / cell),
+    dark
+  )
   const colour = Float32Array.from({ length: free.length }, (_, i) => {
     const rgb = pixels.subarray(i * 4, i * 4 + 3)
     return (Math.max(...rgb) - Math.min(...rgb)) / light[i]
@@ -495,6 +511,17 @@ export function bedObstacles(
   stands = around(around(stands, columns, true), columns, false)
   for (const every of [false, false, true, true])
     stands = around(stands, columns, every)
+  // A shiny plate mirrors the room: where it shows something dark it is no lighter than the bed,
+  // whose lightness was then taken from it. No edge parts that from the rest of the plate, so what
+  // stands goes on over cells hardly different from the last, while lighter than the dark bed.
+  const reached = [...stands.keys()].filter((at) => stands[at])
+  for (const at of reached)
+    for (const next of beside(at, columns, stands.length)) {
+      if (stands[next] || !free[next] || light[next] <= dark * LIGHTER) continue
+      if (Math.abs(light[next] / light[at] - 1) > SMOOTH) continue
+      stands[next] = 1
+      reached.push(next)
+    }
   // Brass against aluminium is two things, though they touch: coloured metal parts from grey.
   const kinds = stands.map((value, i) => {
     if (!value) return BARE
