@@ -245,10 +245,11 @@ export const frJob: UiResources["job"] = {
     unavailable: "Indisponible.",
   },
   check: {
-    neighbours: "Plaques voisines",
-    centerUnconfirmed: "Le centre de {{operation}} n’a pas été confirmé.",
+    neighbours: "Les découpes ne gênent rien autour",
+    centerUnconfirmed:
+      "Le centre de {{operation}} n’a pas été confirmé : refaites son passage à blanc, puis confirmez qu’il est bien centré.",
     device: "Machine connectée",
-    program: "La plaque est sans erreur",
+    program: "Aucune autre erreur sur la plaque",
     platesClear: "Plaques espacées les unes des autres",
     platesOverlap:
       "Sa matière touche celle de {{plate}} ; écartez-les sur le plateau.",
@@ -297,7 +298,7 @@ export const frJob: UiResources["job"] = {
     partLoose:
       "{{operation}} a moins de deux attaches : la pièce peut se détacher pendant la coupe.",
     tools: "Outils attribués",
-    operations: "Opérations à jour",
+    operations: "Opérations prêtes",
     designRules: "Règles de conception respectées",
     material: "Le programme laisse la pièce voulue",
     matchesMachine: "La plaque correspond à la machine",
@@ -305,11 +306,12 @@ export const frJob: UiResources["job"] = {
     machine: "Machine prête",
     failing: {
       device: "Machine non connectée",
+      neighbours: "Une découpe gêne ce qui l’entoure",
       "plates-clear": "Des plaques se touchent",
       "probe-clear": "La sonde passerait trop près d’un bord ou d’une pièce",
       program: "La plaque a un problème",
       tools: "Un outil ne convient pas",
-      operations: "Une opération n’est pas à jour",
+      operations: "Une opération est à corriger",
       "design-rules": "Des règles de conception ne sont pas respectées",
       material: "L’usinage de la pièce a un problème",
       setup: "La plaque ne correspond pas à la machine",
@@ -318,6 +320,7 @@ export const frJob: UiResources["job"] = {
     },
     subject: {
       device: "Connexion à la machine",
+      neighbours: "Place des découpes",
       "plates-clear": "Espace entre les plaques",
       "probe-clear": "Passage de la sonde",
       "cuts-held": "Tenue des pièces découpées",
